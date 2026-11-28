@@ -69,6 +69,7 @@ var api = builder.AddDotnetProject("api", "../HomeBuild.Api/HomeBuild.Api.csproj
     .WithEnvironment("Authentication__Schemes__Bearer__Authority", identity.GetOutput("Issuer"))
     .WithEnvironment("Authentication__Schemes__Bearer__ValidIssuer", identity.GetOutput("Issuer"))
     .WithEnvironment("Tokens__AllowedClientIds__1", identity.GetOutput("WebClientId"))
+    .WithEnvironment("Tokens__AllowedClientIds__2", identity.GetOutput("DevToolsClientId")) // Bruno and scripts/whoami-cognito.sh (C4 Lab 3)
     // Storage (C5, C10 Lab 5) and messaging (C9, C10): bucket, upload role, photo CDN, topic and the API's queues.
     .WithEnvironment("Storage__BucketName", storage.GetOutput("BucketName"))
     .WithEnvironment("Storage__UploadRoleArn", storage.GetOutput("UploadRoleArn"))
