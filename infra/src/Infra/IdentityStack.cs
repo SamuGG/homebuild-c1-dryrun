@@ -62,7 +62,7 @@ public sealed class IdentityStack : Stack
             {
                 Flows = new OAuthFlows { AuthorizationCodeGrant = true },
                 Scopes = [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE],
-                CallbackUrls = ["http://localhost:8080/callback"], // Bruno's OAuth 2.0 callback
+                CallbackUrls = ["https://oauth.usebruno.com/callback", "http://localhost:8080/callback"], // Bruno's OAuth 2.0 callback
                 LogoutUrls = ["http://localhost:8080/logout"],
             },
             SupportedIdentityProviders = [UserPoolClientIdentityProvider.COGNITO],
