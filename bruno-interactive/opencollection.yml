@@ -1,0 +1,35 @@
+opencollection: 1.0.0
+
+info:
+  name: HomeBuild Cognito sign-in (interactive)
+
+request:
+  headers:
+    - name: X-Tenant-Id
+      value: "{{tenantId}}"
+  auth:
+    type: oauth2
+    flow: authorization_code
+    authorizationUrl: "{{cognitoDomain}}/oauth2/authorize"
+    accessTokenUrl: "{{cognitoDomain}}/oauth2/token"
+    refreshTokenUrl: "{{cognitoDomain}}/oauth2/token"
+    callbackUrl: http://localhost:8080/callback
+    credentials:
+      clientId: "{{clientId}}"
+      placement: body
+    scope: openid email profile
+    pkce: {}
+    tokenConfig:
+      id: cognito
+      placement:
+        header: Bearer
+      source: access_token
+    settings:
+      autoFetchToken: true
+      autoRefreshToken: false
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
