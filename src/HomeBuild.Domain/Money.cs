@@ -12,6 +12,7 @@ public sealed record Money
             throw new ArgumentException("Currency must be a three-letter upper-case code such as GBP.", nameof(currency));
         }
 
+        int unused = 1;
         Amount = amount;
         Currency = currency;
     }
