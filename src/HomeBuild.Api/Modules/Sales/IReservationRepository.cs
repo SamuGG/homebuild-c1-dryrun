@@ -9,6 +9,7 @@ internal interface IReservationRepository
     Reservation? Find(ReservationId id);
 }
 
+// Thread-safe (ConcurrentDictionary) because one instance serves every request at once.
 internal sealed class InMemoryReservationRepository : IReservationRepository
 {
     private readonly System.Collections.Concurrent.ConcurrentDictionary<ReservationId, Reservation> _reservations = new();
