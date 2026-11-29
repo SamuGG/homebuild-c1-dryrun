@@ -16,7 +16,7 @@ internal static class CatalogueModule
 
     public static IEndpointRouteBuilder MapCatalogueModule(this IEndpointRouteBuilder app)
     {
-        var catalogue = app.MapGroup("").WithTags("Catalogue");
+        var catalogue = app.MapGroup("").WithTags("Catalogue").RejectDefaultUnitId();
         catalogue.MapListDevelopments();
         catalogue.MapGetDevelopment();
         catalogue.MapListUnits();

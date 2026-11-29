@@ -11,13 +11,17 @@ public sealed class DevelopmentsEndpointTests(WebApplicationFactory<Program> fac
     {
         using var client = factory.CreateClient();
 
-        var developments = await client.GetFromJsonAsync<Development[]>(
+        var page = await client.GetFromJsonAsync<DevelopmentPage>(
             "/developments", TestContext.Current.CancellationToken);
 
-        Assert.NotNull(developments);
-        Assert.Equal(2, developments.Length);
-        Assert.Equal("Riverside Gardens", developments[0].Name);
+        Assert.NotNull(page);
+        Assert.Equal(2, page.Items.Length);
+        Assert.Equal(2, page.Total);
+        Assert.Equal("Riverside Gardens", page.Items[0].Name);
     }
 
     private sealed record Development(Guid Id, string Name);
+
+    // C2 Lab 2: /developments returns a page.
+    private sealed record DevelopmentPage(Development[] Items, int Page, int Size, int Total);
 }
