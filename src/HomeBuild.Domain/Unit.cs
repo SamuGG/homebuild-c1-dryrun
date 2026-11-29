@@ -35,13 +35,13 @@ public sealed class Unit
 
     public UnitStatus Status { get; private set; } = UnitStatus.Available;
 
-    public Reservation Reserve(BuyerId buyerId, Money deposit, Money minimumDeposit, TimeSpan holdPeriod, DateTimeOffset now)
+    public ReserveResult Reserve(BuyerId buyerId, Money deposit, Money minimumDeposit, TimeSpan holdPeriod, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(deposit);
         ArgumentNullException.ThrowIfNull(minimumDeposit);
         if (Status != UnitStatus.Available)
         {
-            throw new InvalidOperationException($"Plot {PlotNumber} is {Status}, not available.");
+            return new UnitUnavailable(Id, Status);
         }
 
         if (deposit.Currency != Price.Currency)
@@ -51,11 +51,11 @@ public sealed class Unit
 
         if (deposit.Amount < minimumDeposit.Amount || deposit.Amount > Price.Amount)
         {
-            throw new ArgumentOutOfRangeException(nameof(deposit), deposit.Amount, "The deposit must be between the minimum deposit and the price.");
+            return new DepositRejected(minimumDeposit, deposit);
         }
 
         var reservation = new Reservation(ReservationId.New(), Id, buyerId, deposit, now, now + holdPeriod);
         Status = UnitStatus.Reserved;
-        return reservation;
+        return new Reserved(reservation);
     }
 }

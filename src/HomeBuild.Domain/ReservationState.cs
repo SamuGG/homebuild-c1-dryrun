@@ -1,0 +1,32 @@
+namespace HomeBuild.Domain;
+
+/// <summary>A reservation's state. Closed: only this assembly can add a state, so switches over it are exhaustive.</summary>
+public closed record class ReservationState
+{
+    public TransitionResult Expire(DateTimeOffset now) => this switch
+    {
+        Held held when now >= held.ExpiresAt => new Transitioned(new Expired(now)),
+        Held held => new InvalidTransition(held, $"The hold runs until {held.ExpiresAt:O}."),
+        Expired or Confirmed or Cancelled => new InvalidTransition(this, "Only a held reservation can expire."),
+    };
+
+    public TransitionResult Confirm(DateTimeOffset depositPaidAt) => this switch
+    {
+        Held => new Transitioned(new Confirmed(depositPaidAt)),
+        Expired or Confirmed or Cancelled => new InvalidTransition(this, "Only a held reservation can be confirmed."),
+    };
+}
+
+public sealed record Held(DateTimeOffset ExpiresAt) : ReservationState;
+
+public sealed record Expired(DateTimeOffset At) : ReservationState;
+
+public sealed record Confirmed(DateTimeOffset DepositPaidAt) : ReservationState;
+
+public sealed record Cancelled(DateTimeOffset At) : ReservationState;
+
+public sealed record Transitioned(ReservationState To);
+
+public sealed record InvalidTransition(ReservationState From, string Reason);
+
+public union TransitionResult(Transitioned, InvalidTransition);
