@@ -14,7 +14,9 @@ internal static class ReserveUnitEndpoint
         app.MapPost("/units/{unitId}/reservations", Reserve)
             .WithName("ReserveUnit")
             .WithSummary("Reserve a unit by paying a deposit")
-            .ProducesValidationProblem();
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .RequireRateLimiting("reservations");
         return app;
     }
 
