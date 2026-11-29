@@ -316,6 +316,12 @@
         }
       },
       "homebuild.api": {
+        "type": "Project",
+        "dependencies": {
+          "HomeBuild.Domain": "[1.0.0, )"
+        }
+      },
+      "homebuild.domain": {
         "type": "Project"
       }
     }

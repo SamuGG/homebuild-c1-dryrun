@@ -32,6 +32,7 @@ public sealed class Reservation
         Deposit = deposit;
         ReservedAt = reservedAt;
         ExpiresAt = expiresAt;
+        State = new Held(expiresAt);
     }
 
     public ReservationId Id { get; }
@@ -46,5 +47,21 @@ public sealed class Reservation
 
     public DateTimeOffset ExpiresAt { get; }
 
+    public ReservationState State { get; private set; }
+
     public bool IsExpiredAt(DateTimeOffset now) => now >= ExpiresAt;
+
+    public TransitionResult Expire(DateTimeOffset now) => Apply(State.Expire(now));
+
+    public TransitionResult Confirm(DateTimeOffset depositPaidAt) => Apply(State.Confirm(depositPaidAt));
+
+    private TransitionResult Apply(TransitionResult result)
+    {
+        if (result.Value is Transitioned transitioned)
+        {
+            State = transitioned.To;
+        }
+
+        return result;
+    }
 }
