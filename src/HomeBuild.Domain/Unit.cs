@@ -35,6 +35,17 @@ public sealed class Unit
 
     public UnitStatus Status { get; private set; } = UnitStatus.Available;
 
+    /// <summary>Makes a reserved unit available again (its reservation was cancelled or expired).</summary>
+    public void Release()
+    {
+        if (Status != UnitStatus.Reserved)
+        {
+            throw new InvalidOperationException($"Plot {PlotNumber} is {Status}, not reserved.");
+        }
+
+        Status = UnitStatus.Available;
+    }
+
     public ReserveResult Reserve(BuyerId buyerId, Money deposit, ReservationPolicy policy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(policy);

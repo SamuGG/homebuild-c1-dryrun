@@ -1,4 +1,5 @@
 using HomeBuild.Domain;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace HomeBuild.Api.Modules.Catalogue.GetUnit;
 
@@ -6,12 +7,18 @@ internal static class GetUnitEndpoint
 {
     public static IEndpointRouteBuilder MapGetUnit(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/units/{unitId}", (UnitId unitId, ICatalogueRepository repository) =>
-            repository.FindUnit(unitId) is { } u
-                ? new GetUnitResponse(u.Id.Value, u.DevelopmentId.Value, u.PlotNumber, u.Price.Amount, u.Price.Currency, u.Status.ToString())
-                : null);
+        app.MapGet("/units/{unitId}", GetUnit);
         return app;
     }
+
+    static Results<Ok<UnitResponse>, NotFound> GetUnit(UnitId unitId, ICatalogueQueries catalogue) =>
+        catalogue.FindUnit(unitId) is { } unit
+            ? TypedResults.Ok(UnitResponse.From(unit))
+            : TypedResults.NotFound();
 }
 
-internal sealed record GetUnitResponse(Guid Id, Guid DevelopmentId, int PlotNumber, decimal Price, string Currency, string Status);
+internal sealed record UnitResponse(Guid Id, Guid DevelopmentId, int PlotNumber, decimal Price, string Currency, string Status)
+{
+    public static UnitResponse From(Unit unit) =>
+        new(unit.Id.Value, unit.DevelopmentId.Value, unit.PlotNumber, unit.Price.Amount, unit.Price.Currency, unit.Status.ToString());
+}
