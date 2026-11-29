@@ -53,7 +53,7 @@ public sealed class LifetimeTests
     {
         using var factory = new WebApplicationFactory<Program>();
         using var client = factory.CreateClient();
-        const string orchardPlot1 = "/units/0199a4f0-0000-7000-8001-000000000004/reservations";
+        const string orchardPlot1 = "/v1/units/0199a4f0-0000-7000-8001-000000000004/reservations";
 
         using var low = await client.PostAsJsonAsync(orchardPlot1, new { buyerId = Guid.CreateVersion7(), deposit = 1_000m, currency = "GBP" }, TestContext.Current.CancellationToken);
         using var enough = await client.PostAsJsonAsync(orchardPlot1, new { buyerId = Guid.CreateVersion7(), deposit = 15_500m, currency = "GBP" }, TestContext.Current.CancellationToken);

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Asp.Versioning;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -35,17 +36,19 @@ internal static class ReserveUnitEndpoint
 
         return unit.Reserve(new BuyerId(request.BuyerId), deposit, unitPolicy, DateTimeOffset.UtcNow) switch
         {
-            Reserved r => Created(logger, reservations, r),
+            Reserved r => Created(logger, reservations, http, r),
             UnitUnavailable u => Conflict(logger, http, u, deposit),
             DepositRejected d => Unprocessable(logger, http, unit, d),
         };
     }
 
-    private static Created<ReservationResponse> Created(ILogger logger, IReservationRepository reservations, Reserved r)
+    private static Created<ReservationResponse> Created(ILogger logger, IReservationRepository reservations, HttpContext http, Reserved r)
     {
         reservations.Add(r.Reservation);
         logger.UnitReserved(r.Reservation.UnitId, r.Reservation.Id, r.Reservation.ExpiresAt);
-        return TypedResults.Created($"/reservations/{r.Reservation.Id}", ReservationResponse.From(r.Reservation));
+        // C2 Lab 6: Location carries the version the client asked for (/v1/reservations/… or /v2/…).
+        var version = http.ApiVersioningFeature.RequestedApiVersion?.MajorVersion ?? 1;
+        return TypedResults.Created($"/v{version}/reservations/{r.Reservation.Id}", ReservationResponse.From(r.Reservation));
     }
 
     private static Conflict<ProblemDetails> Conflict(ILogger logger, HttpContext http, UnitUnavailable u, Money deposit)

@@ -1,5 +1,8 @@
 name: local
 variables:
   - name: baseUrl
+    value: http://localhost:5080/v1
+    description: "C2 Lab 6: v1 is in the base URL, so the v1 request files don't change"
+  - name: host
     value: http://localhost:5080
-    description: ""
+    description: "For v2 requests and for following Location (which already includes the version)"

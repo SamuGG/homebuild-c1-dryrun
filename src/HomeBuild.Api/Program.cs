@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Asp.Versioning;
 using HomeBuild.Api;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
@@ -16,7 +17,18 @@ if (builder.Environment.IsDevelopment())
     builder.Logging.AddJsonConsole(); // each log property becomes its own JSON field
 }
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi("v1");
+builder.Services.AddOpenApi("v2");
+builder.Services.AddApiVersioning(o =>
+{
+    o.ReportApiVersions = true;
+    o.Policies.Deprecate(1).Effective(new DateTimeOffset(2027, 2, 28, 0, 0, 0, TimeSpan.Zero));
+    o.Policies.Sunset(1).Effective(new DateTimeOffset(2027, 5, 31, 0, 0, 0, TimeSpan.Zero));
+}).AddApiExplorer(o =>
+{
+    o.GroupNameFormat = "'v'V";
+    o.SubstituteApiVersionInUrl = true;
+});
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
     c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
@@ -35,10 +47,12 @@ app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from r
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("CI"))
 {
     app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapScalarApiReference(o => o.AddDocument("v1").AddDocument("v2")); // one entry per version
 }
 
-app.MapCatalogueModule();
-app.MapSalesModule();
+// C2 Lab 6: every route is versioned in the URL (/v1/..., /v2/...).
+var versioned = app.NewVersionedApi().MapGroup("/v{version:apiVersion}").HasApiVersion(1).HasApiVersion(2);
+versioned.MapCatalogueModule();
+versioned.MapSalesModule();
 
 app.Run();
