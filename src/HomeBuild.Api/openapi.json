@@ -5,7 +5,7 @@
     "version": "1.0.0"
   },
   "paths": {
-    "/developments": {
+    "/v1/developments": {
       "get": {
         "tags": [
           "Catalogue"
@@ -54,7 +54,7 @@
         }
       }
     },
-    "/developments/{developmentId}": {
+    "/v1/developments/{developmentId}": {
       "get": {
         "tags": [
           "Catalogue"
@@ -98,7 +98,7 @@
         }
       }
     },
-    "/developments/{developmentId}/units": {
+    "/v1/developments/{developmentId}/units": {
       "get": {
         "tags": [
           "Catalogue"
@@ -152,7 +152,7 @@
         }
       }
     },
-    "/units/{unitId}": {
+    "/v1/units/{unitId}": {
       "get": {
         "tags": [
           "Catalogue"
@@ -196,7 +196,7 @@
         }
       }
     },
-    "/units/{unitId}/reservations": {
+    "/v1/units/{unitId}/reservations": {
       "post": {
         "tags": [
           "Sales"
@@ -270,7 +270,7 @@
         }
       }
     },
-    "/reservations/{reservationId}": {
+    "/v1/reservations/{reservationId}": {
       "get": {
         "tags": [
           "Sales"

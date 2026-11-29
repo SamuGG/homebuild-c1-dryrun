@@ -11,7 +11,7 @@ public sealed class ReservationsEndpointTests(WebApplicationFactory<Program> fac
     public async Task Second_reservation_of_same_unit_returns_409()
     {
         using var client = factory.CreateClient();
-        var url = "/units/0199a4f0-0000-7000-8001-000000000001/reservations";
+        var url = "/v1/units/0199a4f0-0000-7000-8001-000000000001/reservations";
         var request = new { buyerId = Guid.CreateVersion7(), deposit = 1_000m, currency = "GBP" };
 
         using var first = await client.PostAsJsonAsync(url, request, TestContext.Current.CancellationToken);

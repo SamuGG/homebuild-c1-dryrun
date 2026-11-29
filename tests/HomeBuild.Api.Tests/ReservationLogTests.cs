@@ -8,7 +8,7 @@ namespace HomeBuild.Api.Tests;
 
 public sealed class ReservationLogTests
 {
-    private const string Url = "/units/0199a4f0-0000-7000-8001-000000000001/reservations";
+    private const string Url = "/v1/units/0199a4f0-0000-7000-8001-000000000001/reservations";
 
     // A new factory per test: the seeded unit lives in a singleton, and each test needs it available.
     private static WebApplicationFactory<Program> NewFactory() =>

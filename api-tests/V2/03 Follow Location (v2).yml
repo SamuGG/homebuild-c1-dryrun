@@ -1,0 +1,26 @@
+info:
+  name: "Follow Location (v2)"
+  type: http
+  seq: 3
+  tags:
+    - V2
+
+http:
+  method: GET
+  url: "{{host}}{{v2ReservationLocation}}"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.state
+      operator: eq
+      value: "Held"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
