@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -15,7 +16,7 @@ internal static class ReserveUnitEndpoint
 
     static Results<Created<ReservationResponse>, NotFound, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>>
         Reserve(UnitId unitId, ReserveRequest request, ICatalogueQueries catalogue, IReservationRepository reservations,
-                ReservationPolicy policy, IServiceProvider services, ILoggerFactory loggers)
+                ReservationPolicy policy, IServiceProvider services, ILoggerFactory loggers, HttpContext http)
     {
         var logger = loggers.CreateLogger("HomeBuild.Api.Reservations");
         var deposit = new Money(request.Deposit, request.Currency);
@@ -32,8 +33,8 @@ internal static class ReserveUnitEndpoint
         return unit.Reserve(new BuyerId(request.BuyerId), deposit, unitPolicy, DateTimeOffset.UtcNow) switch
         {
             Reserved r => Created(logger, reservations, r),
-            UnitUnavailable u => Conflict(logger, u, deposit),
-            DepositRejected d => Unprocessable(logger, unit, d),
+            UnitUnavailable u => Conflict(logger, http, u, deposit),
+            DepositRejected d => Unprocessable(logger, http, unit, d),
         };
     }
 
@@ -44,28 +45,25 @@ internal static class ReserveUnitEndpoint
         return TypedResults.Created($"/reservations/{r.Reservation.Id}", ReservationResponse.From(r.Reservation));
     }
 
-    private static Conflict<ProblemDetails> Conflict(ILogger logger, UnitUnavailable u, Money deposit)
+    private static Conflict<ProblemDetails> Conflict(ILogger logger, HttpContext http, UnitUnavailable u, Money deposit)
     {
         logger.ReservationRejected(u.UnitId, "unit unavailable", deposit.Amount, deposit.Currency);
-        return TypedResults.Conflict(new ProblemDetails
-        {
-            Status = StatusCodes.Status409Conflict,
-            Title = "Unit unavailable",
-            Detail = $"The unit is {u.Status}.",
-        });
+        return TypedResults.Conflict(ProblemTypes.Create(http, StatusCodes.Status409Conflict, ProblemTypes.UnitUnavailable,
+            "Unit unavailable", $"The unit is {u.Status}."));
     }
 
-    private static UnprocessableEntity<ProblemDetails> Unprocessable(ILogger logger, Unit unit, DepositRejected d)
+    private static UnprocessableEntity<ProblemDetails> Unprocessable(ILogger logger, HttpContext http, Unit unit, DepositRejected d)
     {
         logger.ReservationRejected(unit.Id, "deposit rejected", d.Offered.Amount, d.Offered.Currency);
-        return TypedResults.UnprocessableEntity(new ProblemDetails
-        {
-            Status = StatusCodes.Status422UnprocessableEntity,
-            Title = "Deposit rejected",
-            Detail = $"The deposit must be between {d.Minimum.Amount} and {unit.Price.Amount} {unit.Price.Currency}.",
-            Extensions = { ["minimum"] = d.Minimum.Amount, ["maximum"] = unit.Price.Amount },
-        });
+        var problem = ProblemTypes.Create(http, StatusCodes.Status422UnprocessableEntity, ProblemTypes.DepositRejected,
+            "Deposit rejected", $"The deposit must be between {d.Minimum.Amount} and {unit.Price.Amount} {unit.Price.Currency}.");
+        problem.Extensions["minimum"] = d.Minimum.Amount;
+        problem.Extensions["maximum"] = unit.Price.Amount;
+        return TypedResults.UnprocessableEntity(problem);
     }
 }
 
-internal sealed record ReserveRequest(Guid BuyerId, decimal Deposit, string Currency);
+internal sealed record ReserveRequest(
+    Guid BuyerId,
+    [Range(typeof(decimal), "0.01", "1000000", ParseLimitsInInvariantCulture = true)] decimal Deposit,
+    [Required, RegularExpression("^[A-Z]{3}$")] string Currency);
