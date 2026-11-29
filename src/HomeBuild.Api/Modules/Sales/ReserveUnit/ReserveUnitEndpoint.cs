@@ -12,8 +12,7 @@ internal static class ReserveUnitEndpoint
     {
         app.MapPost("/units/{unitId}/reservations", Reserve)
             .WithName("ReserveUnit")
-            .WithSummary("Reserve a unit by paying a deposit")
-            .ProducesValidationProblem();
+            .WithSummary("Reserve a unit by paying a deposit");
         return app;
     }
 
