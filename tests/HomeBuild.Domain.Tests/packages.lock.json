@@ -120,6 +120,9 @@
           "xunit.v3.extensibility.core": "[4.0.3]",
           "xunit.v3.runner.common": "[4.0.3]"
         }
+      },
+      "homebuild.domain": {
+        "type": "Project"
       }
     }
   }
