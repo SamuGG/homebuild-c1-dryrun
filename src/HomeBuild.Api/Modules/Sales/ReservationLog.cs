@@ -1,9 +1,9 @@
 using HomeBuild.Domain;
 
-namespace HomeBuild.Api;
+namespace HomeBuild.Api.Modules.Sales;
 
 /// <summary>Reservation outcomes, event IDs 1000 to 1099. Properties are IDs and amounts, never names or email addresses.</summary>
-public static partial class ReservationLog
+internal static partial class ReservationLog
 {
     [LoggerMessage(EventId = 1001, Level = LogLevel.Information,
         Message = "Unit {UnitId} reserved as {ReservationId}, expires {ExpiresAt}")]
