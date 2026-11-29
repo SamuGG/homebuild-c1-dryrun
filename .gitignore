@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+# Editors
+.vscode/
+.idea/
+*.user
+# .NET build output
+bin/
+obj/
+artifacts/
+TestResults/
+# Local-only files: secrets, test passwords, logs
+*.local
+*.log

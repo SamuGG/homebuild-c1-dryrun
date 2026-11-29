@@ -1,0 +1,3 @@
+- [ ] CI is green
+- [ ] Each new rule has a test
+- [ ] No secrets, and AI claims I relied on are in docs/ai-claims.md
