@@ -1,4 +1,5 @@
 using HomeBuild.Api.Modules.Catalogue.GetDevelopment;
+using HomeBuild.Api.Modules.Catalogue.GetUnit;
 using HomeBuild.Api.Modules.Catalogue.ListDevelopments;
 using HomeBuild.Api.Modules.Catalogue.ListUnits;
 
@@ -19,6 +20,7 @@ internal static class CatalogueModule
         catalogue.MapListDevelopments();
         catalogue.MapGetDevelopment();
         catalogue.MapListUnits();
+        catalogue.MapGetUnit();
         return app;
     }
 }
