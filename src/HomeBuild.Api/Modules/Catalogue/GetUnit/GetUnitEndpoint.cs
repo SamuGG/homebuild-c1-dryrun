@@ -7,7 +7,10 @@ internal static class GetUnitEndpoint
 {
     public static IEndpointRouteBuilder MapGetUnit(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/units/{unitId}", GetUnit);
+        app.MapGet("/units/{unitId}", GetUnit)
+            .WithName("GetUnit")
+            .WithSummary("Get one unit")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         return app;
     }
 

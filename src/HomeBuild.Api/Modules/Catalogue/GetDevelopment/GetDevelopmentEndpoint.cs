@@ -7,7 +7,10 @@ internal static class GetDevelopmentEndpoint
 {
     public static IEndpointRouteBuilder MapGetDevelopment(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/developments/{developmentId}", GetDevelopment);
+        app.MapGet("/developments/{developmentId}", GetDevelopment)
+            .WithName("GetDevelopment")
+            .WithSummary("Get one development")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         return app;
     }
 

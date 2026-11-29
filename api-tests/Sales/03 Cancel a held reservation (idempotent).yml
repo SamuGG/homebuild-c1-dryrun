@@ -1,0 +1,27 @@
+info:
+  name: "Cancel a held reservation (idempotent)"
+  type: http
+  seq: 3
+  tags:
+    - Sales
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/reservations/:reservationId"
+  params:
+    - name: reservationId
+      value: "{{reservationId}}"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

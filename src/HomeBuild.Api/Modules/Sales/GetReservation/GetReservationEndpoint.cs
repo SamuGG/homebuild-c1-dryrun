@@ -7,7 +7,10 @@ internal static class GetReservationEndpoint
 {
     public static IEndpointRouteBuilder MapGetReservation(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/reservations/{reservationId}", GetReservation);
+        app.MapGet("/reservations/{reservationId}", GetReservation)
+            .WithName("GetReservation")
+            .WithSummary("Get one reservation")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         return app;
     }
 

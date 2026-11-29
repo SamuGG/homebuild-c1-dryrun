@@ -1,0 +1,11 @@
+{
+  "name": "homebuild-api-tests",
+  "private": true,
+  "description": "HomeBuild's Bruno collection (C2 Lab 5), run with the local Bruno CLI",
+  "scripts": {
+    "test": "mkdir -p results && bru run --env ci --reporter-junit results/junit.xml"
+  },
+  "devDependencies": {
+    "@usebruno/cli": "^4.4.0"
+  }
+}
