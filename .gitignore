@@ -12,3 +12,6 @@ TestResults/
 # Local-only files: secrets, test passwords, logs
 *.local
 *.log
+# Bruno CLI (api-tests)
+api-tests/node_modules/
+api-tests/results/

@@ -7,7 +7,10 @@ internal static class ListUnitsEndpoint
 {
     public static IEndpointRouteBuilder MapListUnits(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/developments/{developmentId}/units", ListUnits);
+        app.MapGet("/developments/{developmentId}/units", ListUnits)
+            .WithName("ListUnits")
+            .WithSummary("List a development's units, optionally by status")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         return app;
     }
 

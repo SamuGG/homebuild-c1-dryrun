@@ -9,7 +9,10 @@ internal static class CancelReservationEndpoint
 {
     public static IEndpointRouteBuilder MapCancelReservation(this IEndpointRouteBuilder app)
     {
-        app.MapDelete("/reservations/{reservationId}", Cancel);
+        app.MapDelete("/reservations/{reservationId}", Cancel)
+            .WithName("CancelReservation")
+            .WithSummary("Cancel a held reservation (idempotent)")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         return app;
     }
 

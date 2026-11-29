@@ -1,0 +1,26 @@
+info:
+  name: "List developments, a page at a time"
+  type: http
+  seq: 1
+  tags:
+    - Catalogue
+
+http:
+  method: GET
+  url: "{{baseUrl}}/developments"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.total
+      operator: eq
+      value: "2"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
