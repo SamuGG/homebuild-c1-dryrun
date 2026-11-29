@@ -26,10 +26,13 @@ public static class ReservationOptionsRegistration
     /// <summary>Binds and validates <see cref="ReservationOptions"/> at startup, and maps them to the domain's policy.</summary>
     public static IServiceCollection AddReservationOptions(this IServiceCollection services)
     {
+        // Options are singletons (IOptions<T>): read once at startup, validated by ValidateOnStart.
         services.AddOptions<ReservationOptions>()
             .BindConfiguration(ReservationOptions.Section)
             .ValidateOnStart();
+        // Singleton: the generated validator is stateless.
         services.AddSingleton<IValidateOptions<ReservationOptions>, ValidateReservationOptions>();
+        // Singleton: the policy is built once from the validated options and never changes while the app runs.
         services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<IOptions<ReservationOptions>>().Value;

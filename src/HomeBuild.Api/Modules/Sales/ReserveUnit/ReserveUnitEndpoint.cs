@@ -15,7 +15,7 @@ internal static class ReserveUnitEndpoint
 
     static Results<Created<ReservationResponse>, NotFound, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>>
         Reserve(UnitId unitId, ReserveRequest request, ICatalogueQueries catalogue, IReservationRepository reservations,
-                ReservationPolicy policy, ILoggerFactory loggers)
+                ReservationPolicy policy, IServiceProvider services, ILoggerFactory loggers)
     {
         var logger = loggers.CreateLogger("HomeBuild.Api.Reservations");
         var deposit = new Money(request.Deposit, request.Currency);
@@ -24,7 +24,12 @@ internal static class ReserveUnitEndpoint
             return TypedResults.NotFound();
         }
 
-        return unit.Reserve(new BuyerId(request.BuyerId), deposit, policy, DateTimeOffset.UtcNow) switch
+        // The key comes from data, so it can't be an attribute's compile-time constant ([FromKeyedServices]).
+        var strategyKey = catalogue.FindDepositStrategy(unit.DevelopmentId) ?? "fixed";
+        var strategy = services.GetRequiredKeyedService<IMinimumDepositStrategy>(strategyKey);
+        var unitPolicy = policy with { MinimumDeposit = strategy.MinimumFor(unit, policy) };
+
+        return unit.Reserve(new BuyerId(request.BuyerId), deposit, unitPolicy, DateTimeOffset.UtcNow) switch
         {
             Reserved r => Created(logger, reservations, r),
             UnitUnavailable u => Conflict(logger, u, deposit),
