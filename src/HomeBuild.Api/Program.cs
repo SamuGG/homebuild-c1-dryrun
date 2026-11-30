@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Threading.RateLimiting;
 using Asp.Versioning;
 using HomeBuild.Api;
@@ -9,6 +10,13 @@ using HomeBuild.Api.Tenancy;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+// C4 Lab 7: outside Development, configuration and secrets come from SSM Parameter Store under /homebuild/{env}/.
+if (!builder.Environment.IsDevelopment()
+    && !builder.Environment.IsEnvironment("CI") // CI has no AWS credentials until C12's deploy role
+    && Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
+{
+    builder.Configuration.AddSystemsManager($"/homebuild/{builder.Environment.EnvironmentName.ToLowerInvariant()}/");
+}
 // C2 Lab 3: catch captive dependencies and missing registrations at startup, in every environment.
 builder.Host.UseDefaultServiceProvider(o =>
 {
