@@ -1,0 +1,10 @@
+name: local
+variables:
+  - name: host
+    value: http://localhost:5080
+  - name: clientId
+    value: 2rt6417ct068r395fqmp5h4ll6
+    description: "HomeBuild-Identity output DevToolsClientId; set it again whenever the stack is recreated"
+  - name: cognitoDomain
+    value: https://homebuild-dryrun-c4.auth.eu-west-2.amazoncognito.com
+    description: "HomeBuild-Identity output ManagedLoginDomain"

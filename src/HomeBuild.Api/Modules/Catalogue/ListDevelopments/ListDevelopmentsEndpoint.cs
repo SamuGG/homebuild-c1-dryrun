@@ -9,7 +9,8 @@ internal static class ListDevelopmentsEndpoint
     {
         app.MapGet("/developments", ListDevelopments)
             .WithName("ListDevelopments")
-            .WithSummary("List developments, a page at a time");
+            .WithSummary("List developments, a page at a time")
+            .AllowAnonymous(); // C4 Lab 3: public catalogue read
         return app;
     }
 

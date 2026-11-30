@@ -1,6 +1,9 @@
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -87,7 +90,20 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:HomeBuild"] = AppConnectionString }));
+        builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:HomeBuild"] = AppConnectionString,
+            ["Cognito:AllowedClientIds:0"] = TestTokens.ClientId,
+        }));
+        // C4 Lab 3: validate tokens from the test issuer instead of Cognito's (no metadata download).
+        builder.ConfigureTestServices(services => services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
+        {
+            o.Authority = null;
+            o.Configuration = new OpenIdConnectConfiguration { Issuer = TestTokens.Issuer };
+            o.Configuration.SigningKeys.Add(TestTokens.Key);
+            o.TokenValidationParameters.ValidIssuer = TestTokens.Issuer;
+            o.TokenValidationParameters.IssuerSigningKey = TestTokens.Key;
+        }));
         configure?.Invoke(builder);
     }
 
@@ -95,5 +111,7 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
     {
         base.ConfigureClient(client);
         client.DefaultRequestHeaders.Add("X-Tenant-Id", HomeBuild.Api.Tenancy.Tenants.Demo.ToString());
+        // C4 Lab 3: clients are signed in as a sales agent unless a test sets its own Authorization header.
+        client.DefaultRequestHeaders.Authorization = new("Bearer", TestTokens.Access("sales-agent"));
     }
 }

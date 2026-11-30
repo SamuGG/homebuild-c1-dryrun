@@ -31,10 +31,10 @@ public sealed class ModuleTests(PostgresFixture postgres) : IClassFixture<Postgr
     public async Task Program_maps_only_module_entry_points()
     {
         using var factory = await postgres.NewApiAsync();
-        // C2 Lab 5: the OpenAPI document and the Scalar routes are the only ones outside a module.
+        // C2 Lab 5: the OpenAPI document and the Scalar routes are the only ones outside a module; C4 Lab 3 adds /me (identity, not a module).
         var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText is not { } route
-                || !(route.StartsWith("/openapi/", StringComparison.Ordinal) || route.StartsWith("/scalar", StringComparison.Ordinal)))
+                || !(route.StartsWith("/openapi/", StringComparison.Ordinal) || route.StartsWith("/scalar", StringComparison.Ordinal) || route == "/me"))
             .ToList();
 
         Assert.NotEmpty(endpoints);

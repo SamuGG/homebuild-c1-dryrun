@@ -10,7 +10,8 @@ internal static class GetDevelopmentEndpoint
         app.MapGet("/developments/{developmentId}", GetDevelopment)
             .WithName("GetDevelopment")
             .WithSummary("Get one development")
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .AllowAnonymous(); // C4 Lab 3: public catalogue read
         return app;
     }
 

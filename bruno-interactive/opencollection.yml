@@ -1,0 +1,28 @@
+opencollection: 1.0.0
+
+info:
+  name: homebuild-interactive
+request:
+  auth:
+    type: oauth2
+    flow: authorization_code
+    authorizationUrl: "{{cognitoDomain}}/oauth2/authorize"
+    accessTokenUrl: "{{cognitoDomain}}/oauth2/token"
+    callbackUrl: https://oauth.usebruno.com/callback
+    credentials:
+      clientId: "{{clientId}}"
+      placement: body
+    scope: openid email profile
+    pkce: {}
+    tokenConfig:
+      source: access_token
+      placement:
+        header: Bearer
+    settings:
+      autoFetchToken: true
+      autoRefreshToken: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
