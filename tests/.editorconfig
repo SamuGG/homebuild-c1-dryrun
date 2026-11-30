@@ -1,0 +1,4 @@
+# Test names read as sentences (Developments_endpoint_returns_two_developments), which CA1707 (no underscores in
+# identifiers) rejects. Scoped to tests only; ADR-0001 records this suppression.
+[*.cs]
+dotnet_diagnostic.CA1707.severity = none
