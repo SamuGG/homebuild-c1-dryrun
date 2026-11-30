@@ -469,6 +469,27 @@
           }
         }
       }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "The signed-in caller: subject, client and roles",
+        "operationId": "Me",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -548,6 +569,34 @@
               "items": {
                 "type": "string"
               }
+            }
+          }
+        }
+      },
+      "MeResponse": {
+        "required": [
+          "subject",
+          "clientId",
+          "roles"
+        ],
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clientId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -926,6 +975,9 @@
   "tags": [
     {
       "name": "Catalogue"
+    },
+    {
+      "name": "Identity"
     },
     {
       "name": "Sales"

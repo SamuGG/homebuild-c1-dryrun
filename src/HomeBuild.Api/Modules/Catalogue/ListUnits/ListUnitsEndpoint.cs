@@ -13,12 +13,14 @@ internal static class ListUnitsEndpoint
             .WithName("ListUnits")
             .WithSummary("List a development's units, optionally by status")
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .AllowAnonymous() // C4 Lab 3: public catalogue read
             .MapToApiVersion(1);
         // C3 Lab 5 follow-up: v2 pages by keyset on (price, id) with an opaque cursor; v1 keeps its C2 shape.
         app.MapGet("/developments/{developmentId}/units", ListUnitsV2)
             .WithName("ListUnitsV2")
             .WithSummary("List a development's units by price, a page at a time (keyset cursor)")
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .AllowAnonymous() // C4 Lab 3: public catalogue read
             .MapToApiVersion(2);
         return app;
     }

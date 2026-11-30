@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Threading.RateLimiting;
 using Asp.Versioning;
 using HomeBuild.Api;
+using HomeBuild.Api.Auth;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
@@ -62,6 +63,7 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
     c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 builder.Services.AddReservationOptions();
+builder.Services.AddHomeBuildAuthentication(builder.Configuration);
 builder.Services.AddTenancy();
 builder.Services.AddCatalogueModule(builder.Configuration);
 builder.Services.AddSalesModule(builder.Configuration);
@@ -72,16 +74,20 @@ app.UseExceptionHandler();   // first, so it catches exceptions from everything 
 app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from routing, 405) still gets a ProblemDetails body
 // then everything that depends on routing (authentication and authorisation join here in C4)
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseMiddleware<TenantMiddleware>(); // C3 Lab 7: X-Tenant-Id into ITenantContext; 400 without it        // reads the endpoint's limiter policy, before the handler runs
 
 // The contract and its playground, in Development and in CI (where Bruno runs against it).
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("CI"))
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference(o => o.AddDocument("v1").AddDocument("v2"));
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference(o => o.AddDocument("v1").AddDocument("v2")).AllowAnonymous();
 }
 
 // C2 Lab 6: every route is versioned in the URL (/v1/..., /v2/...).
+app.MapMe();
+
 var versioned = app.NewVersionedApi().MapGroup("/v{version:apiVersion}").HasApiVersion(1).HasApiVersion(2);
 versioned.MapCatalogueModule();
 versioned.MapSalesModule();

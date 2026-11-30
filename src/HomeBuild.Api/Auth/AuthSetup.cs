@@ -1,0 +1,44 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+
+namespace HomeBuild.Api.Auth;
+
+/// <summary>C4 Lab 3: Cognito access tokens, validated by JWT bearer authentication.</summary>
+internal static class AuthSetup
+{
+    public const string RoleClaim = "cognito:groups";
+
+    public static IServiceCollection AddHomeBuildAuthentication(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.Authority = configuration["Cognito:Issuer"];
+                options.MapInboundClaims = false; // keep Cognito's claim names
+                options.TokenValidationParameters.ValidateAudience = false; // no aud in Cognito access tokens: client_id is checked instead
+                options.TokenValidationParameters.RoleClaimType = RoleClaim;
+                // Cognito access tokens carry token_use and client_id instead of aud: check both explicitly.
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = context =>
+                    {
+                        var allowed = configuration.GetSection("Cognito:AllowedClientIds").Get<string[]>() ?? [];
+                        var principal = context.Principal!;
+                        if (principal.FindFirst("token_use")?.Value != "access")
+                        {
+                            context.Fail("Only access tokens are accepted.");
+                        }
+                        else if (principal.FindFirst("client_id")?.Value is not { } clientId || !allowed.Contains(clientId, StringComparer.Ordinal))
+                        {
+                            context.Fail("The token was issued to a client that is not allowed.");
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
+            });
+        // Every endpoint needs a signed-in user unless it opts out with AllowAnonymous (the public catalogue reads).
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        return services;
+    }
+}

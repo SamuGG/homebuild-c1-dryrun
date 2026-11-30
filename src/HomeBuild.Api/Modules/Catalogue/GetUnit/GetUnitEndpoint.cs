@@ -12,12 +12,14 @@ internal static class GetUnitEndpoint
             .WithName("GetUnit")
             .WithSummary("Get one unit")
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .AllowAnonymous() // C4 Lab 3: public catalogue read
             .MapToApiVersion(1);
         // v2: the same lookup; only the mapping differs (price as { amount, currency }).
         app.MapGet("/units/{unitId:guid}", GetUnitV2)
             .WithName("GetUnitV2")
             .WithSummary("Get one unit, with price as an object")
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .AllowAnonymous() // C4 Lab 3: public catalogue read
             .MapToApiVersion(2);
         return app;
     }
