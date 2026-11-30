@@ -1,0 +1,30 @@
+using HomeBuild.Api.Modules.Catalogue;
+using HomeBuild.Api.Modules.Sales;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+
+namespace HomeBuild.Api;
+
+/// <summary>
+/// C3 Lab 2: lets <c>dotnet ef</c> (migrations, bundles, scripts) build each context without starting the web host.
+/// The connection comes from <c>HOMEBUILD_MIGRATIONS_CONNECTION</c> when a command needs one; a bundle takes <c>--connection</c>.
+/// </summary>
+internal static class DesignTime
+{
+    public static string Connection =>
+        Environment.GetEnvironmentVariable("HOMEBUILD_MIGRATIONS_CONNECTION") ?? "Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild";
+}
+
+internal sealed class CatalogueDbContextFactory : IDesignTimeDbContextFactory<CatalogueDbContext>
+{
+    public CatalogueDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<CatalogueDbContext>()
+        .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "catalogue"))
+        .UseSnakeCaseNamingConvention().Options);
+}
+
+internal sealed class SalesDbContextFactory : IDesignTimeDbContextFactory<SalesDbContext>
+{
+    public SalesDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<SalesDbContext>()
+        .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "sales"))
+        .UseSnakeCaseNamingConvention().Options);
+}
