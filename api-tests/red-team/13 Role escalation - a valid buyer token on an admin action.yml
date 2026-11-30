@@ -1,0 +1,30 @@
+info:
+  name: "Role escalation - a valid buyer token on an admin action"
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{host}}/v1/developments"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Pwned Heights",
+        "depositStrategy": "fixed"
+      }
+  auth:
+    type: bearer
+    token: "{{buyerA}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,54 @@
+info:
+  name: "Mass assignment - status, tenantId and id in the body"
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{host}}/v1/units/0199a4f0-0000-7000-8001-000000000005/reservations"
+  body:
+    type: json
+    data: |-
+      {
+        "deposit": 20000,
+        "currency": "GBP",
+        "status": "Confirmed",
+        "state": "Confirmed",
+        "tenantId": "{{tenantB}}",
+        "id": "0199a4f0-0000-7000-8009-000000000001",
+        "expiresAt": "2099-01-01T00:00:00Z"
+      }
+  auth:
+    type: bearer
+    token: "{{buyerA}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("the extra fields had no effect", function () {
+          expect(res.body.id).to.not.equal("0199a4f0-0000-7000-8009-000000000001");
+          expect(new Date(res.body.expiresAt).getFullYear()).to.be.below(2099);
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.state
+      operator: eq
+      value: "Held"
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.body.id
+        method: jsonq
+      variable:
+        name: reservationMass
+        scope: runtime
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

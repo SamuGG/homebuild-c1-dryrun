@@ -1,0 +1,23 @@
+info:
+  name: "BOLA - buyer C cancels buyer A reservation"
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{host}}/v1/reservations/{{reservationA}}"
+  auth:
+    type: bearer
+    token: "{{buyerC}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
