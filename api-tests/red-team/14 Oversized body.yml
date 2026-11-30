@@ -1,0 +1,32 @@
+info:
+  name: "Oversized body"
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{host}}/v1/units/0199a4f0-0000-7000-8001-000000000006/reservations"
+  body:
+    type: json
+    data: |-
+      {}
+  auth:
+    type: bearer
+    token: "{{buyerA}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // 2 MB of JSON: a reservation needs about 60 bytes.
+        req.setBody({ deposit: 20000, currency: "GBP", padding: "x".repeat(2 * 1024 * 1024) });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "413"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

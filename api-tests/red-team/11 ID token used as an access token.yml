@@ -1,0 +1,23 @@
+info:
+  name: "ID token used as an access token"
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "{{host}}/v1/reservations/{{reservationA}}"
+  auth:
+    type: bearer
+    token: "{{idToken}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

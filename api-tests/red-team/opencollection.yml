@@ -1,0 +1,10 @@
+opencollection: 1.0.0
+
+info:
+  name: red-team
+# C4 Lab 6: every request is an attack and passes only if the attack fails. Each request sets its own token.
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

@@ -1,0 +1,30 @@
+info:
+  name: "Role escalation - token payload edited to add admin"
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{host}}/v1/developments"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Pwned Heights",
+        "depositStrategy": "fixed"
+      }
+  auth:
+    type: bearer
+    token: "{{forgedAdmin}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

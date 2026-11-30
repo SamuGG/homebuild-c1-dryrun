@@ -104,9 +104,20 @@ jobs:
           cat api.log; exit 1
       - name: Bruno collection
         working-directory: api-tests
-        run: mkdir -p results && npx bru run --env ci --env-var token="$BRUNO_TOKEN" --reporter-junit results/junit.xml
+        # C4 Lab 6: name the folders, or bru run also runs the nested red-team collection.
+        run: mkdir -p results && npx bru run Catalogue Sales V2 --env ci --env-var token="$BRUNO_TOKEN" --reporter-junit results/junit.xml
+      # C4 Lab 6: the red team. Attack tokens come from the same test issuer; the buyers get their memberships first.
+      - name: Red team
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qv ON_ERROR_STOP=1 < scripts/red-team-memberships.sql
+          scripts/red-team-tokens.sh "$RUNNER_TEMP/red-team.env"
+          set -a; . "$RUNNER_TEMP/red-team.env"; set +a
+          cd api-tests/red-team
+          ../node_modules/.bin/bru run --env ci --reporter-junit ../results/red-team.xml \
+            --env-var buyerA="$RT_BUYER_A" --env-var buyerB="$RT_BUYER_B" --env-var buyerC="$RT_BUYER_C" \
+            --env-var idToken="$RT_ID_TOKEN" --env-var forgedAdmin="$RT_FORGED_ADMIN"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: failure()
         with:
           name: bruno-junit
-          path: api-tests/results/junit.xml
+          path: api-tests/results/*.xml
