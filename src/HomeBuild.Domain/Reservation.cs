@@ -1,0 +1,50 @@
+namespace HomeBuild.Domain;
+
+/// <summary>A buyer's hold on a unit, which expires after the hold period. An entity, not a record.</summary>
+public sealed class Reservation
+{
+    public Reservation(ReservationId id, UnitId unitId, BuyerId buyerId, Money deposit, DateTimeOffset reservedAt, DateTimeOffset expiresAt)
+    {
+        if (id == default)
+        {
+            throw new ArgumentException("A reservation needs an ID.", nameof(id));
+        }
+
+        if (unitId == default)
+        {
+            throw new ArgumentException("A reservation needs a unit.", nameof(unitId));
+        }
+
+        if (buyerId == default)
+        {
+            throw new ArgumentException("A reservation needs a buyer.", nameof(buyerId));
+        }
+
+        ArgumentNullException.ThrowIfNull(deposit);
+        if (expiresAt <= reservedAt)
+        {
+            throw new ArgumentException("A reservation must expire after it was made.", nameof(expiresAt));
+        }
+
+        Id = id;
+        UnitId = unitId;
+        BuyerId = buyerId;
+        Deposit = deposit;
+        ReservedAt = reservedAt;
+        ExpiresAt = expiresAt;
+    }
+
+    public ReservationId Id { get; }
+
+    public UnitId UnitId { get; }
+
+    public BuyerId BuyerId { get; }
+
+    public Money Deposit { get; }
+
+    public DateTimeOffset ReservedAt { get; }
+
+    public DateTimeOffset ExpiresAt { get; }
+
+    public bool IsExpiredAt(DateTimeOffset now) => now >= ExpiresAt;
+}
