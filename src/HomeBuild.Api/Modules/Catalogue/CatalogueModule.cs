@@ -18,6 +18,9 @@ internal static class CatalogueModule
             .UseSnakeCaseNamingConvention());
         // Scoped: it reads through the scoped CatalogueDbContext.
         services.AddScoped<ICatalogueQueries, CatalogueQueries>();
+        // Singleton: it only wraps a protector, which is thread-safe.
+        services.AddDataProtection();
+        services.AddSingleton<UnitsCursor>();
         return services;
     }
 

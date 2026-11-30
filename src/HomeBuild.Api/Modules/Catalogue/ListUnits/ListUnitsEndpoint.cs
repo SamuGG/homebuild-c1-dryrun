@@ -12,7 +12,14 @@ internal static class ListUnitsEndpoint
         app.MapGet("/developments/{developmentId}/units", ListUnits)
             .WithName("ListUnits")
             .WithSummary("List a development's units, optionally by status")
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .MapToApiVersion(1);
+        // C3 Lab 5 follow-up: v2 pages by keyset on (price, id) with an opaque cursor; v1 keeps its C2 shape.
+        app.MapGet("/developments/{developmentId}/units", ListUnitsV2)
+            .WithName("ListUnitsV2")
+            .WithSummary("List a development's units by price, a page at a time (keyset cursor)")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .MapToApiVersion(2);
         return app;
     }
 
@@ -32,6 +39,51 @@ internal static class ListUnitsEndpoint
             .Select(x => new UnitSummaryResponse(x.Unit.Id.Value, x.Unit.PlotNumber, x.Unit.Price.Amount, x.Unit.Price.Currency, x.Status.ToString()))
             .ToList());
     }
+
+    static async Task<Results<Ok<UnitKeysetPage>, NotFound, ProblemHttpResult>> ListUnitsV2(
+        DevelopmentId developmentId, CatalogueDbContext db, IUnitAvailability availability, UnitsCursor cursors, CancellationToken cancellationToken, string? after = null, int size = 20)
+    {
+        size = Math.Clamp(size, 1, 100);
+        (decimal Price, UnitId Id)? last = null;
+        if (after is not null)
+        {
+            if (cursors.Read(after) is not { } key)
+            {
+                return TypedResults.Problem("The cursor is not valid.", statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            last = key;
+        }
+        else if (!await db.Developments.AnyAsync(d => d.Id == developmentId, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var query = db.Units.Where(u => u.DevelopmentId == developmentId);
+        if (last is { } l)
+        {
+            // Row comparison (price, id) > (last.price, last.id); the id tie-breaker stops equal prices being skipped or repeated.
+            query = query.Where(u => u.Price.Amount > l.Price || (u.Price.Amount == l.Price && u.Id > l.Id));
+        }
+
+        var page = await query.OrderBy(u => u.Price.Amount).ThenBy(u => u.Id).Take(size + 1).ToListAsync(cancellationToken);
+        var hasMore = page.Count > size;
+        if (hasMore)
+        {
+            page.RemoveAt(size);
+        }
+
+        var statuses = await availability.StatusesAsync([.. page.Select(u => u.Id)], cancellationToken);
+        var items = page.Select(u => new UnitSummaryResponseV2(u.Id.Value, u.PlotNumber, new UnitPriceResponse(u.Price.Amount, u.Price.Currency), statuses.GetValueOrDefault(u.Id).ToString())).ToList();
+        return TypedResults.Ok(new UnitKeysetPage(items, hasMore ? cursors.Write(page[^1].Price.Amount, page[^1].Id) : null));
+    }
 }
 
+internal sealed record UnitSummaryResponseV2(Guid Id, int PlotNumber, UnitPriceResponse Price, string Status);
+
+/// <summary>A keyset page: no total count; <c>Next</c> is null on the last page.</summary>
+internal sealed record UnitKeysetPage(IReadOnlyList<UnitSummaryResponseV2> Items, string? Next);
+
 internal sealed record UnitSummaryResponse(Guid Id, int PlotNumber, decimal Price, string Currency, string Status);
+
+internal sealed record UnitPriceResponse(decimal Amount, string Currency);
