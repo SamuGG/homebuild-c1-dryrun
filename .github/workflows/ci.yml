@@ -56,7 +56,7 @@ jobs:
         run: |
           dotnet tool restore
           mkdir -p artifacts
-          for ctx in Catalogue Sales; do
+          for ctx in Catalogue Sales Tenancy; do
             dotnet ef migrations bundle --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
               --self-contained --target-runtime linux-arm64 -o artifacts/${ctx,,}-bundle --force
             dotnet ef migrations script --idempotent --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
@@ -65,7 +65,7 @@ jobs:
           ls -la artifacts
       - name: Apply each bundle twice
         run: |
-          for ctx in catalogue sales; do
+          for ctx in catalogue sales tenancy; do
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
           done
@@ -84,9 +84,12 @@ jobs:
         run: |
           APP_PASSWORD=$(openssl rand -hex 16)
           docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc "ALTER ROLE homebuild_app LOGIN PASSWORD '$APP_PASSWORD'"
+          # C4 Lab 5: the CI token's subject is a member of the demo tenant, as a real user's would be.
+          docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc \
+            "INSERT INTO tenancy.tenant_memberships (sub, tenant_id, roles) VALUES ('ci-sales-agent', '0199a4f0-0000-7000-8003-000000000001', '{sales-agent}')"
           export ConnectionStrings__HomeBuild="Host=localhost;Database=homebuild;Username=homebuild_app;Password=$APP_PASSWORD"
           # C4 Lab 3: CI can't sign in to Cognito, so Bruno uses a token from the local test issuer, shaped like Cognito's.
-          TOKEN=$(dotnet user-jwts create --project src/HomeBuild.Api --audience http://localhost:5080 \
+          TOKEN=$(dotnet user-jwts create --project src/HomeBuild.Api --audience http://localhost:5080 --name ci-sales-agent \
             --claim token_use=access --claim client_id=ci-dev-tools --claim cognito:groups=sales-agent --output token)
           KEY=$(dotnet user-jwts key --project src/HomeBuild.Api | sed -n "s/^Signing Key: '\(.*\)'$/\1/p")
           echo "::add-mask::$TOKEN"

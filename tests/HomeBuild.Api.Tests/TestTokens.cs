@@ -14,10 +14,25 @@ public static class TestTokens
     public const string ClientId = "test-dev-tools-client";
     public const string OtherClientId = "some-other-client";
 
+    /// <summary>C4 Lab 5: fixed subjects, so the fixture can give them memberships.</summary>
+    public const string BuyerA = "0199a4f0-0000-7000-8005-0000000000a1";
+    public const string OtherBuyer = "0199a4f0-0000-7000-8005-0000000000a2";
+
+    /// <summary>The subject each role's token gets by default; the fixture gives each a demo-tenant membership.</summary>
+    public static readonly IReadOnlyDictionary<string, string> DefaultSubs = new Dictionary<string, string>
+    {
+        ["admin"] = "0199a4f0-0000-7000-8005-000000000001",
+        ["sales-agent"] = "0199a4f0-0000-7000-8005-000000000002",
+        ["site-manager"] = "0199a4f0-0000-7000-8005-000000000003",
+        ["buyer"] = BuyerA,
+    };
+
+    public static IEnumerable<string> Members => DefaultSubs.Values.Append(OtherBuyer);
+
     public static readonly RsaSecurityKey Key = new(RSA.Create(2048)) { KeyId = "test-key" };
 
     public static string Access(string role, string? sub = null, string clientId = ClientId, DateTime? expires = null) =>
-        Mint(sub ?? Guid.NewGuid().ToString(), "access", clientId, [role], expires);
+        Mint(sub ?? DefaultSubs.GetValueOrDefault(role, Guid.NewGuid().ToString()), "access", clientId, [role], expires);
 
     /// <summary>An ID token: token_use=id and aud instead of client_id, as Cognito issues it.</summary>
     public static string Id(string role, string? sub = null) =>

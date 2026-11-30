@@ -50,8 +50,11 @@ public sealed class TenancyTests(PostgresFixture postgres) : IClassFixture<Postg
     {
         await using var api = await postgres.NewApiAsync();
         await AddTenantBAsync(api.ConnectionString);
+        // C4 Lab 5: the header names the tenant only for anonymous callers, so these clients are anonymous.
         using var demo = api.CreateClient();
+        demo.DefaultRequestHeaders.Authorization = null;
         using var b = api.CreateClient();
+        b.DefaultRequestHeaders.Authorization = null;
         b.DefaultRequestHeaders.Remove("X-Tenant-Id");
         b.DefaultRequestHeaders.Add("X-Tenant-Id", TenantB.ToString());
 

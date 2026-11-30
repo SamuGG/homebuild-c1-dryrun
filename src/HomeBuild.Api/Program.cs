@@ -64,7 +64,7 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 builder.Services.AddReservationOptions();
 builder.Services.AddHomeBuildAuthentication(builder.Configuration);
-builder.Services.AddTenancy();
+builder.Services.AddTenancy(builder.Configuration);
 builder.Services.AddCatalogueModule(builder.Configuration);
 builder.Services.AddSalesModule(builder.Configuration);
 var app = builder.Build();
