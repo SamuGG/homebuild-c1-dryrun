@@ -12,7 +12,7 @@ namespace HomeBuild.Api.Tests;
 /// <summary>C2 Lab 4 acceptance tests.</summary>
 public sealed class ProblemDetailsTests
 {
-    private const string Plot2 = "/units/0199a4f0-0000-7000-8001-000000000002/reservations";
+    private const string Plot2 = "/v1/units/0199a4f0-0000-7000-8001-000000000002/reservations";
 
     private static object Body(decimal deposit = 1_000m, string currency = "GBP") => new { buyerId = Guid.CreateVersion7(), deposit, currency };
 
@@ -86,10 +86,10 @@ public sealed class ProblemDetailsTests
         using var invalid = await client.PostAsJsonAsync(Plot2, Body(deposit: -1m), ct);
         using var created = await client.PostAsJsonAsync(Plot2, Body(), ct);
         using var conflict = await client.PostAsJsonAsync(Plot2, Body(), ct);
-        using var rejected = await client.PostAsJsonAsync("/units/0199a4f0-0000-7000-8001-000000000003/reservations", Body(deposit: 10m), ct);
+        using var rejected = await client.PostAsJsonAsync("/v1/units/0199a4f0-0000-7000-8001-000000000003/reservations", Body(deposit: 10m), ct);
         using var notFound = await client.GetAsync("/no-such-route", ct);
         using var failed = await client.GetAsync("/test/throw", ct);
-        using var emptyId = await client.PostAsJsonAsync($"/units/{Guid.Empty}/reservations", Body(), ct);
+        using var emptyId = await client.PostAsJsonAsync($"/v1/units/{Guid.Empty}/reservations", Body(), ct);
 
         foreach (var response in new[] { invalid, conflict, rejected, notFound, failed, emptyId })
         {

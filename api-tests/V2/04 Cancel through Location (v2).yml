@@ -1,0 +1,23 @@
+info:
+  name: "Cancel through Location (v2)"
+  type: http
+  seq: 4
+  tags:
+    - V2
+
+http:
+  method: DELETE
+  url: "{{host}}{{v2ReservationLocation}}"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

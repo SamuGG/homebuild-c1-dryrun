@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Asp.Versioning;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -31,17 +32,18 @@ internal static class ReserveUnitEndpoint
         var strategy = services.GetRequiredKeyedService<IMinimumDepositStrategy>(catalogue.FindDepositStrategy(unit.DevelopmentId));
         return unit.Reserve(new BuyerId(request.BuyerId), deposit, policy with { MinimumDeposit = strategy.MinimumFor(unit, policy) }, DateTimeOffset.UtcNow) switch
         {
-            Reserved r => Created(logger, reservations, unit.Id, r),
+            Reserved r => Created(logger, reservations, http, unit.Id, r),
             UnitUnavailable u => Conflict(logger, http, u, deposit),
             DepositRejected d => Unprocessable(logger, http, unit.Id, d),
         };
     }
 
-    private static Created<ReservationResponse> Created(ILogger logger, IReservationRepository reservations, UnitId unitId, Reserved r)
+    private static Created<ReservationResponse> Created(ILogger logger, IReservationRepository reservations, HttpContext http, UnitId unitId, Reserved r)
     {
         reservations.Add(r.Reservation);
         logger.UnitReserved(unitId, r.Reservation.Id, r.Reservation.ExpiresAt);
-        return TypedResults.Created($"/reservations/{r.Reservation.Id}", ReservationResponse.From(r.Reservation));
+        // C2 Lab 6: Location carries the version the client asked for.
+        return TypedResults.Created($"/v{http.ApiVersioningFeature.RequestedApiVersion?.MajorVersion}/reservations/{r.Reservation.Id}", ReservationResponse.From(r.Reservation));
     }
 
     private static Conflict<ProblemDetails> Conflict(ILogger logger, HttpContext http, UnitUnavailable u, Money deposit)
