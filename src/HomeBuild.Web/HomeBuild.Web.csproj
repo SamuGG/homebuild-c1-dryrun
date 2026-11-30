@@ -1,7 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>5baf1e5c-0bc2-4360-9dd9-0b8abc11e980</UserSecretsId>
   </PropertyGroup>
 
   <!--
@@ -20,6 +21,10 @@
     <TailwindSources Include="$(TailwindInput);**/*.razor" Exclude="bin/**;obj/**" />
     <!-- Generated, not committed: the target adds it back to Content. -->
     <Content Remove="$(TailwindOutput)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
   </ItemGroup>
 
   <Target Name="Tailwind" BeforeTargets="BeforeBuild" Inputs="@(TailwindSources)" Outputs="$(TailwindOutput);$(TailwindStamp)">

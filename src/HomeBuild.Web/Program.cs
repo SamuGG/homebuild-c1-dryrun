@@ -1,4 +1,5 @@
 using HomeBuild.Web.Api;
+using HomeBuild.Web.Auth;
 using HomeBuild.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,11 @@ builder.Services.AddHttpClient<ICatalogueClient, CatalogueClient>(http =>
     http.DefaultRequestHeaders.Add("X-Tenant-Id", builder.Configuration["Api:TenantId"]);
 });
 
+builder.Services.AddBff(builder.Configuration);
+// C5 Lab 4: calls on behalf of the signed-in user carry their access token (attached server-side).
+builder.Services.AddHttpClient("api", http => http.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"]!))
+    .AddHttpMessageHandler<AccessTokenHandler>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -26,7 +32,12 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
 app.MapStaticAssets();
+app.MapBffEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

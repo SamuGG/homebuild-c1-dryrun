@@ -110,8 +110,8 @@ jobs:
           ASPNETCORE_ENVIRONMENT: CI
           Api__BaseUrl: http://localhost:5080/
         run: |
-          dotnet run --no-build -c Release --project src/HomeBuild.Web --no-launch-profile --urls http://localhost:5052 > web.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:5052/developments && exit 0; sleep 1; done
+          dotnet run --no-build -c Release --project src/HomeBuild.Web --no-launch-profile --urls http://localhost:5266 > web.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:5266/developments && exit 0; sleep 1; done
           cat web.log; exit 1
       - name: Bruno collection
         working-directory: api-tests
