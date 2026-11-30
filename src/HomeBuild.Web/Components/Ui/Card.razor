@@ -1,0 +1,16 @@
+@* A titled section: a real heading, so screen-reader users can jump between cards. *@
+<section class="rounded-card border border-brand-100 bg-surface p-4 shadow-sm" aria-labelledby="@headingId">
+    @if (Title is not null)
+    {
+        <h2 id="@headingId" class="mb-2 text-lg font-semibold text-ink">@Title</h2>
+    }
+    @ChildContent
+</section>
+
+@code {
+    private readonly string headingId = "card-" + Guid.NewGuid().ToString("N")[..8];
+
+    [Parameter] public string? Title { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -5,7 +5,7 @@
 
 <PageTitle>Developments</PageTitle>
 
-<h1>Developments</h1>
+<h1 class="mb-4 text-2xl font-semibold">Developments</h1>
 
 @if (developments is null)
 {
@@ -17,7 +17,7 @@ else
         @foreach (var d in developments)
         {
             <li>
-                <a href="developments/@d.Id">@d.Name</a>
+                <a href="developments/@d.Id" class="text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-700">@d.Name</a>
                 @if (available is null)
                 {
                     <span data-testid="units-loading">counting available homes…</span>

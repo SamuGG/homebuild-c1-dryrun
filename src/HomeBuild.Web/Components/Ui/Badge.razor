@@ -1,0 +1,16 @@
+@* A status label. Colour is never the only signal: the text says the status. *@
+<span class="@($"inline-flex items-center rounded-full px-2 py-0.5 text-sm font-medium {ToneClasses}")">@ChildContent</span>
+
+@code {
+    [Parameter] public BadgeTone Tone { get; set; } = BadgeTone.Neutral;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string ToneClasses => Tone switch
+    {
+        BadgeTone.Success => "bg-brand-100 text-brand-900",
+        BadgeTone.Warning => "bg-amber-100 text-amber-900",
+        BadgeTone.Danger => "bg-red-100 text-red-900",
+        _ => "bg-gray-100 text-ink",
+    };
+}

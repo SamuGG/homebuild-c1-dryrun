@@ -10,12 +10,14 @@
 else
 {
     <PageTitle>Plot @unit.PlotNumber</PageTitle>
-    <h1>Plot @unit.PlotNumber</h1>
-    <dl>
-        <dt>Price</dt><dd>@unit.Price.ToString("N0") @unit.Currency</dd>
-        <dt>Status</dt><dd>@unit.Status</dd>
-    </dl>
-    <p><a href="developments/@unit.DevelopmentId">Back to the development</a></p>
+    <h1 class="mb-4 text-2xl font-semibold">Plot @unit.PlotNumber</h1>
+    <Card Title="Details">
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt>Price</dt><dd><PriceTag Amount="unit.Price" Currency="@unit.Currency" /></dd>
+            <dt>Status</dt><dd><Badge Tone="@(unit.Status == "Available" ? BadgeTone.Success : BadgeTone.Warning)">@unit.Status</Badge></dd>
+        </dl>
+    </Card>
+    <p class="mt-4"><a href="developments/@unit.DevelopmentId" class="text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-700">Back to the development</a></p>
 }
 
 @code {
