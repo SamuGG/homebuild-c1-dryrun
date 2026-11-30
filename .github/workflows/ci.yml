@@ -12,6 +12,19 @@ jobs:
   build:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
+    # C3 Lab 1: the Bruno run needs a real database.
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: homebuild
+          POSTGRES_PASSWORD: homebuild
+          POSTGRES_DB: homebuild
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U homebuild" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ConnectionStrings__HomeBuild: Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
@@ -35,6 +48,11 @@ jobs:
           cache-dependency-path: api-tests/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: api-tests
+      - name: Apply migrations to the service database
+        run: |
+          dotnet tool restore
+          dotnet ef database update --context CatalogueDbContext --project src/HomeBuild.Api --configuration Release --no-build --connection "$ConnectionStrings__HomeBuild"
+          dotnet ef database update --context SalesDbContext --project src/HomeBuild.Api --configuration Release --no-build --connection "$ConnectionStrings__HomeBuild"
       - name: Start the API
         env:
           ASPNETCORE_ENVIRONMENT: CI

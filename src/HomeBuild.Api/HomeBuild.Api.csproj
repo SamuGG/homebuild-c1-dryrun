@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
     <ProjectReference Include="..\HomeBuild.Domain\HomeBuild.Domain.csproj" />
@@ -7,11 +7,18 @@
   <ItemGroup>
     <PackageReference Include="Asp.Versioning.Http" />
     <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
+    <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
 
@@ -23,6 +30,12 @@
          Microsoft.AspNetCore.OpenApi 11 (NU1608: it needs Microsoft.OpenApi < 3). We register one document per
          version ourselves (AddOpenApi("v1"/"v2") with the API explorer), so the hints don't apply. -->
     <NoWarn>$(NoWarn);AV0029;AV0030</NoWarn>
+    <UserSecretsId>36484352-1244-4802-bd23-b070c6c596c0</UserSecretsId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- C3 Lab 1: the tests migrate each test database through the modules' (internal) DbContexts. -->
+    <InternalsVisibleTo Include="HomeBuild.Api.Tests" />
+  </ItemGroup>
 
 </Project>

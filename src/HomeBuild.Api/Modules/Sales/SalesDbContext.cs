@@ -1,0 +1,81 @@
+using System.Globalization;
+using HomeBuild.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace HomeBuild.Api.Modules.Sales;
+
+/// <summary>Sales' tables, in schema <c>sales</c>: its own copy of each unit (with availability) and the reservations.</summary>
+internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : DbContext(options)
+{
+    public DbSet<Unit> Units => Set<Unit>();
+
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("sales");
+
+        modelBuilder.Entity<Unit>(u =>
+        {
+            u.HasKey(x => x.Id);
+            u.Property(x => x.Id).HasConversion(id => id.Value, value => new UnitId(value));
+            u.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
+            u.Property(x => x.PlotNumber);
+            u.ComplexProperty(x => x.Price, m =>
+            {
+                m.Property(x => x.Amount).HasPrecision(12, 2);
+                m.Property(x => x.Currency).HasMaxLength(3);
+            });
+            u.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            u.Ignore(x => x.Specification); // Catalogue owns the specification
+        });
+
+        modelBuilder.Entity<Reservation>(r =>
+        {
+            r.HasKey(x => x.Id);
+            r.Property(x => x.Id).HasConversion(id => id.Value, value => new ReservationId(value));
+            r.Property(x => x.UnitId).HasConversion(id => id.Value, value => new UnitId(value));
+            r.Property(x => x.BuyerId).HasConversion(id => id.Value, value => new BuyerId(value));
+            r.ComplexProperty(x => x.Deposit, m =>
+            {
+                m.Property(x => x.Amount).HasPrecision(12, 2);
+                m.Property(x => x.Currency).HasMaxLength(3);
+            });
+            r.Property(x => x.ReservedAt);
+            r.Property(x => x.ExpiresAt);
+            r.Property(x => x.State)
+                .HasConversion(state => StateCodec.Write(state), text => StateCodec.Read(text))
+                .HasMaxLength(60);
+            // Lab 3's partial unique index reads this: the state's kind, kept by PostgreSQL itself.
+            r.Property<string>("Status").HasMaxLength(20)
+                .HasComputedColumnSql("lower(split_part(state, '|', 1))", stored: true);
+            r.HasIndex(x => x.UnitId);
+        });
+    }
+}
+
+/// <summary>Stores a reservation state as <c>Kind|timestamp</c>, for example <c>Held|2026-12-07T10:00:00.0000000+00:00</c>.</summary>
+internal static class StateCodec
+{
+    public static string Write(ReservationState state) => state switch
+    {
+        Held h => $"Held|{h.ExpiresAt:O}",
+        Expired e => $"Expired|{e.At:O}",
+        Confirmed c => $"Confirmed|{c.DepositPaidAt:O}",
+        Cancelled c => $"Cancelled|{c.At:O}",
+    };
+
+    public static ReservationState Read(string text)
+    {
+        var parts = text.Split('|');
+        var at = DateTimeOffset.Parse(parts[1], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        return parts[0] switch
+        {
+            "Held" => new Held(at),
+            "Expired" => new Expired(at),
+            "Confirmed" => new Confirmed(at),
+            "Cancelled" => new Cancelled(at),
+            _ => throw new InvalidOperationException($"Unknown reservation state '{parts[0]}'."),
+        };
+    }
+}

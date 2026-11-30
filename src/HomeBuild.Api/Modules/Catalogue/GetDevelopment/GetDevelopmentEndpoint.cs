@@ -14,8 +14,10 @@ internal static class GetDevelopmentEndpoint
         return app;
     }
 
-    static Results<Ok<GetDevelopmentResponse>, NotFound> GetDevelopment(DevelopmentId developmentId, ICatalogueRepository repository) =>
-        repository.FindDevelopment(developmentId) is { } d ? TypedResults.Ok(new GetDevelopmentResponse(d.Id.Value, d.Name)) : TypedResults.NotFound();
+    static async Task<Results<Ok<GetDevelopmentResponse>, NotFound>> GetDevelopment(DevelopmentId developmentId, CatalogueDbContext db, CancellationToken cancellationToken) =>
+        await db.Developments.FindAsync([developmentId], cancellationToken) is { } d
+            ? TypedResults.Ok(new GetDevelopmentResponse(d.Id.Value, d.Name))
+            : TypedResults.NotFound();
 }
 
 internal sealed record GetDevelopmentResponse(Guid Id, string Name);

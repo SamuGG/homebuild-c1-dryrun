@@ -3,12 +3,12 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HomeBuild.Api.Tests;
 
-public sealed class DevelopmentsEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public sealed class DevelopmentsEndpointTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     [Fact]
     public async Task Developments_endpoint_returns_two_developments()
     {
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
         var page = await client.GetFromJsonAsync<DevelopmentPage>("/v1/developments", TestContext.Current.CancellationToken);

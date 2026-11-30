@@ -61,8 +61,8 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
     c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 builder.Services.AddReservationOptions();
-builder.Services.AddCatalogueModule();
-builder.Services.AddSalesModule();
+builder.Services.AddCatalogueModule(builder.Configuration);
+builder.Services.AddSalesModule(builder.Configuration);
 var app = builder.Build();
 
 // Pipeline order, outermost first:

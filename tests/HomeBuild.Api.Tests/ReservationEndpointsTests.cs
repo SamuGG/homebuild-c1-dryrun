@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 2 acceptance tests. A new factory per test: units and reservations live in singletons.</summary>
-public sealed class ReservationEndpointsTests
+public sealed class ReservationEndpointsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Plot2 = "0199a4f0-0000-7000-8001-000000000002";
 
@@ -15,7 +15,7 @@ public sealed class ReservationEndpointsTests
     [Fact]
     public async Task Reserve_available_unit_returns_201_with_location()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
@@ -27,7 +27,7 @@ public sealed class ReservationEndpointsTests
     [Fact]
     public async Task Reserve_reserved_unit_returns_409()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
         using var first = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
 
@@ -39,7 +39,7 @@ public sealed class ReservationEndpointsTests
     [Fact]
     public async Task Reserve_with_low_deposit_returns_422()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(deposit: 10m), TestContext.Current.CancellationToken);
@@ -53,7 +53,7 @@ public sealed class ReservationEndpointsTests
     [Fact]
     public async Task Cancel_is_idempotent_and_returns_204_twice()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
         using var created = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
 
@@ -67,7 +67,7 @@ public sealed class ReservationEndpointsTests
     [Fact]
     public async Task Default_unit_id_is_rejected_with_400()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync($"/v1/units/{Guid.Empty}/reservations", Body(), TestContext.Current.CancellationToken);
