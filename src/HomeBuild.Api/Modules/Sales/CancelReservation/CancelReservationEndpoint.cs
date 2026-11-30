@@ -1,4 +1,5 @@
 using HomeBuild.Domain;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,17 +11,26 @@ internal static class CancelReservationEndpoint
     {
         app.MapDelete("/reservations/{reservationId}", Cancel)
             .WithName("CancelReservation")
-            .WithSummary("Cancel a held reservation (idempotent)")
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .WithSummary("Cancel a reservation (idempotent); buyers only while held")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .RequireAuthorization(Policies.CanReadReservations);
         return app;
     }
 
-    static async Task<Results<NoContent, NotFound, Conflict<ProblemDetails>>> Cancel(
-        ReservationId reservationId, SalesDbContext db, HttpContext http, CancellationToken cancellationToken)
+    static async Task<Results<NoContent, NotFound, ForbidHttpResult, Conflict<ProblemDetails>>> Cancel(
+        ReservationId reservationId, SalesDbContext db, IAuthorizationService authorization, HttpContext http, CancellationToken cancellationToken)
     {
-        if (await db.Reservations.FindAsync([reservationId], cancellationToken) is not { } reservation)
+        // C4 Lab 4: not found and not yours look the same (404).
+        if (await db.Reservations.FindAsync([reservationId], cancellationToken) is not { } reservation
+            || !(await authorization.AuthorizeAsync(http.User, reservation, ReservationOperations.Cancel)).Succeeded)
         {
             return TypedResults.NotFound();
+        }
+
+        // Buyers may cancel only before the deposit (Held); staff may also cancel a confirmed reservation.
+        if (reservation.State is Confirmed && !(http.User.IsInRole(Roles.SalesAgent) || http.User.IsInRole(Roles.Admin)))
+        {
+            return TypedResults.Forbid();
         }
 
         // Cancel from Cancelled returns InvalidTransition, so an already cancelled reservation answers 204 here.
