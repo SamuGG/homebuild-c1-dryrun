@@ -34,6 +34,8 @@ jobs:
           cache-dependency-path: '**/packages.lock.json'
       - name: No project disables warnings-as-errors
         run: "! grep -rniE --include='*.csproj' '<TreatWarningsAsErrors>false' ."
+      # C5 Lab 2: the pinned, checksum-verified Tailwind CLI for this runner; the build's target runs it.
+      - run: scripts/tailwind.sh
       - run: dotnet restore --locked-mode
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release

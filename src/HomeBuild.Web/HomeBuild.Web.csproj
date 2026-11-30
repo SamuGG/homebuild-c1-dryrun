@@ -4,4 +4,39 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
+  <!--
+    C5 Lab 2: Tailwind v4 through the standalone CLI (scripts/tailwind.sh fetches and verifies it; no Node.js).
+    Incremental: inputs are the CSS entry point and every .razor file; outputs are the CSS and a per-configuration stamp,
+    so a Release build after a Debug one still runs (and minifies).
+  -->
+  <PropertyGroup>
+    <TailwindInput>Styles/app.css</TailwindInput>
+    <TailwindOutput>wwwroot/app.css</TailwindOutput>
+    <TailwindStamp>$(BaseIntermediateOutputPath)tailwind.$(Configuration).stamp</TailwindStamp>
+    <TailwindMinify Condition="'$(Configuration)' == 'Release'">--minify</TailwindMinify>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <TailwindSources Include="$(TailwindInput);**/*.razor" Exclude="bin/**;obj/**" />
+    <!-- Generated, not committed: the target adds it back to Content. -->
+    <Content Remove="$(TailwindOutput)" />
+  </ItemGroup>
+
+  <Target Name="Tailwind" BeforeTargets="BeforeBuild" Inputs="@(TailwindSources)" Outputs="$(TailwindOutput);$(TailwindStamp)">
+    <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../../scripts/tailwind.sh&quot;" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="TailwindCli" />
+    </Exec>
+    <Exec Command="&quot;$(TailwindCli)&quot; -i $(TailwindInput) -o $(TailwindOutput) $(TailwindMinify)" />
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(TailwindStamp)'))" />
+    <Touch Files="$(TailwindStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!-- Runs even when Tailwind is skipped as up to date, so the generated file is always content (a clean clone publishes it). -->
+  <Target Name="TailwindContent" AfterTargets="Tailwind" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <Content Remove="$(TailwindOutput)" />
+      <Content Include="$(TailwindOutput)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
 </Project>
