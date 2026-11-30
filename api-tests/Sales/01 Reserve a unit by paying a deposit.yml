@@ -1,0 +1,47 @@
+info:
+  name: "Reserve a unit by paying a deposit"
+  type: http
+  seq: 1
+  tags:
+    - Sales
+
+http:
+  method: POST
+  url: "{{baseUrl}}/units/:unitId/reservations"
+  params:
+    - name: unitId
+      value: "0199a4f0-0000-7000-8001-000000000002"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "buyerId": "0199a4f0-0000-7000-8002-000000000001",
+        "deposit": 1000,
+        "currency": "GBP"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.headers.location
+      operator: isDefined
+      value: ""
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.body.id
+        method: jsonq
+      variable:
+        name: reservationId
+        scope: runtime
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -1,0 +1,30 @@
+info:
+  name: "Get one development"
+  type: http
+  seq: 2
+  tags:
+    - Catalogue
+
+http:
+  method: GET
+  url: "{{baseUrl}}/developments/:developmentId"
+  params:
+    - name: developmentId
+      value: "0199a4f0-0000-7000-8000-000000000001"
+      type: path
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.name
+      operator: eq
+      value: "Riverside Gardens"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
