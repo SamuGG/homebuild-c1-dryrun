@@ -15,6 +15,9 @@ internal static class SalesModule
             .UseSnakeCaseNamingConvention());
         // Scoped: it reads through the scoped SalesDbContext.
         services.AddScoped<IUnitAvailability, UnitAvailability>();
+        services.AddScoped<IReservationQueries, ReservationQueries>();
+        // Scoped: works through the scoped SalesDbContext.
+        services.AddScoped<ReservationExpiry>();
         // Keyed singletons: stateless strategies, chosen per development by its DepositStrategy key.
         services.AddKeyedSingleton<IMinimumDepositStrategy, FixedMinimumDeposit>("fixed");
         services.AddKeyedSingleton<IMinimumDepositStrategy, PercentageMinimumDeposit>("percentage");

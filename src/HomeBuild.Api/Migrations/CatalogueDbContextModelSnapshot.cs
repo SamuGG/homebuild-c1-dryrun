@@ -17,7 +17,7 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130101726_InitialCatalogue";
+    public override string LastMigrationId => "20261130104823_DevelopmentNavigations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -51,6 +51,53 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_developments");
 
                 b.ToTable("developments", "catalogue");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Catalogue.UnitPrice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("ChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("changed_at");
+
+                b.Property<Guid?>("DevelopmentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("development_id");
+
+                b.Property<Guid>("UnitId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("unit_id");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "HomeBuild.Api.Modules.Catalogue.UnitPrice.Price#Money", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<decimal>("Amount")
+                            .HasPrecision(12, 2)
+                            .HasColumnType("numeric(12,2)")
+                            .HasColumnName("price_amount");
+
+                        b1.Property<string>("Currency")
+                            .IsRequired()
+                            .HasMaxLength(3)
+                            .HasColumnType("character varying(3)")
+                            .HasColumnName("price_currency");
+                    });
+
+                b.HasKey("Id")
+                    .HasName("pk_unit_prices");
+
+                b.HasIndex("DevelopmentId")
+                    .HasDatabaseName("ix_unit_prices_development_id");
+
+                b.HasIndex("UnitId")
+                    .HasDatabaseName("ix_unit_prices_unit_id");
+
+                b.ToTable("unit_prices", "catalogue");
             });
 
         modelBuilder.Entity("HomeBuild.Domain.Unit", b =>
@@ -106,6 +153,31 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_units_development_id");
 
                 b.ToTable("units", "catalogue");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Catalogue.UnitPrice", b =>
+            {
+                b.HasOne("HomeBuild.Api.Modules.Catalogue.Development", null)
+                    .WithMany("PriceHistory")
+                    .HasForeignKey("DevelopmentId")
+                    .HasConstraintName("fk_unit_prices_developments_development_id");
+            });
+
+        modelBuilder.Entity("HomeBuild.Domain.Unit", b =>
+            {
+                b.HasOne("HomeBuild.Api.Modules.Catalogue.Development", null)
+                    .WithMany("Units")
+                    .HasForeignKey("DevelopmentId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_units_developments_development_id");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Catalogue.Development", b =>
+            {
+                b.Navigation("PriceHistory");
+
+                b.Navigation("Units");
             });
 #pragma warning restore 612, 618
     }

@@ -1,4 +1,5 @@
 using HomeBuild.Api.Modules.Catalogue.GetDevelopment;
+using HomeBuild.Api.Modules.Catalogue.GetDevelopmentPage;
 using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Catalogue.GetUnit;
 using HomeBuild.Api.Modules.Catalogue.ListDevelopments;
@@ -26,6 +27,7 @@ internal static class CatalogueModule
         catalogue.MapGetDevelopment();
         catalogue.MapListUnits();
         catalogue.MapGetUnit();
+        catalogue.MapGetDevelopmentPage();
         return app;
     }
 }
