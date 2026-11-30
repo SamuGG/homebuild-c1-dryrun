@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <ItemGroup>
+    <ProjectReference Include="..\HomeBuild.Domain\HomeBuild.Domain.csproj" />
+  </ItemGroup>
+
   <PropertyGroup>
   </PropertyGroup>
 
