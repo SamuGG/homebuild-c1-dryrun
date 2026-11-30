@@ -35,6 +35,12 @@ public sealed class Unit
 
     public UnitStatus Status { get; private set; } = UnitStatus.Available;
 
+    public ReserveResult Reserve(BuyerId buyerId, Money deposit, ReservationPolicy policy, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        return Reserve(buyerId, deposit, policy.MinimumDeposit, policy.HoldPeriod, now);
+    }
+
     public ReserveResult Reserve(BuyerId buyerId, Money deposit, Money minimumDeposit, TimeSpan holdPeriod, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(deposit);
