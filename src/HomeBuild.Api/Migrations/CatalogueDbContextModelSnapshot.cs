@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 
 #nullable disable
 
@@ -17,7 +18,7 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130104823_DevelopmentNavigations";
+    public override string LastMigrationId => "20261130105500_UnitSearch";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -106,13 +107,30 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("Description")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("description");
+
                 b.Property<Guid>("DevelopmentId")
                     .HasColumnType("uuid")
                     .HasColumnName("development_id");
 
+                b.Property<string>("Name")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("name");
+
                 b.Property<int>("PlotNumber")
                     .HasColumnType("integer")
                     .HasColumnName("plot_number");
+
+                b.Property<NpgsqlTsVector>("SearchVector")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("tsvector")
+                    .HasColumnName("search_vector")
+                    .HasAnnotation("Npgsql:TsVectorConfig", "english")
+                    .HasAnnotation("Npgsql:TsVectorProperties", new[] { "Name", "Description" });
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "HomeBuild.Domain.Unit.Price#Money", b1 =>
                     {
@@ -151,6 +169,11 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("DevelopmentId")
                     .HasDatabaseName("ix_units_development_id");
+
+                var index = b.HasIndex("SearchVector")
+                    .HasDatabaseName("ix_units_search_vector");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "GIN");
 
                 b.ToTable("units", "catalogue");
             });
