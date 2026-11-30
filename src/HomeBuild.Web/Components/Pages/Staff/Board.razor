@@ -1,0 +1,72 @@
+@page "/staff/developments/{Id:guid}/board"
+@attribute [Authorize(Roles = "site-manager,admin")]
+@rendermode InteractiveServer
+@using HomeBuild.Web.Api
+@inject IProgressClient Progress
+
+@* C5 Lab 6: the one interactive island. The filter lives in component state, so it survives a reconnect to the same circuit. *@
+<PageTitle>Milestone board</PageTitle>
+
+<h1 class="mb-4 text-2xl font-semibold">Milestone board</h1>
+
+@if (board is null)
+{
+    <p>Loading the board…</p>
+}
+else
+{
+    <label for="stage" class="font-medium">Stage</label>
+    <select id="stage" @bind="stage" class="ml-2 rounded border border-brand-200 px-2 py-1">
+        <option value="">All stages</option>
+        @foreach (var s in board.Stages)
+        {
+            <option value="@s">@s</option>
+        }
+    </select>
+    <p class="mt-2 text-ink-muted" aria-live="polite">@Visible.Count unit(s)</p>
+
+    <table class="mt-4 w-full border-collapse text-left">
+        <caption class="sr-only">Units by milestone</caption>
+        <thead>
+            <tr>
+                <th scope="col" class="py-2 pr-4">Plot</th>
+                @foreach (var s in board.Stages)
+                {
+                    <th scope="col" class="py-2 pr-4">@s</th>
+                }
+                <th scope="col" class="py-2"><span class="sr-only">Details</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Visible)
+            {
+                <tr class="border-t border-brand-50" data-testid="board-row">
+                    <th scope="row" class="py-2 pr-4">Plot @u.PlotNumber</th>
+                    @for (var i = 0; i < board.Stages.Count; i++)
+                    {
+                        <td class="py-2 pr-4">@(i < u.StageIndex ? "✓" : i == u.StageIndex ? "● now" : "")</td>
+                    }
+                    <td class="py-2"><Button Variant="ButtonVariant.Secondary" OnClick="() => selected = u">Details</Button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <Dialog Title="@($"Plot {selected?.PlotNumber}")" Open="selected is not null" OnClose="() => selected = null">
+        <p>Stage: @selected?.Stage</p>
+        <p>Site notes: @selected?.SiteNotes</p>
+        <p class="mt-4"><Button OnClick="() => selected = null">Close</Button></p>
+    </Dialog>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private BoardView? board;
+    private string stage = "";
+    private BoardUnit? selected;
+
+    private List<BoardUnit> Visible => board is null ? [] : [.. board.Units.Where(u => stage.Length == 0 || u.Stage == stage)];
+
+    protected override async Task OnParametersSetAsync() => board = await Progress.GetBoardAsync(Id, CancellationToken.None);
+}

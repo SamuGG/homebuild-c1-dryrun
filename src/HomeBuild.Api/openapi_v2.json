@@ -598,6 +598,61 @@
         }
       }
     },
+    "/v2/developments/{developmentId}/board": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "The milestone board: units by stage, with site notes (staff only)",
+        "operationId": "GetBoardV2",
+        "parameters": [
+          {
+            "name": "developmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/me/progress": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "The signed-in buyer's reservations and simplified build progress",
+        "operationId": "GetMyProgressV2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerHome"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -622,6 +677,126 @@
   },
   "components": {
     "schemas": {
+      "BoardResponse": {
+        "required": [
+          "stages",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoardUnit"
+            }
+          }
+        }
+      },
+      "BoardUnit": {
+        "required": [
+          "unitId",
+          "plotNumber",
+          "salesStatus",
+          "stageIndex",
+          "stage",
+          "siteNotes",
+          "signedOffBy"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plotNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "salesStatus": {
+            "type": "string"
+          },
+          "stageIndex": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "siteNotes": {
+            "type": "string"
+          },
+          "signedOffBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "BuyerHome": {
+        "required": [
+          "reservationId",
+          "plotNumber",
+          "reservationState",
+          "holdExpiresAt",
+          "progress",
+          "percentComplete",
+          "documents"
+        ],
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plotNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reservationState": {
+            "type": "string"
+          },
+          "holdExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "progress": {
+            "type": "string"
+          },
+          "percentComplete": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "DepositResponse": {
         "required": [
           "reservationId",

@@ -10,7 +10,7 @@ public static class BffSetup
 {
     private static readonly string[] Scopes = ["openid", "email", "profile"];
 
-    public static IServiceCollection AddBff(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddBff(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         services.AddDistributedMemoryCache();
         services.AddSingleton<TokenStore>();
@@ -28,9 +28,12 @@ public static class BffSetup
             .AddCookie(o =>
             {
                 o.LoginPath = "/login";
-                o.Cookie.Name = "__Host-homebuild";
                 o.Cookie.HttpOnly = true;
-                o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                // Secure and __Host- everywhere except local development over plain http: Safari (unlike Chrome) won't
+                // store a Secure cookie for http://localhost, and the sign-in then loops between /login and Cognito.
+                var plainHttpDev = environment.IsDevelopment() && configuration.GetValue("Bff:AllowInsecureDevCookie", true);
+                o.Cookie.Name = plainHttpDev ? "homebuild-dev" : "__Host-homebuild";
+                o.Cookie.SecurePolicy = plainHttpDev ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
                 o.Cookie.SameSite = SameSiteMode.Lax;
                 o.ExpireTimeSpan = TimeSpan.FromHours(8);
                 // A session whose tokens are gone (store restarted or expired) is no session: sign in again, rather than

@@ -15,13 +15,14 @@ builder.Services.AddHttpClient<ICatalogueClient, CatalogueClient>(http =>
     http.DefaultRequestHeaders.Add("X-Tenant-Id", builder.Configuration["Api:TenantId"]);
 });
 
-builder.Services.AddBff(builder.Configuration);
+builder.Services.AddBff(builder.Configuration, builder.Environment);
 // C5 Lab 4: calls on behalf of the signed-in user carry their access token (attached server-side by AccessTokenHandler,
 // which UserApi puts in front of the "api" client's pooled handler, in the caller's own scope).
 builder.Services.AddHttpClient("api");
 builder.Services.AddScoped<UserApi>();
 builder.Services.AddScoped<IReservationsClient, ReservationsClient>();
 builder.Services.AddScoped<IStaffUnitsClient, StaffUnitsClient>();
+builder.Services.AddScoped<IProgressClient, ProgressClient>();
 
 var app = builder.Build();
 
