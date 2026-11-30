@@ -6,7 +6,9 @@ internal static class ListDevelopmentsEndpoint
 {
     public static IEndpointRouteBuilder MapListDevelopments(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/developments", ListDevelopments);
+        app.MapGet("/developments", ListDevelopments)
+            .WithName("ListDevelopments")
+            .WithSummary("List developments, a page at a time");
         return app;
     }
 

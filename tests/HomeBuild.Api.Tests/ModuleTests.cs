@@ -30,7 +30,11 @@ public sealed class ModuleTests(WebApplicationFactory<Program> factory) : IClass
     [Fact]
     public void Program_maps_only_module_entry_points()
     {
-        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
+        // C2 Lab 5: the OpenAPI document and the Scalar routes are the only ones outside a module.
+        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(e => e.RoutePattern.RawText is not { } route
+                || !(route.StartsWith("/openapi/", StringComparison.Ordinal) || route.StartsWith("/scalar", StringComparison.Ordinal)))
+            .ToList();
 
         Assert.NotEmpty(endpoints);
         Assert.All(endpoints, e => Assert.Contains(

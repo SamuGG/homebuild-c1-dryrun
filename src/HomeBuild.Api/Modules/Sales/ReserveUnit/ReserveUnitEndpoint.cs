@@ -10,7 +10,10 @@ internal static class ReserveUnitEndpoint
 {
     public static IEndpointRouteBuilder MapReserveUnit(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/units/{unitId}/reservations", Reserve);
+        app.MapPost("/units/{unitId}/reservations", Reserve)
+            .WithName("ReserveUnit")
+            .WithSummary("Reserve a unit by paying a deposit")
+            .ProducesValidationProblem();
         return app;
     }
 
