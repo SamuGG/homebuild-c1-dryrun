@@ -1,0 +1,79 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace HomeBuild.Api.Tests;
+
+/// <summary>C2 Lab 1: module and slice boundaries, checked by reflection (C6 replaces these with compiler-enforced ones).</summary>
+public sealed class ModuleTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+{
+    private const string ModulesNamespace = "HomeBuild.Api.Modules.";
+    private static readonly string[] Modules = ["Catalogue", "Sales"];
+    private static readonly Type[] ApiTypes = typeof(Program).Assembly.GetTypes();
+
+    // The doc's helper (C2 Lab 1 step 7).
+    const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
+        | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+    static IEnumerable<Type> TypesUsedBy(Type type) =>
+        type.GetFields(All).Select(f => f.FieldType)
+            .Concat(type.GetProperties(All).Select(p => p.PropertyType))
+            .Concat(type.GetConstructors(All).SelectMany(c => c.GetParameters()).Select(p => p.ParameterType))
+            .Concat(type.GetMethods(All).SelectMany(m => m.GetParameters().Select(p => p.ParameterType).Append(m.ReturnType)))
+            .SelectMany(Unwrap);
+
+    static IEnumerable<Type> Unwrap(Type t) =>
+        t.IsGenericType ? t.GetGenericArguments().SelectMany(Unwrap).Prepend(t) : [t];
+
+    [Fact]
+    public void Program_maps_only_module_entry_points()
+    {
+        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToList();
+
+        Assert.NotEmpty(endpoints);
+        Assert.All(endpoints, e => Assert.Contains(
+            e.Metadata.GetMetadata<ITagsMetadata>()?.Tags ?? [], tag => Modules.Contains(tag)));
+    }
+
+    [Fact]
+    public void Adding_a_slice_changes_one_folder()
+    {
+        var violations =
+            from type in ApiTypes
+            let slice = SliceOf(type)
+            where slice is not null
+            from used in TypesUsedBy(type)
+            let usedSlice = SliceOf(used)
+            where usedSlice is not null && usedSlice != slice
+            select $"{type.FullName} ({slice}) uses {used.FullName} ({usedSlice})";
+
+        Assert.Empty(violations.Distinct());
+    }
+
+    [Fact]
+    public void Sales_does_not_reference_Catalogue_internals()
+    {
+        var violations =
+            from type in ApiTypes
+            where type.Namespace?.StartsWith(ModulesNamespace + "Sales", StringComparison.Ordinal) == true
+            from used in TypesUsedBy(type)
+            where used.Namespace?.StartsWith(ModulesNamespace + "Catalogue", StringComparison.Ordinal) == true && !used.IsVisible
+            select $"{type.FullName} uses {used.FullName}";
+
+        Assert.Empty(violations.Distinct());
+    }
+
+    private static string? SliceOf(Type type)
+    {
+        var ns = type.Namespace;
+        if (ns is null || !ns.StartsWith(ModulesNamespace, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var parts = ns[ModulesNamespace.Length..].Split('.');
+        return parts.Length >= 2 ? $"{parts[0]}.{parts[1]}" : null;
+    }
+}
