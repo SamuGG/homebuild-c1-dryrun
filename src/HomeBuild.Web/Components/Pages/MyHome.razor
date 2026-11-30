@@ -1,7 +1,39 @@
 @page "/my-home"
 @attribute [Authorize]
+@using HomeBuild.Web.Api
+@inject IProgressClient Progress
 
+@* C5 Lab 6: static SSR. The buyer's DTO only: no site notes, no internal stage codes. *@
 <PageTitle>My Home</PageTitle>
 
 <h1 class="mb-4 text-2xl font-semibold">My Home</h1>
-<p>Your reservations and progress will appear here (Lab 6).</p>
+
+@if (homes is null)
+{
+    <p>Loading…</p>
+}
+else if (homes.Count == 0)
+{
+    <p>You have no reservations yet. <a href="developments" class="text-brand-700 underline">Browse developments</a>.</p>
+}
+else
+{
+    @foreach (var h in homes)
+    {
+        <Card Title="@($"Plot {h.PlotNumber}")">
+            <p data-testid="reservation-@h.ReservationId"><Badge Tone="BadgeTone.Success">@h.ReservationState</Badge></p>
+            <p class="mt-2">@h.Progress</p>
+            <div class="mt-2 h-2 w-full rounded bg-brand-100" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@h.PercentComplete" aria-label="Build progress">
+                <div class="h-2 rounded bg-brand-600" style="width: @(h.PercentComplete)%"></div>
+            </div>
+            <h3 class="mt-4 font-semibold">Documents</h3>
+            <p class="text-ink-muted">Your documents will appear here.</p>
+        </Card>
+    }
+}
+
+@code {
+    private IReadOnlyList<BuyerHome>? homes;
+
+    protected override async Task OnInitializedAsync() => homes = await Progress.GetMyProgressAsync(CancellationToken.None);
+}

@@ -17,4 +17,6 @@ internal static class Policies
     public const string CanReserveForOthers = nameof(CanReserveForOthers);
     public const string CanReadReservations = nameof(CanReadReservations);
     public const string CanReadDeposits = nameof(CanReadDeposits);
+    public const string CanViewBoard = nameof(CanViewBoard);
+    public const string CanReadOwnProgress = nameof(CanReadOwnProgress);
 }

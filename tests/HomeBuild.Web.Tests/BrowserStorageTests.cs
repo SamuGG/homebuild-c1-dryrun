@@ -47,11 +47,14 @@ public sealed class BrowserStorageTests
             """);
         // JWTs start with "eyJ" (base64 of '{"'); the session cookie must be invisible to script.
         Assert.All(storage, s => Assert.DoesNotContain("eyJ", s, StringComparison.Ordinal));
-        Assert.DoesNotContain("__Host-homebuild", string.Join(";", storage), StringComparison.Ordinal);
+        Assert.DoesNotContain("homebuild", string.Join(";", storage), StringComparison.Ordinal);
 
-        var cookie = (await page.Context.CookiesAsync()).Single(c => c.Name == "__Host-homebuild");
+        // Local development over http uses "homebuild-dev" without Secure (Safari won't keep a Secure cookie on http);
+        // over https it's "__Host-homebuild" and Secure.
+        var https = baseUrl.StartsWith("https:", StringComparison.Ordinal);
+        var cookie = (await page.Context.CookiesAsync()).Single(c => c.Name == (https ? "__Host-homebuild" : "homebuild-dev"));
         Assert.True(cookie.HttpOnly);
-        Assert.True(cookie.Secure);
+        Assert.Equal(https, cookie.Secure);
         Assert.Equal(SameSiteAttribute.Lax, cookie.SameSite);
     }
 }
