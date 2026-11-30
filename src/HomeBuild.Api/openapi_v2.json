@@ -103,8 +103,8 @@
         "tags": [
           "Catalogue"
         ],
-        "summary": "List a development's units, optionally by status",
-        "operationId": "ListUnits",
+        "summary": "List a development's units by price, a page at a time (keyset cursor)",
+        "operationId": "ListUnitsV2",
         "parameters": [
           {
             "name": "developmentId",
@@ -115,10 +115,23 @@
             }
           },
           {
-            "name": "status",
+            "name": "after",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/UnitStatus"
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 20
             }
           }
         ],
@@ -128,10 +141,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UnitSummaryResponse"
-                  }
+                  "$ref": "#/components/schemas/UnitKeysetPage"
                 }
               }
             }
@@ -715,6 +725,27 @@
           }
         }
       },
+      "UnitKeysetPage": {
+        "required": [
+          "items",
+          "next"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnitSummaryResponseV2"
+            }
+          },
+          "next": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "UnitPageItem": {
         "required": [
           "id",
@@ -767,6 +798,26 @@
           }
         }
       },
+      "UnitPriceResponse": {
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
       "UnitResponseV2": {
         "required": [
           "id",
@@ -801,15 +852,11 @@
           }
         }
       },
-      "UnitStatus": {
-        "type": "integer"
-      },
-      "UnitSummaryResponse": {
+      "UnitSummaryResponseV2": {
         "required": [
           "id",
           "plotNumber",
           "price",
-          "currency",
           "status"
         ],
         "type": "object",
@@ -827,15 +874,7 @@
             "format": "int32"
           },
           "price": {
-            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
-            "type": [
-              "number",
-              "string"
-            ],
-            "format": "double"
-          },
-          "currency": {
-            "type": "string"
+            "$ref": "#/components/schemas/UnitPriceResponse"
           },
           "status": {
             "type": "string"
