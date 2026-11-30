@@ -3,6 +3,7 @@ using HomeBuild.Api.Modules.Catalogue.GetDevelopment;
 using HomeBuild.Api.Modules.Catalogue.GetDevelopmentPage;
 using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Catalogue.EditUnit;
+using HomeBuild.Api.Modules.Catalogue.FloorPlans;
 using HomeBuild.Api.Modules.Catalogue.GetUnit;
 using HomeBuild.Api.Modules.Catalogue.ListDevelopments;
 using HomeBuild.Api.Modules.Catalogue.ListUnits;
@@ -23,6 +24,9 @@ internal static class CatalogueModule
             .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         // Scoped: it reads through the scoped CatalogueDbContext.
         services.AddScoped<ICatalogueQueries, CatalogueQueries>();
+        // Singleton: holds the assumed role's S3 client until its credentials near expiry (C5 Lab 7).
+        services.AddSingleton<FloorPlanStorage>();
+        services.AddSingleton(TimeProvider.System);
         // Singleton: it only wraps a protector, which is thread-safe.
         services.AddDataProtection();
         services.AddSingleton<UnitsCursor>();
@@ -40,6 +44,7 @@ internal static class CatalogueModule
         catalogue.MapGetDevelopmentPage();
         catalogue.MapManageDevelopments();
         catalogue.MapEditUnit();
+        catalogue.MapFloorPlans();
         return app;
     }
 }

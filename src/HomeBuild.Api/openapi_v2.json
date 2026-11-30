@@ -381,6 +381,86 @@
         }
       }
     },
+    "/v2/units/{unitId}/floor-plan/upload": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "A pre-signed POST for one floor-plan PDF (admin)",
+        "operationId": "PresignFloorPlanUploadV2",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignedUpload"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/v2/units/{unitId}/floor-plan/confirm": {
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Check the uploaded floor plan and move it into place (admin)",
+        "operationId": "ConfirmFloorPlanUploadV2",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmedUpload"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/v2/units/{unitId}/reservations": {
       "post": {
         "tags": [
@@ -797,6 +877,28 @@
           }
         }
       },
+      "ConfirmedUpload": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        }
+      },
+      "ConfirmUploadRequest": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        }
+      },
       "DepositResponse": {
         "required": [
           "reservationId",
@@ -1026,6 +1128,37 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "PresignedUpload": {
+        "required": [
+          "url",
+          "fields",
+          "key",
+          "maxBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "key": {
+            "type": "string"
+          },
+          "maxBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
