@@ -30,6 +30,8 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) :
             u.Ignore(x => x.Specification); // Catalogue owns the specification
             // C3 Lab 3: optimistic concurrency on PostgreSQL's xmin (no schema change), as a shadow property.
             u.Property<uint>("Version").IsRowVersion();
+            // C3 Lab 6: units by development and status; both are equality filters, development first as the more selective.
+            u.HasIndex(x => new { x.DevelopmentId, x.Status });
         });
 
         modelBuilder.Entity<Reservation>(r =>
@@ -53,6 +55,10 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) :
                 .HasComputedColumnSql("lower(split_part(state, '|', 1))", stored: true);
             // C3 Lab 3: at most one active reservation per unit, whatever the code does.
             r.HasIndex(x => x.UnitId).IsUnique().HasFilter("status IN ('held', 'confirmed')");
+            // C3 Lab 6: held reservations expiring soon. Partial on status = 'held' (about 1 row in 20), keyed by expires_at for the range and the sort.
+            r.HasIndex(x => x.ExpiresAt).HasDatabaseName("ix_reservations_expires_at_held").HasFilter("status = 'held'");
+            // C3 Lab 6: a buyer's reservations, newest first. buyer_id (equality) leads; reserved_at DESC serves the ORDER BY without a sort.
+            r.HasIndex(x => new { x.BuyerId, x.ReservedAt }).IsDescending(false, true);
         });
     }
 }
