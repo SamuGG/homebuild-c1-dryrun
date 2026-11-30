@@ -6,9 +6,15 @@ namespace HomeBuild.Api.Modules.Catalogue;
 public interface ICatalogueQueries
 {
     Unit? FindUnit(UnitId id);
+
+    /// <summary>The key of the development's minimum-deposit strategy ("fixed" or "percentage").</summary>
+    string FindDepositStrategy(DevelopmentId id);
 }
 
 internal sealed class CatalogueQueries(ICatalogueRepository repository) : ICatalogueQueries
 {
     public Unit? FindUnit(UnitId id) => repository.FindUnit(id);
+
+    public string FindDepositStrategy(DevelopmentId id) =>
+        repository.FindDevelopment(id)?.DepositStrategy ?? throw new InvalidOperationException($"No development {id}.");
 }
