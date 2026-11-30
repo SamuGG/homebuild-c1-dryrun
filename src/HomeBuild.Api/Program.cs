@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Threading.RateLimiting;
 using Asp.Versioning;
 using HomeBuild.Api;
 using HomeBuild.Api.Modules.Catalogue;
@@ -29,6 +30,32 @@ builder.Services.AddApiVersioning(o =>
     o.GroupNameFormat = "'v'V";
     o.SubstituteApiVersionInUrl = true;
 });
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("reservations", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    // Tell the client when to try again; the body uses the response's status, not a hard-coded 429.
+    o.OnRejected = async (context, cancellationToken) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        await context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = context.HttpContext,
+            ProblemDetails =
+            {
+                Status = context.HttpContext.Response.StatusCode,
+                Title = "Too many reservation requests",
+                Detail = "Try again after the time in the Retry-After header.",
+            },
+        });
+    };
+});
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
     c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
@@ -41,7 +68,8 @@ var app = builder.Build();
 // Pipeline order, outermost first:
 app.UseExceptionHandler();   // first, so it catches exceptions from everything after it and answers ProblemDetails
 app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from routing, 405) still gets a ProblemDetails body
-// then everything that depends on routing: nothing yet (authentication and authorisation join here in C4)
+// then everything that depends on routing (authentication and authorisation join here in C4)
+app.UseRateLimiter();        // reads the endpoint's limiter policy, before the handler runs
 
 // The contract and its playground, in Development and in CI (where Bruno runs against it).
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("CI"))
