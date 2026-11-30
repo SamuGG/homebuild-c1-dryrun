@@ -52,6 +52,45 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Create a development",
+        "operationId": "CreateDevelopment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevelopmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevelopmentWritten"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/developments/{developmentId}": {
@@ -88,6 +127,51 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Edit a development",
+        "operationId": "UpdateDevelopment",
+        "parameters": [
+          {
+            "name": "developmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevelopmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -428,7 +512,7 @@
         "tags": [
           "Sales"
         ],
-        "summary": "Cancel a held reservation (idempotent)",
+        "summary": "Cancel a reservation (idempotent); buyers only while held",
         "operationId": "CancelReservation",
         "parameters": [
           {
@@ -470,6 +554,50 @@
         }
       }
     },
+    "/v1/reservations/{reservationId}/deposit": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "A reservation's deposit and payments (C8 fills in the payments)",
+        "operationId": "GetDeposit",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -494,6 +622,50 @@
   },
   "components": {
     "schemas": {
+      "DepositResponse": {
+        "required": [
+          "reservationId",
+          "amount",
+          "currency",
+          "payments"
+        ],
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "payments": {
+            "type": "array"
+          }
+        }
+      },
+      "DevelopmentRequest": {
+        "required": [
+          "name",
+          "depositStrategy"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "depositStrategy": {
+            "type": "string"
+          }
+        }
+      },
       "DevelopmentResponse": {
         "required": [
           "id",
@@ -506,6 +678,26 @@
             "format": "uuid"
           },
           "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DevelopmentWritten": {
+        "required": [
+          "id",
+          "name",
+          "depositStrategy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "depositStrategy": {
             "type": "string"
           }
         }
@@ -784,7 +976,10 @@
         "type": "object",
         "properties": {
           "buyerId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "deposit": {

@@ -18,14 +18,42 @@ internal static class ReserveUnitEndpoint
             .WithSummary("Reserve a unit by paying a deposit")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
-            .RequireRateLimiting("reservations");
+            .RequireRateLimiting("reservations")
+            .RequireAuthorization(Policies.CanReserve);
         return app;
     }
 
-    static async Task<Results<Created<ReservationResponse>, NotFound, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>>>
+    static async Task<Results<Created<ReservationResponse>, NotFound, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>, ValidationProblem>>
         Reserve(UnitId unitId, ReserveRequest request, SalesDbContext db, ICatalogueQueries catalogue,
                 ReservationPolicy policy, IServiceProvider services, ILoggerFactory loggers, HttpContext http, CancellationToken cancellationToken)
     {
+        // C4 Lab 4: a buyer always reserves for their own sub and may not name a buyer; a sales agent must name one.
+        var forOthers = http.User.IsInRole(Roles.SalesAgent);
+        BuyerId buyer;
+        if (forOthers)
+        {
+            if (request.BuyerId is not { } named || named == Guid.Empty)
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["buyerId"] = ["A sales agent must name the buyer."] });
+            }
+
+            buyer = new BuyerId(named);
+        }
+        else
+        {
+            if (request.BuyerId is not null)
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["buyerId"] = ["A buyer reserves for themselves: leave buyerId out."] });
+            }
+
+            if (ReservationOperations.BuyerOf(http.User) is not { } self)
+            {
+                return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["sub"] = ["The token's subject is not a buyer ID."] });
+            }
+
+            buyer = self;
+        }
+
         var logger = loggers.CreateLogger("HomeBuild.Api.Reservations");
         var deposit = new Money(request.Deposit, request.Currency);
         // C3 Lab 1: Sales reserves against its own copy of the unit (sales.units).
@@ -36,7 +64,7 @@ internal static class ReserveUnitEndpoint
 
         // The key comes from data, so it can't be an attribute's compile-time constant ([FromKeyedServices]).
         var strategy = services.GetRequiredKeyedService<IMinimumDepositStrategy>(await catalogue.FindDepositStrategyAsync(unit.DevelopmentId, cancellationToken));
-        var result = unit.Reserve(new BuyerId(request.BuyerId), deposit, policy with { MinimumDeposit = strategy.MinimumFor(unit, policy) }, DateTimeOffset.UtcNow);
+        var result = unit.Reserve(buyer, deposit, policy with { MinimumDeposit = strategy.MinimumFor(unit, policy) }, DateTimeOffset.UtcNow);
         if (result.Value is Reserved reserved)
         {
             db.Reservations.Add(reserved.Reservation);
@@ -85,6 +113,6 @@ internal static class ReserveUnitEndpoint
 }
 
 internal sealed record ReserveRequest(
-    Guid BuyerId,
+    Guid? BuyerId,
     [Range(typeof(decimal), "0.01", "1000000", ParseLimitsInInvariantCulture = true)] decimal Deposit,
     [Required, RegularExpression("^[A-Z]{3}$")] string Currency);

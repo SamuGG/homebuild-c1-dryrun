@@ -21,6 +21,17 @@ public sealed class CancelTests
     }
 
     [Fact]
+    public void Confirmed_reservation_can_be_cancelled()
+    {
+        // C4 Lab 4: staff may cancel after the deposit; the API keeps buyers to Held.
+        var (_, reservation) = Reserve();
+        Assert.IsType<Transitioned>(reservation.Confirm(Now).Value);
+
+        Assert.IsType<Transitioned>(reservation.Cancel(Now.AddDays(1)).Value);
+        Assert.IsType<Cancelled>(reservation.State);
+    }
+
+    [Fact]
     public void Expired_reservation_cannot_be_cancelled()
     {
         var (_, reservation) = Reserve();

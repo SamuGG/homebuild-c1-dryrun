@@ -38,7 +38,15 @@ internal static class AuthSetup
             });
         // Every endpoint needs a signed-in user unless it opts out with AllowAnonymous (the public catalogue reads).
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            // C4 Lab 4: a role that may never perform an action gets 403 here, before the endpoint runs.
+            .AddPolicy(Policies.CanManageCatalogue, p => p.RequireRole(Roles.Admin))
+            .AddPolicy(Policies.CanReserve, p => p.RequireRole(Roles.Buyer, Roles.SalesAgent))
+            .AddPolicy(Policies.CanReserveForOthers, p => p.RequireRole(Roles.SalesAgent))
+            .AddPolicy(Policies.CanReadReservations, p => p.RequireRole(Roles.Buyer, Roles.SalesAgent, Roles.Admin))
+            .AddPolicy(Policies.CanReadDeposits, p => p.RequireRole(Roles.Buyer, Roles.Admin));
+        // Singleton: stateless.
+        services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, Modules.Sales.ReservationAccessHandler>();
         return services;
     }
 }

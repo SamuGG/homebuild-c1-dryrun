@@ -2,6 +2,7 @@ using HomeBuild.Api.Tenancy;
 using HomeBuild.Api.Modules.Sales.CancelReservation;
 using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Sales.GetReservation;
+using HomeBuild.Api.Modules.Sales.GetDeposit;
 using HomeBuild.Api.Modules.Sales.ReserveUnit;
 
 namespace HomeBuild.Api.Modules.Sales;
@@ -33,6 +34,7 @@ internal static class SalesModule
         sales.MapReserveUnit();
         sales.MapGetReservation();
         sales.MapCancelReservation();
+        sales.MapGetDeposit();
         return app;
     }
 }
