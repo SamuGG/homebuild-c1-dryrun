@@ -1,0 +1,27 @@
+info:
+  name: "Unit page"
+  type: http
+  seq: 3
+  tags:
+    - Web
+
+http:
+  method: GET
+  url: "{{web}}/units/0199a4f0-0000-7000-8001-000000000001"
+  auth:
+    type: none
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body
+      operator: contains
+      value: "Plot 1"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

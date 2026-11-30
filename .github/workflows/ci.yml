@@ -102,10 +102,19 @@ jobs:
           dotnet run --no-build -c Release --project src/HomeBuild.Api --no-launch-profile --urls http://localhost:5080 > api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null -H "X-Tenant-Id: 0199a4f0-0000-7000-8003-000000000001" http://localhost:5080/v1/developments && exit 0; sleep 1; done
           cat api.log; exit 1
+      # C5 Lab 1: the web app over the API, for the catalogue smoke test.
+      - name: Start the web app
+        env:
+          ASPNETCORE_ENVIRONMENT: CI
+          Api__BaseUrl: http://localhost:5080/
+        run: |
+          dotnet run --no-build -c Release --project src/HomeBuild.Web --no-launch-profile --urls http://localhost:5052 > web.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:5052/developments && exit 0; sleep 1; done
+          cat web.log; exit 1
       - name: Bruno collection
         working-directory: api-tests
         # C4 Lab 6: name the folders, or bru run also runs the nested red-team collection.
-        run: mkdir -p results && npx bru run Catalogue Sales V2 --env ci --env-var token="$BRUNO_TOKEN" --reporter-junit results/junit.xml
+        run: mkdir -p results && npx bru run Catalogue Sales V2 Web --env ci --env-var token="$BRUNO_TOKEN" --reporter-junit results/junit.xml
       # C4 Lab 6: the red team. Attack tokens come from the same test issuer; the buyers get their memberships first.
       - name: Red team
         run: |

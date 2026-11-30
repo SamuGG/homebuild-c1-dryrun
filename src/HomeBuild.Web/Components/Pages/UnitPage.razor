@@ -1,0 +1,27 @@
+@page "/units/{Id:guid}"
+@using HomeBuild.Web.Api
+@inject ICatalogueClient Catalogue
+
+@if (unit is null)
+{
+    <PageTitle>Not found</PageTitle>
+    <h1>Unit not found</h1>
+}
+else
+{
+    <PageTitle>Plot @unit.PlotNumber</PageTitle>
+    <h1>Plot @unit.PlotNumber</h1>
+    <dl>
+        <dt>Price</dt><dd>@unit.Price.ToString("N0") @unit.Currency</dd>
+        <dt>Status</dt><dd>@unit.Status</dd>
+    </dl>
+    <p><a href="developments/@unit.DevelopmentId">Back to the development</a></p>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private UnitDetail? unit;
+
+    protected override async Task OnParametersSetAsync() => unit = await Catalogue.GetUnitAsync(Id, CancellationToken.None);
+}
