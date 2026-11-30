@@ -8,13 +8,13 @@ internal static class GetUnitEndpoint
 {
     public static IEndpointRouteBuilder MapGetUnit(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/units/{unitId}", GetUnit)
+        app.MapGet("/units/{unitId:guid}", GetUnit)
             .WithName("GetUnit")
             .WithSummary("Get one unit")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .MapToApiVersion(1);
         // v2: the same lookup; only the mapping differs (price as { amount, currency }).
-        app.MapGet("/units/{unitId}", GetUnitV2)
+        app.MapGet("/units/{unitId:guid}", GetUnitV2)
             .WithName("GetUnitV2")
             .WithSummary("Get one unit, with price as an object")
             .ProducesProblem(StatusCodes.Status400BadRequest)

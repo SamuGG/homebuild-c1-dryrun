@@ -1,5 +1,6 @@
 using HomeBuild.Domain;
 using Microsoft.EntityFrameworkCore;
+using NpgsqlTypes;
 
 namespace HomeBuild.Api.Modules.Catalogue;
 
@@ -48,6 +49,11 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
             // Availability belongs to Sales (C2 ADR-0005's split): Catalogue asks IUnitAvailability.
             u.Ignore(x => x.Status);
             u.HasIndex(x => x.DevelopmentId);
+            // C3 Lab 5: name, description and a full-text vector, as shadow properties (the domain stays EF- and Npgsql-free).
+            u.Property<string>("Name").HasMaxLength(200);
+            u.Property<string>("Description").HasMaxLength(2000);
+            u.Property<NpgsqlTsVector>("SearchVector").IsGeneratedTsVectorColumn("english", "Name", "Description");
+            u.HasIndex("SearchVector").HasMethod("GIN");
         });
 
         modelBuilder.Entity<UnitPrice>(p =>

@@ -1,0 +1,30 @@
+info:
+  name: "Search units (no matches)"
+  type: http
+  seq: 6
+  tags:
+    - Catalogue
+
+http:
+  method: GET
+  url: "{{baseUrl}}/units/search?q=helicopter"
+  params:
+    - name: q
+      value: "helicopter"
+      type: query
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.length
+      operator: eq
+      value: "0"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

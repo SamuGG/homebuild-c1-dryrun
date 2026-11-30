@@ -1,0 +1,33 @@
+info:
+  name: "Search units (matches)"
+  type: http
+  seq: 5
+  tags:
+    - Catalogue
+
+http:
+  method: GET
+  url: "{{baseUrl}}/units/search?q=balconies"
+  params:
+    - name: q
+      value: "balconies"
+      type: query
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.length
+      operator: gt
+      value: "0"
+    - expression: res.body[0].description
+      operator: contains
+      value: "balcon"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

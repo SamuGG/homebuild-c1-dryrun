@@ -51,7 +51,7 @@ await using (var copy = await connection.BeginBinaryImportAsync("COPY catalogue.
 }
 
 string[] finishes = ["oak floors", "quartz worktops", "stone floors", "underfloor heating", "balcony glazing"];
-var units = new List<(Guid Id, Guid Development, int Plot, decimal Price, string Spec, string Status)>(Developments * UnitsPerDevelopment);
+var units = new List<(Guid Id, Guid Development, int Plot, decimal Price, string Spec, string Status, string Name, string Description)>(Developments * UnitsPerDevelopment);
 var prices = new List<(Guid Id, Guid Unit, Guid Development, decimal Price, DateTimeOffset At)>();
 var reservations = new List<(Guid Id, Guid Unit, Guid Buyer, decimal Deposit, DateTimeOffset ReservedAt, DateTimeOffset ExpiresAt, string State)>();
 foreach (var d in developments)
@@ -98,11 +98,13 @@ foreach (var d in developments)
             reservations.Add((NextGuid(), id, NextGuid(), 1_000m, reservedAt, expiresAt, state));
         }
 
-        units.Add((id, d.Id, plot, price, spec, status));
+        var bedrooms = spec[12] - '0';
+        var description = $"A {bedrooms}-bedroom home with {finishes[random.Next(finishes.Length)]}{(balcony ? " and a private balcony" : " and a garden")}.";
+        units.Add((id, d.Id, plot, price, spec, status, $"Plot {plot}, development {d.Id.ToString()[..8]}", description));
     }
 }
 
-await using (var copy = await connection.BeginBinaryImportAsync("COPY catalogue.units (id, development_id, plot_number, price_amount, price_currency, specification) FROM STDIN (FORMAT BINARY)"))
+await using (var copy = await connection.BeginBinaryImportAsync("COPY catalogue.units (id, development_id, plot_number, price_amount, price_currency, specification, name, description) FROM STDIN (FORMAT BINARY)"))
 {
     foreach (var u in units)
     {
@@ -113,6 +115,8 @@ await using (var copy = await connection.BeginBinaryImportAsync("COPY catalogue.
         await copy.WriteAsync(u.Price, NpgsqlDbType.Numeric);
         await copy.WriteAsync("GBP", NpgsqlDbType.Varchar);
         await copy.WriteAsync(u.Spec, NpgsqlDbType.Jsonb);
+        await copy.WriteAsync(u.Name, NpgsqlDbType.Varchar);
+        await copy.WriteAsync(u.Description, NpgsqlDbType.Varchar);
     }
 
     await copy.CompleteAsync();
