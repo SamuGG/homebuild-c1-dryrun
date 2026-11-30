@@ -15,7 +15,6 @@ public static class BffSetup
         services.AddDistributedMemoryCache();
         services.AddSingleton<TokenStore>();
         services.AddScoped<TokenService>();
-        services.AddScoped<AccessTokenHandler>();
         services.AddSingleton(TimeProvider.System);
         services.AddHttpClient("token-endpoint");
         services.AddCascadingAuthenticationState();
@@ -34,6 +33,18 @@ public static class BffSetup
                 o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 o.Cookie.SameSite = SameSiteMode.Lax;
                 o.ExpireTimeSpan = TimeSpan.FromHours(8);
+                // A session whose tokens are gone (store restarted or expired) is no session: sign in again, rather than
+                // looking signed in while every API call goes out without a token.
+                o.Events.OnValidatePrincipal = async context =>
+                {
+                    var store = context.HttpContext.RequestServices.GetRequiredService<TokenStore>();
+                    if (context.Principal?.FindFirst(TokenStore.SessionClaim)?.Value is not { } sid
+                        || await store.GetAsync(sid, context.HttpContext.RequestAborted) is null)
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    }
+                };
                 o.Events.OnSigningOut = async context =>
                 {
                     if (context.HttpContext.User.FindFirst(TokenStore.SessionClaim)?.Value is { } sid)

@@ -1,0 +1,87 @@
+@page "/staff/units/{Id:guid}/edit"
+@attribute [Authorize(Roles = "admin")]
+@using System.ComponentModel.DataAnnotations
+@using HomeBuild.Web.Api
+@inject ICatalogueClient Catalogue
+@inject IStaffUnitsClient Units
+
+<PageTitle>Edit unit</PageTitle>
+
+@if (unit is null)
+{
+    <h1>Unit not found</h1>
+}
+else
+{
+    <h1 class="mb-4 text-2xl font-semibold">Edit plot @unit.PlotNumber</h1>
+    <p>Status: <Badge>@unit.Status</Badge> (follows reservations; not editable)</p>
+    <EditForm EditContext="editContext" FormName="edit-unit" OnValidSubmit="SaveAsync" Enhance class="mt-4 space-y-4">
+        <DataAnnotationsValidator />
+        @if (summary is not null)
+        {
+            <p role="status" data-testid="form-summary" class="rounded-card bg-brand-50 p-3 text-ink">@summary</p>
+        }
+        <div>
+            <label for="price" class="block font-medium">Price (GBP)</label>
+            <InputNumber id="price" @bind-Value="Model!.Price" class="mt-1 rounded border border-brand-200 px-3 py-2" />
+            <ValidationMessage For="() => Model!.Price" class="text-red-800" />
+        </div>
+        <div>
+            <label for="description" class="block font-medium">Description</label>
+            <InputTextArea id="description" @bind-Value="Model!.Description" rows="4" class="mt-1 w-full rounded border border-brand-200 px-3 py-2" />
+            <ValidationMessage For="() => Model!.Description" class="text-red-800" />
+        </div>
+        <Button Type="submit">Save</Button>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    [SupplyParameterFromForm(FormName = "edit-unit")] private EditUnitModel? Model { get; set; }
+
+    private UnitDetail? unit;
+    private EditContext editContext = default!;
+    private ValidationMessageStore messages = default!;
+    private string? summary;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        unit = await Catalogue.GetUnitAsync(Id, CancellationToken.None);
+        Model ??= new() { Price = unit?.Price };
+        editContext = new EditContext(Model);
+        messages = new ValidationMessageStore(editContext);
+        editContext.OnValidationRequested += (_, _) => messages.Clear();
+    }
+
+    private async Task SaveAsync()
+    {
+        var problem = await Units.UpdateAsync(Id, Model!.Price!.Value, Model.Description ?? "", CancellationToken.None);
+        if (problem is null)
+        {
+            summary = "Saved.";
+            return;
+        }
+
+        foreach (var (name, errors) in problem.Errors)
+        {
+            var field = typeof(EditUnitModel).GetProperties().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
+            foreach (var error in errors)
+            {
+                if (field is null) { summary = error; } else { messages.Add(editContext.Field(field), error); }
+            }
+        }
+
+        summary ??= problem.Errors.Count == 0 ? problem.Detail ?? problem.Title : null;
+        editContext.NotifyValidationStateChanged();
+    }
+
+    public sealed class EditUnitModel
+    {
+        [Required, Range(typeof(decimal), "1", "100000000")]
+        public decimal? Price { get; set; }
+
+        [Required, StringLength(2000)]
+        public string? Description { get; set; }
+    }
+}

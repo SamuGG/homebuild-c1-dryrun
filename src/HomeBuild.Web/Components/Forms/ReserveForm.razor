@@ -1,0 +1,104 @@
+@using System.ComponentModel.DataAnnotations
+@using HomeBuild.Web.Api
+@inject IReservationsClient Reservations
+@inject NavigationManager Navigation
+
+@* C5 Lab 5: static SSR form; enhanced form handling posts it without a full page load. *@
+<EditForm EditContext="editContext" FormName="reserve" OnValidSubmit="SubmitAsync" Enhance class="mt-6 space-y-4">
+    <DataAnnotationsValidator />
+    @if (summary is not null)
+    {
+        <p role="alert" data-testid="form-summary" class="rounded-card bg-red-100 p-3 text-red-900">@summary</p>
+    }
+
+    <div>
+        <label for="deposit" class="block font-medium">Deposit (GBP)</label>
+        <InputNumber id="deposit" @bind-Value="Model!.Deposit" class="mt-1 rounded border border-brand-200 px-3 py-2" />
+        <ValidationMessage For="() => Model!.Deposit" class="text-red-800" />
+    </div>
+
+    <div>
+        <InputCheckbox id="terms" @bind-Value="Model!.AcceptTerms" />
+        <label for="terms">I accept the reservation terms</label>
+        <ValidationMessage For="() => Model!.AcceptTerms" class="text-red-800" />
+    </div>
+
+    <Button Type="submit">Reserve</Button>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public Guid UnitId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "reserve")] private ReserveModel? Model { get; set; }
+
+    private EditContext editContext = default!;
+    private ValidationMessageStore messages = default!;
+    private string? summary;
+
+    protected override void OnInitialized()
+    {
+        Model ??= new();
+        editContext = new EditContext(Model!);
+        messages = new ValidationMessageStore(editContext);
+        editContext.OnValidationRequested += (_, _) => messages.Clear();
+    }
+
+    private async Task SubmitAsync()
+    {
+        var result = await Reservations.ReserveAsync(UnitId, Model!.Deposit!.Value, "GBP", CancellationToken.None);
+        if (result.ReservationId is { } id)
+        {
+            // Post-redirect-get: the reservation in My Home.
+            Navigation.NavigateTo($"my-home?reservation={id}");
+            return;
+        }
+
+        Show(result.Problem!);
+    }
+
+    // The API is the authority: its field errors go next to the fields, everything else into the summary.
+    private void Show(ApiProblem problem)
+    {
+        messages.Clear();
+        summary = null;
+        if (problem.Status == 422 && problem.Type?.EndsWith("/deposit-rejected", StringComparison.Ordinal) == true)
+        {
+            messages.Add(editContext.Field(nameof(ReserveModel.Deposit)), problem.Detail ?? problem.Title ?? "The deposit was rejected.");
+        }
+        else if (problem.Errors.Count > 0)
+        {
+            foreach (var (name, errors) in problem.Errors)
+            {
+                // The API's members are camelCase ("deposit"); the form's are PascalCase.
+                var field = typeof(ReserveModel).GetProperties().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
+                if (field is null)
+                {
+                    summary = string.Join(" ", errors);
+                    continue;
+                }
+
+                foreach (var error in errors)
+                {
+                    messages.Add(editContext.Field(field), error);
+                }
+            }
+        }
+        else
+        {
+            summary = problem.Status == 409
+                ? $"{problem.Title}: {problem.Detail} Someone reserved this home first."
+                : problem.Detail ?? problem.Title ?? "The reservation failed.";
+        }
+
+        editContext.NotifyValidationStateChanged();
+    }
+
+    public sealed class ReserveModel
+    {
+        [Required, Range(typeof(decimal), "1", "1000000", ErrorMessage = "Enter a deposit between £1 and £1,000,000.")]
+        public decimal? Deposit { get; set; }
+
+        [Range(typeof(bool), "true", "true", ErrorMessage = "Accept the terms to reserve.")]
+        public bool AcceptTerms { get; set; }
+    }
+}

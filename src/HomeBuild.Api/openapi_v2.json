@@ -289,6 +289,52 @@
             "description": "Not Found"
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Edit a unit's price and description (admin)",
+        "operationId": "EditUnitV2",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditUnitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
       }
     },
     "/v2/developments/{id}/page": {
@@ -652,6 +698,26 @@
             "type": "string"
           },
           "depositStrategy": {
+            "type": "string"
+          }
+        }
+      },
+      "EditUnitRequest": {
+        "required": [
+          "price",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "description": {
             "type": "string"
           }
         }
