@@ -23,6 +23,7 @@ builder.Services.AddScoped<UserApi>();
 builder.Services.AddScoped<IReservationsClient, ReservationsClient>();
 builder.Services.AddScoped<IStaffUnitsClient, StaffUnitsClient>();
 builder.Services.AddScoped<IProgressClient, ProgressClient>();
+builder.Services.AddScoped<FloorPlanClient>();
 
 var app = builder.Build();
 
@@ -42,6 +43,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapBffEndpoints();
+app.MapFloorPlanEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

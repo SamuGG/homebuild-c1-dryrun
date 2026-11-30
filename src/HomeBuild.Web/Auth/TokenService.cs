@@ -23,12 +23,20 @@ public sealed partial class TokenService : IDisposable
     private Task<AuthenticationState> state;
 
     public TokenService(AuthenticationStateProvider authentication, TokenStore store, IOptionsMonitor<OpenIdConnectOptions> oidc,
-        IHttpClientFactory http, TimeProvider clock, ILogger<TokenService> logger)
+        IHttpClientFactory http, TimeProvider clock, ILogger<TokenService> logger, IHttpContextAccessor? request = null)
     {
         (this.authentication, this.store, this.oidc, this.http, this.clock, this.logger) = (authentication, store, oidc, http, clock, logger);
         // BL0013: follow the provider's changes (a circuit's user can change), rather than asking once and keeping a stale answer.
-        state = authentication.GetAuthenticationStateAsync();
         authentication.AuthenticationStateChanged += OnStateChanged;
+        try
+        {
+            state = authentication.GetAuthenticationStateAsync();
+        }
+        catch (InvalidOperationException) when (request?.HttpContext is { } context)
+        {
+            // C5 Lab 7: outside a Razor component (a minimal endpoint) the provider isn't set; the request's user is current.
+            state = Task.FromResult(new AuthenticationState(context.User));
+        }
     }
 
     private void OnStateChanged(Task<AuthenticationState> changed) => state = changed;

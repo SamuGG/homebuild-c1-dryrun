@@ -12,4 +12,6 @@ var env = new Amazon.CDK.Environment
 var domainPrefix = app.Node.TryGetContext("domainPrefix") as string
     ?? throw new InvalidOperationException("Pass -c domainPrefix=homebuild-<your-name>");
 _ = new IdentityStack(app, "HomeBuild-Identity", new StackProps { Env = env }, domainPrefix);
+// C5 Lab 7. Dry run on a shared account: deployed as HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).
+_ = new StorageStack(app, "HomeBuild-Storage-C5", new StackProps { Env = env }, webOrigins: ["http://localhost:5266"]);
 app.Synth();

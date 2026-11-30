@@ -13,6 +13,7 @@ public static class BffSetup
     public static IServiceCollection AddBff(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         services.AddDistributedMemoryCache();
+        services.AddHttpContextAccessor();
         services.AddSingleton<TokenStore>();
         services.AddScoped<TokenService>();
         services.AddSingleton(TimeProvider.System);

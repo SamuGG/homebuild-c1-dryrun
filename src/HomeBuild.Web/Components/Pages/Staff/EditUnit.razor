@@ -33,6 +33,17 @@ else
         </div>
         <Button Type="submit">Save</Button>
     </EditForm>
+
+    <h2 class="mt-8 mb-2 text-xl font-semibold">Floor plan</h2>
+    @* Not an EditForm: the JS module posts the file straight to S3 (C5 Lab 7). *@
+    <form data-floor-plan="staff/units/@Id/floor-plan" data-enhance="false" class="space-y-2">
+        <AntiforgeryToken />
+        <label for="floor-plan" class="block font-medium">PDF, up to 10 MB</label>
+        <input id="floor-plan" type="file" accept="application/pdf" />
+        <Button Type="submit">Upload</Button>
+        <p data-status role="status" class="text-ink-muted"></p>
+    </form>
+    <script src="js/floor-plan.js" type="module"></script>
 }
 
 @code {
