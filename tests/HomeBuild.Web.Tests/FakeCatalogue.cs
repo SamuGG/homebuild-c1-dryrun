@@ -2,6 +2,7 @@ using HomeBuild.Web.Api;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Web.Tests;
@@ -36,9 +37,41 @@ public sealed class FakeCatalogue : ICatalogueClient
         Task.FromResult(id == Plot1 ? new UnitDetail(Plot1, Riverside, 1, 250_000m, "GBP", "Available") : null);
 }
 
-/// <summary>The web app over a fake catalogue.</summary>
-public sealed class WebFactory(FakeCatalogue catalogue) : WebApplicationFactory<Program>
+/// <summary>The web app over a fake catalogue (and, from Lab 5, fake Sales and a test sign-in).</summary>
+public sealed class WebFactory(FakeCatalogue catalogue, IReservationsClient? reservations = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureTestServices(s => s.AddSingleton<ICatalogueClient>(catalogue));
+        builder.ConfigureTestServices(s =>
+        {
+            s.AddSingleton<ICatalogueClient>(catalogue);
+            if (reservations is not null)
+            {
+                s.AddSingleton(reservations);
+            }
+
+            // C5 Lab 5: requests with X-Test-Role are signed in as that role; others fall through to the cookie.
+            s.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TestSignIn>(TestSignIn.SchemeName, null);
+            s.PostConfigure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(o => o.DefaultAuthenticateScheme = TestSignIn.SchemeName);
+        });
+}
+
+public sealed class TestSignIn(
+    Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions> options,
+    Microsoft.Extensions.Logging.ILoggerFactory logger, System.Text.Encodings.Web.UrlEncoder encoder)
+    : Microsoft.AspNetCore.Authentication.AuthenticationHandler<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions>(options, logger, encoder)
+{
+    public const string SchemeName = "Test";
+
+    protected override async Task<Microsoft.AspNetCore.Authentication.AuthenticateResult> HandleAuthenticateAsync()
+    {
+        if (Request.Headers["X-Test-Role"].FirstOrDefault() is not { } role)
+        {
+            return await Context.AuthenticateAsync(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
+        }
+
+        var identity = new System.Security.Claims.ClaimsIdentity(
+            [new("email", role + "@example.com"), new("cognito:groups", role), new(HomeBuild.Web.Auth.TokenStore.SessionClaim, "test-session")], SchemeName, "email", "cognito:groups");
+        return Microsoft.AspNetCore.Authentication.AuthenticateResult.Success(
+            new Microsoft.AspNetCore.Authentication.AuthenticationTicket(new System.Security.Claims.ClaimsPrincipal(identity), SchemeName));
+    }
 }

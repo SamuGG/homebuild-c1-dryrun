@@ -22,6 +22,8 @@ public sealed class RoleActionTests(PostgresFixture postgres) : IClassFixture<Po
         { "buyer", "read", 200 }, { "other-buyer", "read", 404 }, { "sales-agent", "read", 200 }, { "admin", "read", 200 }, { "site-manager", "read", 403 },
         { "buyer", "cancel-held", 204 }, { "other-buyer", "cancel-held", 404 }, { "sales-agent", "cancel-held", 204 }, { "admin", "cancel-held", 204 }, { "site-manager", "cancel-held", 403 },
         { "buyer", "cancel-confirmed", 403 }, { "sales-agent", "cancel-confirmed", 204 }, { "admin", "cancel-confirmed", 204 }, { "site-manager", "cancel-confirmed", 403 },
+        // C5 Lab 5: PUT /v2/units/{id}.
+        { "admin", "edit-unit", 204 }, { "sales-agent", "edit-unit", 403 }, { "site-manager", "edit-unit", 403 }, { "buyer", "edit-unit", 403 },
         { "buyer", "read-deposit", 200 }, { "other-buyer", "read-deposit", 404 }, { "admin", "read-deposit", 200 }, { "sales-agent", "read-deposit", 403 }, { "site-manager", "read-deposit", 403 },
     };
 
@@ -69,6 +71,7 @@ public sealed class RoleActionTests(PostgresFixture postgres) : IClassFixture<Po
             "read" => await caller.GetAsync(reservation, ct),
             "cancel-held" or "cancel-confirmed" => await caller.DeleteAsync(reservation, ct),
             "read-deposit" => await caller.GetAsync($"{reservation}/deposit", ct),
+            "edit-unit" => await caller.PutAsJsonAsync($"/v2/units/{Unit}", new { price = 255_000m, description = "Updated by an admin." }, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 

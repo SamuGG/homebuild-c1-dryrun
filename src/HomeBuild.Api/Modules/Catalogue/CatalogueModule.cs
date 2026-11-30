@@ -2,6 +2,7 @@ using HomeBuild.Api.Tenancy;
 using HomeBuild.Api.Modules.Catalogue.GetDevelopment;
 using HomeBuild.Api.Modules.Catalogue.GetDevelopmentPage;
 using Microsoft.EntityFrameworkCore;
+using HomeBuild.Api.Modules.Catalogue.EditUnit;
 using HomeBuild.Api.Modules.Catalogue.GetUnit;
 using HomeBuild.Api.Modules.Catalogue.ListDevelopments;
 using HomeBuild.Api.Modules.Catalogue.ListUnits;
@@ -38,6 +39,7 @@ internal static class CatalogueModule
         catalogue.MapSearchUnits();
         catalogue.MapGetDevelopmentPage();
         catalogue.MapManageDevelopments();
+        catalogue.MapEditUnit();
         return app;
     }
 }

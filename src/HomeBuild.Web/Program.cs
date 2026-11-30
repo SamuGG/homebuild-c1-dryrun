@@ -16,9 +16,12 @@ builder.Services.AddHttpClient<ICatalogueClient, CatalogueClient>(http =>
 });
 
 builder.Services.AddBff(builder.Configuration);
-// C5 Lab 4: calls on behalf of the signed-in user carry their access token (attached server-side).
-builder.Services.AddHttpClient("api", http => http.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"]!))
-    .AddHttpMessageHandler<AccessTokenHandler>();
+// C5 Lab 4: calls on behalf of the signed-in user carry their access token (attached server-side by AccessTokenHandler,
+// which UserApi puts in front of the "api" client's pooled handler, in the caller's own scope).
+builder.Services.AddHttpClient("api");
+builder.Services.AddScoped<UserApi>();
+builder.Services.AddScoped<IReservationsClient, ReservationsClient>();
+builder.Services.AddScoped<IStaffUnitsClient, StaffUnitsClient>();
 
 var app = builder.Build();
 

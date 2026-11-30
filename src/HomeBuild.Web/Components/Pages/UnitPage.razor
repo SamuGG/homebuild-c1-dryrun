@@ -17,6 +17,20 @@ else
             <dt>Status</dt><dd><Badge Tone="@(unit.Status == "Available" ? BadgeTone.Success : BadgeTone.Warning)">@unit.Status</Badge></dd>
         </dl>
     </Card>
+    <AuthorizeView Roles="buyer">
+        <Authorized>
+            @if (unit.Status == "Available")
+            {
+                <HomeBuild.Web.Components.Forms.ReserveForm UnitId="unit.Id" />
+            }
+        </Authorized>
+        <NotAuthorized>
+            <p class="mt-6"><a href="login?returnUrl=/units/@unit.Id" data-enhance-nav="false" class="text-brand-700 underline">Sign in as a buyer to reserve</a></p>
+        </NotAuthorized>
+    </AuthorizeView>
+    <AuthorizeView Roles="admin">
+        <p class="mt-4"><a href="staff/units/@unit.Id/edit" class="text-brand-700 underline">Edit this unit</a></p>
+    </AuthorizeView>
     <p class="mt-4"><a href="developments/@unit.DevelopmentId" class="text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-700">Back to the development</a></p>
 }
 
