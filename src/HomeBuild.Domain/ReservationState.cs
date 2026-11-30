@@ -10,6 +10,12 @@ public closed record class ReservationState
         Expired or Confirmed or Cancelled => new InvalidTransition(this, "Only a held reservation can expire."),
     };
 
+    public TransitionResult Cancel(DateTimeOffset now) => this switch
+    {
+        Held => new Transitioned(new Cancelled(now)),
+        Expired or Confirmed or Cancelled => new InvalidTransition(this, "Only a held reservation can be cancelled."),
+    };
+
     public TransitionResult Confirm(DateTimeOffset depositPaidAt) => this switch
     {
         Held => new Transitioned(new Confirmed(depositPaidAt)),

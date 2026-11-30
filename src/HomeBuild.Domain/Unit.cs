@@ -35,6 +35,17 @@ public sealed class Unit
 
     public UnitStatus Status { get; private set; } = UnitStatus.Available;
 
+    /// <summary>From Reserved back to Available. Releasing a unit that isn't reserved is a programming error.</summary>
+    public void Release()
+    {
+        if (Status != UnitStatus.Reserved)
+        {
+            throw new InvalidOperationException($"Plot {PlotNumber} is {Status}, not reserved.");
+        }
+
+        Status = UnitStatus.Available;
+    }
+
     public ReserveResult Reserve(BuyerId buyerId, Money deposit, ReservationPolicy policy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(policy);
