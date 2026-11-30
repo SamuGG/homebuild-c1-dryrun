@@ -28,6 +28,8 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) :
             });
             u.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
             u.Ignore(x => x.Specification); // Catalogue owns the specification
+            // C3 Lab 3: optimistic concurrency on PostgreSQL's xmin (no schema change), as a shadow property.
+            u.Property<uint>("Version").IsRowVersion();
         });
 
         modelBuilder.Entity<Reservation>(r =>
@@ -49,7 +51,8 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) :
             // Lab 3's partial unique index reads this: the state's kind, kept by PostgreSQL itself.
             r.Property<string>("Status").HasMaxLength(20)
                 .HasComputedColumnSql("lower(split_part(state, '|', 1))", stored: true);
-            r.HasIndex(x => x.UnitId);
+            // C3 Lab 3: at most one active reservation per unit, whatever the code does.
+            r.HasIndex(x => x.UnitId).IsUnique().HasFilter("status IN ('held', 'confirmed')");
         });
     }
 }

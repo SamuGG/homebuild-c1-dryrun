@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using Asp.Versioning;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
@@ -38,7 +40,16 @@ internal static class ReserveUnitEndpoint
         if (result.Value is Reserved reserved)
         {
             db.Reservations.Add(reserved.Reservation);
-            await db.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception e) when (e is DbUpdateConcurrencyException
+                || e is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
+            {
+                // C3 Lab 3: someone else reserved it first (xmin changed, or the one-active index refused it).
+                result = new UnitUnavailable(unit.Id, UnitStatus.Reserved);
+            }
         }
 
         return result switch

@@ -17,7 +17,7 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130101850_InitialSales";
+    public override string LastMigrationId => "20261130103902_UnitVersionAndOneActiveReservation";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -84,7 +84,9 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_reservations");
 
                 b.HasIndex("UnitId")
-                    .HasDatabaseName("ix_reservations_unit_id");
+                    .IsUnique()
+                    .HasDatabaseName("ix_reservations_unit_id")
+                    .HasFilter("status IN ('held', 'confirmed')");
 
                 b.ToTable("reservations", "sales");
             });
@@ -108,6 +110,12 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("status");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "HomeBuild.Domain.Unit.Price#Money", b1 =>
                     {
