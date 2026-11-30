@@ -10,7 +10,7 @@ public sealed class RoleActionTests(PostgresFixture postgres) : IClassFixture<Po
 {
     private const string Riverside = "0199a4f0-0000-7000-8000-000000000001";
     private const string Unit = "0199a4f0-0000-7000-8001-000000000001";
-    private static readonly Guid Owner = Guid.Parse("0199a4f0-0000-7000-8002-0000000000a1");
+    private static readonly Guid Owner = Guid.Parse(TestTokens.BuyerA);
 
     // "buyer" is the owning buyer; "other-buyer" is a buyer who doesn't own the reservation.
     public static TheoryData<string, string, int> Table => new()
@@ -28,7 +28,7 @@ public sealed class RoleActionTests(PostgresFixture postgres) : IClassFixture<Po
     private static string TokenFor(string role) => role switch
     {
         "buyer" => TestTokens.Access("buyer", Owner.ToString()),
-        "other-buyer" => TestTokens.Access("buyer", Guid.NewGuid().ToString()),
+        "other-buyer" => TestTokens.Access("buyer", TestTokens.OtherBuyer),
         _ => TestTokens.Access(role),
     };
 

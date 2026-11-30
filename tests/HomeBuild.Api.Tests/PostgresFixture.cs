@@ -40,6 +40,12 @@ public sealed class PostgresFixture : IAsyncLifetime
         await using var sales = new SalesDbContext(new DbContextOptionsBuilder<SalesDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "sales")).UseSnakeCaseNamingConvention().Options);
         await sales.Database.MigrateAsync();
+        await using var tenancy = new HomeBuild.Api.Tenancy.TenancyDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Tenancy.TenancyDbContext>()
+            .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "tenancy")).UseSnakeCaseNamingConvention().Options);
+        await tenancy.Database.MigrateAsync();
+        // C4 Lab 5: the test users' memberships, all in the demo tenant.
+        tenancy.Memberships.AddRange(TestTokens.Members.Select(sub => new HomeBuild.Api.Tenancy.TenantMembership { Sub = sub, TenantId = HomeBuild.Api.Tenancy.Tenants.Demo }));
+        await tenancy.SaveChangesAsync();
         return connectionString;
     }
 
