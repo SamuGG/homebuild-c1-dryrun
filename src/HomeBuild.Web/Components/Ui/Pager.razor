@@ -1,0 +1,16 @@
+@* C3's keyset paging gives a "next" cursor only: no previous cursor, no total. *@
+<nav aria-label="@Label" class="flex gap-4">
+    <a href="@BaseUrl" class="text-brand-700 underline">First</a>
+    @if (Next is not null)
+    {
+        <a href="@($"{BaseUrl}{(BaseUrl.Contains('?') ? '&' : '?')}after={Uri.EscapeDataString(Next)}")" rel="next" class="text-brand-700 underline">Next</a>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public string BaseUrl { get; set; } = "";
+
+    [Parameter] public string? Next { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Pages";
+}

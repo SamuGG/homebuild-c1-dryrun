@@ -1,0 +1,15 @@
+@using System.Globalization
+@* Renders an amount in its currency, formatted the same on every server (not by the machine's culture). *@
+<data value="@Amount.ToString(CultureInfo.InvariantCulture)" class="font-semibold tabular-nums">@Formatted</data>
+
+@code {
+    private static readonly CultureInfo Uk = CultureInfo.GetCultureInfo("en-GB");
+
+    [Parameter, EditorRequired] public decimal Amount { get; set; }
+
+    [Parameter, EditorRequired] public string Currency { get; set; } = "";
+
+    private string Formatted => Currency == "GBP"
+        ? Amount.ToString("C0", Uk)
+        : $"{Amount.ToString("N0", Uk)} {Currency}";
+}

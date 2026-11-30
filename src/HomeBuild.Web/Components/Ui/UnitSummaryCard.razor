@@ -1,0 +1,17 @@
+@using HomeBuild.Web.Api
+@inject ICatalogueClient Catalogue
+@* Shows one unit. The data depends on UnitId, so it loads in OnParametersSetAsync (Lab 3 Break). *@
+<Card Title="@(unit is null ? "Loading…" : $"Plot {unit.PlotNumber}")">
+    @if (unit is not null)
+    {
+        <PriceTag Amount="unit.Price" Currency="@unit.Currency" />
+    }
+</Card>
+
+@code {
+    private UnitDetail? unit;
+
+    [Parameter, EditorRequired] public Guid UnitId { get; set; }
+
+    protected override async Task OnParametersSetAsync() => unit = await Catalogue.GetUnitAsync(UnitId, CancellationToken.None);
+}

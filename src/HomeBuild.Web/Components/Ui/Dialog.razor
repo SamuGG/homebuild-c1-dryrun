@@ -1,0 +1,58 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@* A native <dialog> opened with showModal(): the browser gives the focus trap, Escape and the backdrop. *@
+<dialog @ref="element" aria-labelledby="@titleId" class="rounded-card p-6 shadow-xl backdrop:bg-black/40" @oncancel="HandleCancel">
+    <h2 id="@titleId" tabindex="-1" class="mb-4 text-lg font-semibold text-ink">@Title</h2>
+    @ChildContent
+</dialog>
+
+@code {
+    private readonly string titleId = "dialog-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference element;
+    private IJSObjectReference? module;
+    private bool open;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public bool Open { get; set; }
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open == open)
+        {
+            return;
+        }
+
+        open = Open;
+        try
+        {
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./Components/Ui/Dialog.razor.js");
+            await module.InvokeVoidAsync(open ? "open" : "close", element, titleId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone (tab closed or reconnecting); nothing to open or close.
+        }
+    }
+
+    // Escape fires "cancel" on the dialog; the parent owns Open, so tell it.
+    private Task HandleCancel() => OnClose.InvokeAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (module is not null)
+            {
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

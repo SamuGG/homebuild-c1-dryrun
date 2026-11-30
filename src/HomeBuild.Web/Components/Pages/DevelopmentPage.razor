@@ -10,20 +10,14 @@
 else if (development is not null)
 {
     <PageTitle>@development.Name</PageTitle>
-    <h1>@development.Name</h1>
-    <table>
-        <thead><tr><th scope="col">Plot</th><th scope="col">Price</th><th scope="col">Status</th></tr></thead>
-        <tbody>
-            @foreach (var u in units)
-            {
-                <tr>
-                    <td><a href="units/@u.Id">Plot @u.PlotNumber</a></td>
-                    <td>@u.Price.ToString("N0") @u.Currency</td>
-                    <td>@u.Status</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <h1 class="mb-4 text-2xl font-semibold">@development.Name</h1>
+    <DataTable TItem="UnitSummary" Caption="@($"Units in {development.Name}")" Columns="@(["Plot", "Price", "Status"])" Items="units">
+        <Row Context="u">
+            <td class="py-2 pr-4"><a href="units/@u.Id" class="text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-700">Plot @u.PlotNumber</a></td>
+            <td class="py-2 pr-4"><PriceTag Amount="u.Price" Currency="@u.Currency" /></td>
+            <td class="py-2 pr-4"><Badge Tone="@(u.Status == "Available" ? BadgeTone.Success : BadgeTone.Warning)">@u.Status</Badge></td>
+        </Row>
+    </DataTable>
 }
 
 @code {

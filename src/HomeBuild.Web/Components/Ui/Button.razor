@@ -1,0 +1,26 @@
+@* C5 Lab 3: a native <button>, so keyboard and screen-reader behaviour come from the browser. *@
+<button type="@Type" class="@Classes" disabled="@Disabled" @onclick="OnClick" @attributes="AdditionalAttributes">@ChildContent</button>
+
+@code {
+    [Parameter] public ButtonVariant Variant { get; set; } = ButtonVariant.Primary;
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>"button" unless the button submits a form.</summary>
+    [Parameter] public string Type { get; set; } = "button";
+
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string Classes => "inline-flex items-center rounded-card px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50 "
+        + Variant switch
+        {
+            ButtonVariant.Primary => "bg-brand-600 text-white hover:bg-brand-700",
+            ButtonVariant.Secondary => "border border-brand-600 bg-white text-brand-700 hover:bg-brand-50",
+            ButtonVariant.Danger => "bg-red-700 text-white hover:bg-red-800",
+            _ => "",
+        };
+}
