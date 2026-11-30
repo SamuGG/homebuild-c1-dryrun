@@ -10,6 +10,8 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
 
     public DbSet<Unit> Units => Set<Unit>();
 
+    public DbSet<UnitPrice> UnitPrices => Set<UnitPrice>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("catalogue");
@@ -20,6 +22,8 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
             d.Property(x => x.Id).HasConversion(id => id.Value, value => new DevelopmentId(value));
             d.Property(x => x.Name).HasMaxLength(200);
             d.Property(x => x.DepositStrategy).HasMaxLength(20);
+            d.HasMany(x => x.Units).WithOne().HasForeignKey(u => u.DevelopmentId);
+            d.HasMany(x => x.PriceHistory).WithOne().HasForeignKey("DevelopmentId").IsRequired(false);
         });
 
         modelBuilder.Entity<Unit>(u =>
@@ -44,6 +48,20 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
             // Availability belongs to Sales (C2 ADR-0005's split): Catalogue asks IUnitAvailability.
             u.Ignore(x => x.Status);
             u.HasIndex(x => x.DevelopmentId);
+        });
+
+        modelBuilder.Entity<UnitPrice>(p =>
+        {
+            p.HasKey(x => x.Id);
+            p.Property(x => x.Id);
+            p.Property(x => x.UnitId).HasConversion(id => id.Value, value => new UnitId(value));
+            p.ComplexProperty(x => x.Price, m =>
+            {
+                m.Property(x => x.Amount).HasPrecision(12, 2);
+                m.Property(x => x.Currency).HasMaxLength(3);
+            });
+            p.Property(x => x.ChangedAt);
+            p.HasIndex(x => x.UnitId);
         });
     }
 }

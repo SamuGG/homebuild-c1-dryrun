@@ -196,6 +196,50 @@
         }
       }
     },
+    "/v2/developments/{id}/page": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "A development's units with their price history and latest reservation",
+        "operationId": "GetDevelopmentPage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnitPageItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/units/{unitId}/reservations": {
       "post": {
         "tags": [
@@ -492,6 +536,31 @@
           }
         }
       },
+      "PricePoint": {
+        "required": [
+          "amount",
+          "currency",
+          "changedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PriceResponse": {
         "required": [
           "amount",
@@ -594,6 +663,32 @@
           }
         }
       },
+      "ReservationSummary": {
+        "required": [
+          "id",
+          "state",
+          "reservedAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ReserveRequest": {
         "required": [
           "buyerId",
@@ -616,6 +711,58 @@
           },
           "currency": {
             "type": "string"
+          }
+        }
+      },
+      "UnitPageItem": {
+        "required": [
+          "id",
+          "plotNumber",
+          "price",
+          "currency",
+          "priceHistory",
+          "latestReservation"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plotNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "priceHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PricePoint"
+            }
+          },
+          "latestReservation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReservationSummary"
+              }
+            ]
           }
         }
       },
