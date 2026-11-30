@@ -23,7 +23,7 @@ public sealed class UnitTests
         var unit = NewUnit();
         var buyer = BuyerId.New();
 
-        var reservation = unit.Reserve(buyer, new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now);
+        var reservation = Assert.IsType<Reserved>(unit.Reserve(buyer, new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now).Value).Reservation;
 
         Assert.Equal(UnitStatus.Reserved, unit.Status);
         Assert.Equal(unit.Id, reservation.UnitId);
@@ -36,16 +36,16 @@ public sealed class UnitTests
         var unit = NewUnit();
         unit.Reserve(BuyerId.New(), new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now);
 
-        Assert.Throws<InvalidOperationException>(() =>
-            unit.Reserve(BuyerId.New(), new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now));
+        var result = unit.Reserve(BuyerId.New(), new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now);
+
+        Assert.IsType<UnitUnavailable>(result.Value);
     }
 
     [Theory]
     [InlineData(499)]
     [InlineData(250_001)]
     public void Deposit_below_minimum_or_above_price_is_rejected(int deposit) =>
-        Assert.ThrowsAny<ArgumentException>(() =>
-            NewUnit().Reserve(BuyerId.New(), new Money(deposit, "GBP"), MinimumDeposit, HoldPeriod, Now));
+        Assert.IsType<DepositRejected>(NewUnit().Reserve(BuyerId.New(), new Money(deposit, "GBP"), MinimumDeposit, HoldPeriod, Now).Value);
 
     [Fact]
     public void Deposit_in_other_currency_is_rejected() =>
