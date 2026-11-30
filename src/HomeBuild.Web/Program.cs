@@ -1,0 +1,36 @@
+using HomeBuild.Web.Api;
+using HomeBuild.Web.Components;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+// C5 Lab 1: the API's catalogue. Anonymous reads name the builder with X-Tenant-Id (C4 Lab 5), so the web app sends its tenant.
+builder.Services.AddHttpClient<ICatalogueClient, CatalogueClient>(http =>
+{
+    http.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? throw new InvalidOperationException("Api:BaseUrl is not set."));
+    http.DefaultRequestHeaders.Add("X-Tenant-Id", builder.Configuration["Api:TenantId"]);
+});
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseHttpsRedirection();
+
+app.MapStaticAssets();
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+
+app.Run();
+
+// C5 Lab 1: visible to WebApplicationFactory<Program> in the tests.
+public partial class Program;

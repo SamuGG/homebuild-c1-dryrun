@@ -6,3 +6,6 @@ variables:
   - name: host
     value: http://localhost:5080
     description: "For v2 requests and for following Location (which already includes the version)"
+  - name: web
+    value: http://localhost:5052
+    description: "C5 Lab 1: the web app (HomeBuild.Web), for the catalogue smoke test"

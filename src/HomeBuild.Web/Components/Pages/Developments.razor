@@ -1,0 +1,47 @@
+@page "/developments"
+@attribute [StreamRendering]
+@using HomeBuild.Web.Api
+@inject ICatalogueClient Catalogue
+
+<PageTitle>Developments</PageTitle>
+
+<h1>Developments</h1>
+
+@if (developments is null)
+{
+    <p data-testid="loading">Loading developments…</p>
+}
+else
+{
+    <ul>
+        @foreach (var d in developments)
+        {
+            <li>
+                <a href="developments/@d.Id">@d.Name</a>
+                @if (available is null)
+                {
+                    <span data-testid="units-loading">counting available homes…</span>
+                }
+                else
+                {
+                    <span>@available.GetValueOrDefault(d.Id) available</span>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<DevelopmentSummary>? developments;
+    private Dictionary<Guid, int>? available;
+
+    // Streaming: the shell goes out at once, then the list, then the counts as the units calls finish.
+    protected override async Task OnInitializedAsync()
+    {
+        developments = await Catalogue.ListDevelopmentsAsync(CancellationToken.None);
+        StateHasChanged();
+        var counts = await Task.WhenAll(developments.Select(async d =>
+            (d.Id, (await Catalogue.ListUnitsAsync(d.Id, CancellationToken.None)).Count(u => u.Status == "Available"))));
+        available = counts.ToDictionary(c => c.Id, c => c.Item2);
+    }
+}

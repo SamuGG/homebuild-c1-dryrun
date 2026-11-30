@@ -1,0 +1,42 @@
+@page "/developments/{Id:guid}"
+@using HomeBuild.Web.Api
+@inject ICatalogueClient Catalogue
+
+@if (notFound)
+{
+    <PageTitle>Not found</PageTitle>
+    <h1>Development not found</h1>
+}
+else if (development is not null)
+{
+    <PageTitle>@development.Name</PageTitle>
+    <h1>@development.Name</h1>
+    <table>
+        <thead><tr><th scope="col">Plot</th><th scope="col">Price</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+            @foreach (var u in units)
+            {
+                <tr>
+                    <td><a href="units/@u.Id">Plot @u.PlotNumber</a></td>
+                    <td>@u.Price.ToString("N0") @u.Currency</td>
+                    <td>@u.Status</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private DevelopmentSummary? development;
+    private IReadOnlyList<UnitSummary> units = [];
+    private bool notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        development = await Catalogue.GetDevelopmentAsync(Id, CancellationToken.None);
+        notFound = development is null;
+        units = development is null ? [] : await Catalogue.ListUnitsAsync(Id, CancellationToken.None);
+    }
+}
