@@ -4,6 +4,7 @@ using Asp.Versioning;
 using HomeBuild.Api;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
+using HomeBuild.Api.Tenancy;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,6 +62,7 @@ builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
     c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 builder.Services.AddReservationOptions();
+builder.Services.AddTenancy();
 builder.Services.AddCatalogueModule(builder.Configuration);
 builder.Services.AddSalesModule(builder.Configuration);
 var app = builder.Build();
@@ -69,7 +71,8 @@ var app = builder.Build();
 app.UseExceptionHandler();   // first, so it catches exceptions from everything after it and answers ProblemDetails
 app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from routing, 405) still gets a ProblemDetails body
 // then everything that depends on routing (authentication and authorisation join here in C4)
-app.UseRateLimiter();        // reads the endpoint's limiter policy, before the handler runs
+app.UseRateLimiter();
+app.UseMiddleware<TenantMiddleware>(); // C3 Lab 7: X-Tenant-Id into ITenantContext; 400 without it        // reads the endpoint's limiter policy, before the handler runs
 
 // The contract and its playground, in Development and in CI (where Bruno runs against it).
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("CI"))

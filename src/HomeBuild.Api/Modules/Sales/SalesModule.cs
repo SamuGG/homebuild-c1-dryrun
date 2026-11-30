@@ -1,3 +1,4 @@
+using HomeBuild.Api.Tenancy;
 using HomeBuild.Api.Modules.Sales.CancelReservation;
 using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Sales.GetReservation;
@@ -10,9 +11,11 @@ internal static class SalesModule
     public static IServiceCollection AddSalesModule(this IServiceCollection services, IConfiguration configuration)
     {
         // Scoped (AddDbContext's default): a DbContext is a unit of work per request and isn't thread-safe.
-        services.AddDbContext<SalesDbContext>(o => o
+        services.AddDbContext<SalesDbContext>((sp, o) => o
             .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "sales"))
-            .UseSnakeCaseNamingConvention());
+            .UseSnakeCaseNamingConvention()
+            // C3 Lab 7: app.tenant_id for row-level security, in the transaction each command uses.
+            .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         // Scoped: it reads through the scoped SalesDbContext.
         services.AddScoped<IUnitAvailability, UnitAvailability>();
         services.AddScoped<IReservationQueries, ReservationQueries>();

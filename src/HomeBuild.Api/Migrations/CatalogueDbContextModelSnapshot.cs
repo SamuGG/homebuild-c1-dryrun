@@ -18,7 +18,7 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130110115_UnitKeysetIndex";
+    public override string LastMigrationId => "20261130111314_Tenancy";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -48,8 +48,15 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(200)")
                     .HasColumnName("name");
 
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
                 b.HasKey("Id")
                     .HasName("pk_developments");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_developments_tenant_id");
 
                 b.ToTable("developments", "catalogue");
             });
@@ -68,6 +75,10 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("DevelopmentId")
                     .HasColumnType("uuid")
                     .HasColumnName("development_id");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
 
                 b.Property<Guid>("UnitId")
                     .HasColumnType("uuid")
@@ -94,6 +105,9 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("DevelopmentId")
                     .HasDatabaseName("ix_unit_prices_development_id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_unit_prices_tenant_id");
 
                 b.HasIndex("UnitId")
                     .HasDatabaseName("ix_unit_prices_unit_id");
@@ -131,6 +145,10 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("search_vector")
                     .HasAnnotation("Npgsql:TsVectorConfig", "english")
                     .HasAnnotation("Npgsql:TsVectorProperties", new[] { "Name", "Description" });
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "HomeBuild.Domain.Unit.Price#Money", b1 =>
                     {
@@ -174,6 +192,9 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_units_search_vector");
 
                 NpgsqlIndexBuilderExtensions.HasMethod(index, "GIN");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_units_tenant_id");
 
                 b.ToTable("units", "catalogue");
             });

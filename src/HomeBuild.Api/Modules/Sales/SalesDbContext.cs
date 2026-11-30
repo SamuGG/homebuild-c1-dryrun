@@ -1,12 +1,42 @@
 using System.Globalization;
 using HomeBuild.Domain;
+using HomeBuild.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Sales;
 
 /// <summary>Sales' tables, in schema <c>sales</c>: its own copy of each unit (with availability) and the reservations.</summary>
-internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : DbContext(options)
+internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITenantContext? tenant = null) : DbContext(options), ITenantScopedContext
 {
+    // C3 Lab 7: a context built with a tenant filters and stamps rows by it, and runs every save in a transaction
+    // (the transaction interceptor sets app.tenant_id there). One built without (design time, test set-up) does neither.
+    public bool FilterByTenant { get; } = tenant?.TenantId is not null;
+
+    public Guid CurrentTenantId => tenant?.TenantId ?? Guid.Empty;
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        this.StampTenant(this);
+        if (FilterByTenant)
+        {
+            // Every save gets a transaction, so the transaction interceptor can set app.tenant_id for it.
+            Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
+        }
+
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        this.StampTenant(this);
+        if (FilterByTenant)
+        {
+            Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
+        }
+
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     public DbSet<Unit> Units => Set<Unit>();
 
     public DbSet<Reservation> Reservations => Set<Reservation>();
@@ -18,6 +48,7 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) :
         modelBuilder.Entity<Unit>(u =>
         {
             u.HasKey(x => x.Id);
+            u.HasTenant(this);
             u.Property(x => x.Id).HasConversion(id => id.Value, value => new UnitId(value));
             u.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
             u.Property(x => x.PlotNumber);
@@ -37,6 +68,7 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) :
         modelBuilder.Entity<Reservation>(r =>
         {
             r.HasKey(x => x.Id);
+            r.HasTenant(this);
             r.Property(x => x.Id).HasConversion(id => id.Value, value => new ReservationId(value));
             r.Property(x => x.UnitId).HasConversion(id => id.Value, value => new UnitId(value));
             r.Property(x => x.BuyerId).HasConversion(id => id.Value, value => new BuyerId(value));

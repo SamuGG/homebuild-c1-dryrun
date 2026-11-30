@@ -17,7 +17,7 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130110717_HotQueryIndexes";
+    public override string LastMigrationId => "20261130111317_Tenancy";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -60,6 +60,10 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("status")
                     .HasComputedColumnSql("lower(split_part(state, '|', 1))", true);
 
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
                 b.Property<Guid>("UnitId")
                     .HasColumnType("uuid")
                     .HasColumnName("unit_id");
@@ -86,6 +90,9 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ExpiresAt")
                     .HasDatabaseName("ix_reservations_expires_at_held")
                     .HasFilter("status = 'held'");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_reservations_tenant_id");
 
                 b.HasIndex("UnitId")
                     .IsUnique()
@@ -119,6 +126,10 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("status");
 
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
                 b.Property<uint>("Version")
                     .IsConcurrencyToken()
                     .ValueGeneratedOnAddOrUpdate()
@@ -143,6 +154,9 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_units");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_units_tenant_id");
 
                 b.HasIndex("DevelopmentId", "Status")
                     .HasDatabaseName("ix_units_development_id_status");

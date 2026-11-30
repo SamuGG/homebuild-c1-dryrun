@@ -40,17 +40,60 @@ public sealed class PostgresFixture : IAsyncLifetime
         return connectionString;
     }
 
-    public async Task<ApiFactory> NewApiAsync(Action<IWebHostBuilder>? configure = null) => new(await NewDatabaseAsync(), configure);
+    // C3 Lab 7: the API runs as homebuild_app, which owns nothing, so row-level security applies to it. The migration creates the
+    // role NOLOGIN; the test gives it LOGIN and a password made up here (the role is cluster-wide, so once per container).
+    private readonly string _appPassword = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+    private readonly SemaphoreSlim _appLogin = new(1, 1);
+    private bool _appLoginReady;
+
+    /// <summary>The same database, as the app role.</summary>
+    public async Task<string> AppConnectionStringAsync(string connectionString)
+    {
+        await _appLogin.WaitAsync();
+        try
+        {
+            if (!_appLoginReady)
+            {
+                await using var connection = new NpgsqlConnection(_container.GetConnectionString());
+                await connection.OpenAsync();
+                await using var login = new NpgsqlCommand($"ALTER ROLE homebuild_app LOGIN PASSWORD '{_appPassword}'", connection);
+                await login.ExecuteNonQueryAsync();
+                _appLoginReady = true;
+            }
+        }
+        finally
+        {
+            _appLogin.Release();
+        }
+
+        return new NpgsqlConnectionStringBuilder(connectionString) { Username = "homebuild_app", Password = _appPassword }.ConnectionString;
+    }
+
+    public async Task<ApiFactory> NewApiAsync(Action<IWebHostBuilder>? configure = null)
+    {
+        var connectionString = await NewDatabaseAsync();
+        return new(connectionString, await AppConnectionStringAsync(connectionString), configure);
+    }
 }
 
-/// <summary>The API over its own database.</summary>
-public sealed class ApiFactory(string connectionString, Action<IWebHostBuilder>? configure = null) : WebApplicationFactory<Program>
+/// <summary>The API over its own database, connected as homebuild_app; clients send the demo tenant unless told otherwise.</summary>
+public sealed class ApiFactory(string connectionString, string appConnectionString, Action<IWebHostBuilder>? configure = null) : WebApplicationFactory<Program>
 {
+    /// <summary>The owner's connection (a superuser here, so it bypasses RLS): for setting up and inspecting data.</summary>
     public string ConnectionString { get; } = connectionString;
+
+    /// <summary>The app role's connection, which the API uses.</summary>
+    public string AppConnectionString { get; } = appConnectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:HomeBuild"] = ConnectionString }));
+        builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:HomeBuild"] = AppConnectionString }));
         configure?.Invoke(builder);
+    }
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Add("X-Tenant-Id", HomeBuild.Api.Tenancy.Tenants.Demo.ToString());
     }
 }

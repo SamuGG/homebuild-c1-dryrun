@@ -1,12 +1,42 @@
 using HomeBuild.Domain;
+using HomeBuild.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using NpgsqlTypes;
 
 namespace HomeBuild.Api.Modules.Catalogue;
 
 /// <summary>Catalogue's tables, in schema <c>catalogue</c>.</summary>
-internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> options) : DbContext(options)
+internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> options, ITenantContext? tenant = null) : DbContext(options), ITenantScopedContext
 {
+    // C3 Lab 7: a context built with a tenant filters and stamps rows by it, and runs every save in a transaction
+    // (the transaction interceptor sets app.tenant_id there). One built without (design time, test set-up) does neither.
+    public bool FilterByTenant { get; } = tenant?.TenantId is not null;
+
+    public Guid CurrentTenantId => tenant?.TenantId ?? Guid.Empty;
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        this.StampTenant(this);
+        if (FilterByTenant)
+        {
+            // Every save gets a transaction, so the transaction interceptor can set app.tenant_id for it.
+            Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
+        }
+
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        this.StampTenant(this);
+        if (FilterByTenant)
+        {
+            Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
+        }
+
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     public DbSet<Development> Developments => Set<Development>();
 
     public DbSet<Unit> Units => Set<Unit>();
@@ -20,6 +50,7 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
         modelBuilder.Entity<Development>(d =>
         {
             d.HasKey(x => x.Id);
+            d.HasTenant(this);
             d.Property(x => x.Id).HasConversion(id => id.Value, value => new DevelopmentId(value));
             d.Property(x => x.Name).HasMaxLength(200);
             d.Property(x => x.DepositStrategy).HasMaxLength(20);
@@ -30,6 +61,7 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
         modelBuilder.Entity<Unit>(u =>
         {
             u.HasKey(x => x.Id);
+            u.HasTenant(this);
             u.Property(x => x.Id).HasConversion(id => id.Value, value => new UnitId(value));
             u.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
             u.Property(x => x.PlotNumber);
@@ -59,6 +91,7 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
         modelBuilder.Entity<UnitPrice>(p =>
         {
             p.HasKey(x => x.Id);
+            p.HasTenant(this);
             p.Property(x => x.Id);
             p.Property(x => x.UnitId).HasConversion(id => id.Value, value => new UnitId(value));
             p.ComplexProperty(x => x.Price, m =>

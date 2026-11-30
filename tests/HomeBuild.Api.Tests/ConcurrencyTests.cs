@@ -23,8 +23,9 @@ public sealed class ConcurrencyTests(PostgresFixture postgres) : IClassFixture<P
     {
         // Two API instances over one database; 10 requests each (C2's limit is 10 per minute per instance here).
         var database = await postgres.NewDatabaseAsync();
-        using var first = new ApiFactory(database);
-        using var second = new ApiFactory(database);
+        var app = await postgres.AppConnectionStringAsync(database);
+        using var first = new ApiFactory(database, app);
+        using var second = new ApiFactory(database, app);
         using var a = first.CreateClient();
         using var b = second.CreateClient();
 
@@ -75,7 +76,7 @@ public sealed class ConcurrencyTests(PostgresFixture postgres) : IClassFixture<P
     public async Task Concurrency_conflict_returns_409()
     {
         var database = await postgres.NewDatabaseAsync();
-        using var factory = new ApiFactory(database, b => b.ConfigureServices(s =>
+        using var factory = new ApiFactory(database, await postgres.AppConnectionStringAsync(database), b => b.ConfigureServices(s =>
             s.ConfigureDbContext<SalesDbContext>(o => o.AddInterceptors(new TouchUnitBeforeSave(database)))));
         using var client = factory.CreateClient();
 

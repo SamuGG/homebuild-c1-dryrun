@@ -20,11 +20,12 @@ public sealed class KeysetPagingTests(PostgresFixture postgres) : IClassFixture<
         for (var i = 0; i < count; i++)
         {
             await using var insert = new NpgsqlCommand(
-                "INSERT INTO catalogue.units (id, development_id, plot_number, price_amount, price_currency, name, description) VALUES (@id, @dev, @plot, @price, 'GBP', '', '')", connection);
+                "INSERT INTO catalogue.units (id, development_id, plot_number, price_amount, price_currency, name, description, tenant_id) VALUES (@id, @dev, @plot, @price, 'GBP', '', '', @tenant)", connection);
             insert.Parameters.AddWithValue("id", Guid.CreateVersion7());
             insert.Parameters.AddWithValue("dev", Guid.Parse(Riverside));
             insert.Parameters.AddWithValue("plot", firstPlot + i);
             insert.Parameters.AddWithValue("price", price(i));
+            insert.Parameters.AddWithValue("tenant", HomeBuild.Api.Tenancy.Tenants.Demo);
             await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
         }
     }
