@@ -1,0 +1,49 @@
+using HomeBuild.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace HomeBuild.Api.Modules.Catalogue;
+
+/// <summary>Catalogue's tables, in schema <c>catalogue</c>.</summary>
+internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> options) : DbContext(options)
+{
+    public DbSet<Development> Developments => Set<Development>();
+
+    public DbSet<Unit> Units => Set<Unit>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("catalogue");
+
+        modelBuilder.Entity<Development>(d =>
+        {
+            d.HasKey(x => x.Id);
+            d.Property(x => x.Id).HasConversion(id => id.Value, value => new DevelopmentId(value));
+            d.Property(x => x.Name).HasMaxLength(200);
+            d.Property(x => x.DepositStrategy).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<Unit>(u =>
+        {
+            u.HasKey(x => x.Id);
+            u.Property(x => x.Id).HasConversion(id => id.Value, value => new UnitId(value));
+            u.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
+            u.Property(x => x.PlotNumber);
+            u.ComplexProperty(x => x.Price, m =>
+            {
+                m.Property(x => x.Amount).HasPrecision(12, 2);
+                m.Property(x => x.Currency).HasMaxLength(3);
+            });
+            u.ComplexProperty(x => x.Specification, s =>
+            {
+                s.ToJson();
+                s.Property(x => x.Bedrooms);
+                s.Property(x => x.Bathrooms);
+                s.Property(x => x.Balcony);
+                s.PrimitiveCollection(x => x.Finishes);
+            });
+            // Availability belongs to Sales (C2 ADR-0005's split): Catalogue asks IUnitAvailability.
+            u.Ignore(x => x.Status);
+            u.HasIndex(x => x.DevelopmentId);
+        });
+    }
+}

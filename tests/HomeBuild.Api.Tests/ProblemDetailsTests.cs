@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 4 acceptance tests.</summary>
-public sealed class ProblemDetailsTests
+public sealed class ProblemDetailsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Plot2 = "/v1/units/0199a4f0-0000-7000-8001-000000000002/reservations";
 
@@ -23,8 +23,8 @@ public sealed class ProblemDetailsTests
     }
 
     // A test-only endpoint that throws, inside the API's real pipeline (after its exception handler).
-    private static WebApplicationFactory<Program> WithThrowingEndpoint() =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton<IStartupFilter>(new ThrowingEndpoint())));
+    private Task<ApiFactory> WithThrowingEndpoint() =>
+        postgres.NewApiAsync(b => b.ConfigureServices(s => s.AddSingleton<IStartupFilter>(new ThrowingEndpoint())));
 
     private sealed class ThrowingEndpoint : IStartupFilter
     {
@@ -38,7 +38,7 @@ public sealed class ProblemDetailsTests
     [Fact]
     public async Task Invalid_reserve_request_returns_400_with_field_errors()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(Plot2, Body(deposit: -1m, currency: "pounds"), TestContext.Current.CancellationToken);
@@ -52,7 +52,7 @@ public sealed class ProblemDetailsTests
     [Fact]
     public async Task Unit_unavailable_returns_problem_with_type_uri()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
         using var first = await client.PostAsJsonAsync(Plot2, Body(), TestContext.Current.CancellationToken);
 
@@ -65,7 +65,7 @@ public sealed class ProblemDetailsTests
     [Fact]
     public async Task Unhandled_exception_returns_500_problem_without_details()
     {
-        using var factory = WithThrowingEndpoint();
+        using var factory = await WithThrowingEndpoint();
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/test/throw", TestContext.Current.CancellationToken);
@@ -79,7 +79,7 @@ public sealed class ProblemDetailsTests
     [Fact]
     public async Task Every_problem_has_traceId()
     {
-        using var factory = WithThrowingEndpoint();
+        using var factory = await WithThrowingEndpoint();
         using var client = factory.CreateClient();
         var ct = TestContext.Current.CancellationToken;
 

@@ -1,0 +1,12 @@
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: homebuild
+      POSTGRES_PASSWORD: homebuild
+      POSTGRES_DB: homebuild
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    mem_limit: 1g
+volumes:
+  pgdata:

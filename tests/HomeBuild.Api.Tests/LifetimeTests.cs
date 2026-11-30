@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Tests;
 
-public sealed class LifetimeTests
+public sealed class LifetimeTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     // A singleton that captures a scoped service: the bug scope validation exists to catch.
     private sealed class CaptiveHolder(IOptionsSnapshot<ReservationOptions> options)
@@ -39,9 +39,9 @@ public sealed class LifetimeTests
     }
 
     [Fact]
-    public void Container_builds_with_scope_validation_on()
+    public async Task Container_builds_with_scope_validation_on()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
 
         Assert.NotNull(factory.Services.GetRequiredService<HomeBuild.Domain.ReservationPolicy>());
     }
@@ -50,7 +50,7 @@ public sealed class LifetimeTests
     [Fact]
     public async Task Development_with_percentage_deposit_uses_percentage_strategy()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
         const string orchardPlot1 = "/v1/units/0199a4f0-0000-7000-8001-000000000004/reservations";
 

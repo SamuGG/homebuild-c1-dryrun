@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 1: module and slice boundaries, checked by reflection (C6 replaces these with compiler-enforced ones).</summary>
-public sealed class ModuleTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class ModuleTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string ModulesNamespace = "HomeBuild.Api.Modules.";
     private static readonly string[] Modules = ["Catalogue", "Sales"];
@@ -28,8 +28,9 @@ public sealed class ModuleTests(WebApplicationFactory<Program> factory) : IClass
         t.IsGenericType ? t.GetGenericArguments().SelectMany(Unwrap).Prepend(t) : [t];
 
     [Fact]
-    public void Program_maps_only_module_entry_points()
+    public async Task Program_maps_only_module_entry_points()
     {
+        using var factory = await postgres.NewApiAsync();
         // C2 Lab 5: the OpenAPI document and the Scalar routes are the only ones outside a module.
         var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText is not { } route

@@ -20,29 +20,37 @@ internal static class ReserveUnitEndpoint
         return app;
     }
 
-    static Results<Created<ReservationResponse>, NotFound, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>>
-        Reserve(UnitId unitId, ReserveRequest request, ICatalogueQueries catalogue, IReservationRepository reservations,
-                ReservationPolicy policy, IServiceProvider services, ILoggerFactory loggers, HttpContext http)
+    static async Task<Results<Created<ReservationResponse>, NotFound, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>>>
+        Reserve(UnitId unitId, ReserveRequest request, SalesDbContext db, ICatalogueQueries catalogue,
+                ReservationPolicy policy, IServiceProvider services, ILoggerFactory loggers, HttpContext http, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger("HomeBuild.Api.Reservations");
         var deposit = new Money(request.Deposit, request.Currency);
-        if (catalogue.FindUnit(unitId) is not { } unit)
+        // C3 Lab 1: Sales reserves against its own copy of the unit (sales.units).
+        if (await db.Units.FindAsync([unitId], cancellationToken) is not { } unit)
         {
             return TypedResults.NotFound();
         }
 
-        var strategy = services.GetRequiredKeyedService<IMinimumDepositStrategy>(catalogue.FindDepositStrategy(unit.DevelopmentId));
-        return unit.Reserve(new BuyerId(request.BuyerId), deposit, policy with { MinimumDeposit = strategy.MinimumFor(unit, policy) }, DateTimeOffset.UtcNow) switch
+        // The key comes from data, so it can't be an attribute's compile-time constant ([FromKeyedServices]).
+        var strategy = services.GetRequiredKeyedService<IMinimumDepositStrategy>(await catalogue.FindDepositStrategyAsync(unit.DevelopmentId, cancellationToken));
+        var result = unit.Reserve(new BuyerId(request.BuyerId), deposit, policy with { MinimumDeposit = strategy.MinimumFor(unit, policy) }, DateTimeOffset.UtcNow);
+        if (result.Value is Reserved reserved)
         {
-            Reserved r => Created(logger, reservations, http, unit.Id, r),
+            db.Reservations.Add(reserved.Reservation);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return result switch
+        {
+            Reserved r => Created(logger, http, unit.Id, r),
             UnitUnavailable u => Conflict(logger, http, u, deposit),
             DepositRejected d => Unprocessable(logger, http, unit.Id, d),
         };
     }
 
-    private static Created<ReservationResponse> Created(ILogger logger, IReservationRepository reservations, HttpContext http, UnitId unitId, Reserved r)
+    private static Created<ReservationResponse> Created(ILogger logger, HttpContext http, UnitId unitId, Reserved r)
     {
-        reservations.Add(r.Reservation);
         logger.UnitReserved(unitId, r.Reservation.Id, r.Reservation.ExpiresAt);
         // C2 Lab 6: Location carries the version the client asked for.
         return TypedResults.Created($"/v{http.ApiVersioningFeature.RequestedApiVersion?.MajorVersion}/reservations/{r.Reservation.Id}", ReservationResponse.From(r.Reservation));

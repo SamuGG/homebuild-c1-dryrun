@@ -35,6 +35,13 @@ public sealed class Reservation
         State = new Held(expiresAt);
     }
 
+    // For EF Core (C3 Lab 1): materialises a stored reservation without re-running the rules.
+    private Reservation()
+    {
+        Deposit = null!;
+        State = null!;
+    }
+
     public ReservationId Id { get; }
 
     public UnitId UnitId { get; }

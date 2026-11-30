@@ -3,7 +3,7 @@ namespace HomeBuild.Domain;
 /// <summary>A plot for sale. An entity: a class with an identity, not a record.</summary>
 public sealed class Unit
 {
-    public Unit(UnitId id, DevelopmentId developmentId, int plotNumber, Money price)
+    public Unit(UnitId id, DevelopmentId developmentId, int plotNumber, Money price, UnitSpecification? specification = null)
     {
         if (id == default)
         {
@@ -23,6 +23,13 @@ public sealed class Unit
         DevelopmentId = developmentId;
         PlotNumber = plotNumber;
         Price = price;
+        Specification = specification;
+    }
+
+    // For EF Core (C3 Lab 1): materialises a stored unit without re-running the rules.
+    private Unit()
+    {
+        Price = null!;
     }
 
     public UnitId Id { get; }
@@ -34,6 +41,8 @@ public sealed class Unit
     public Money Price { get; }
 
     public UnitStatus Status { get; private set; } = UnitStatus.Available;
+
+    public UnitSpecification? Specification { get; }
 
     /// <summary>From Reserved back to Available. Releasing a unit that isn't reserved is a programming error.</summary>
     public void Release()

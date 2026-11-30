@@ -1,4 +1,3 @@
-using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -16,10 +15,10 @@ internal static class CancelReservationEndpoint
         return app;
     }
 
-    static Results<NoContent, NotFound, Conflict<ProblemDetails>> Cancel(
-        ReservationId reservationId, IReservationRepository reservations, ICatalogueQueries catalogue, HttpContext http)
+    static async Task<Results<NoContent, NotFound, Conflict<ProblemDetails>>> Cancel(
+        ReservationId reservationId, SalesDbContext db, HttpContext http, CancellationToken cancellationToken)
     {
-        if (reservations.Find(reservationId) is not { } reservation)
+        if (await db.Reservations.FindAsync([reservationId], cancellationToken) is not { } reservation)
         {
             return TypedResults.NotFound();
         }
@@ -30,16 +29,14 @@ internal static class CancelReservationEndpoint
             return TypedResults.NoContent();
         }
 
-        return reservation.Cancel(DateTimeOffset.UtcNow) switch
+        switch (reservation.Cancel(DateTimeOffset.UtcNow))
         {
-            Transitioned => Released(reservation, catalogue),
-            InvalidTransition invalid => TypedResults.Conflict(ProblemTypes.Create(http, 409, ProblemTypes.ReservationNotCancellable, "Reservation cannot be cancelled", invalid.Reason)),
-        };
-    }
+            case { Value: InvalidTransition invalid }:
+                return TypedResults.Conflict(ProblemTypes.Create(http, 409, ProblemTypes.ReservationNotCancellable, "Reservation cannot be cancelled", invalid.Reason));
+        }
 
-    private static NoContent Released(Reservation reservation, ICatalogueQueries catalogue)
-    {
-        catalogue.FindUnit(reservation.UnitId)?.Release();
+        (await db.Units.FindAsync([reservation.UnitId], cancellationToken))?.Release();
+        await db.SaveChangesAsync(cancellationToken);
         return TypedResults.NoContent();
     }
 }

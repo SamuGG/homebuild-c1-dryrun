@@ -14,6 +14,6 @@ internal static class GetReservationEndpoint
         return app;
     }
 
-    static Results<Ok<ReservationResponse>, NotFound> GetReservation(ReservationId reservationId, IReservationRepository reservations) =>
-        reservations.Find(reservationId) is { } r ? TypedResults.Ok(ReservationResponse.From(r)) : TypedResults.NotFound();
+    static async Task<Results<Ok<ReservationResponse>, NotFound>> GetReservation(ReservationId reservationId, SalesDbContext db, CancellationToken cancellationToken) =>
+        await db.Reservations.FindAsync([reservationId], cancellationToken) is { } r ? TypedResults.Ok(ReservationResponse.From(r)) : TypedResults.NotFound();
 }

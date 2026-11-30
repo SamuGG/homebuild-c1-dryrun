@@ -1,4 +1,5 @@
 using HomeBuild.Api.Modules.Catalogue.GetDevelopment;
+using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Catalogue.GetUnit;
 using HomeBuild.Api.Modules.Catalogue.ListDevelopments;
 using HomeBuild.Api.Modules.Catalogue.ListUnits;
@@ -7,13 +8,14 @@ namespace HomeBuild.Api.Modules.Catalogue;
 
 internal static class CatalogueModule
 {
-    public static IServiceCollection AddCatalogueModule(this IServiceCollection services)
+    public static IServiceCollection AddCatalogueModule(this IServiceCollection services, IConfiguration configuration)
     {
-        // Singleton: the in-memory store must outlive requests, or each request would see a fresh seed. Right for
-        // memory; wrong for EF Core in C3, where a DbContext is a unit of work (not thread-safe), so it's scoped.
-        services.AddSingleton<ICatalogueRepository, InMemoryCatalogueRepository>();
-        // Singleton: stateless, and depends only on the singleton repository.
-        services.AddSingleton<ICatalogueQueries, CatalogueQueries>();
+        // Scoped (AddDbContext's default): a DbContext is a unit of work per request and isn't thread-safe.
+        services.AddDbContext<CatalogueDbContext>(o => o
+            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "catalogue"))
+            .UseSnakeCaseNamingConvention());
+        // Scoped: it reads through the scoped CatalogueDbContext.
+        services.AddScoped<ICatalogueQueries, CatalogueQueries>();
         return services;
     }
 

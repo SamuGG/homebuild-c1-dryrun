@@ -1,4 +1,5 @@
 using HomeBuild.Api.Modules.Sales.CancelReservation;
+using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Sales.GetReservation;
 using HomeBuild.Api.Modules.Sales.ReserveUnit;
 
@@ -6,11 +7,14 @@ namespace HomeBuild.Api.Modules.Sales;
 
 internal static class SalesModule
 {
-    public static IServiceCollection AddSalesModule(this IServiceCollection services)
+    public static IServiceCollection AddSalesModule(this IServiceCollection services, IConfiguration configuration)
     {
-        // Singleton: the in-memory reservations must survive between requests (ConcurrentDictionary, thread-safe).
-        // In C3 an EF Core repository is scoped, because its DbContext is per unit of work.
-        services.AddSingleton<IReservationRepository, InMemoryReservationRepository>();
+        // Scoped (AddDbContext's default): a DbContext is a unit of work per request and isn't thread-safe.
+        services.AddDbContext<SalesDbContext>(o => o
+            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "sales"))
+            .UseSnakeCaseNamingConvention());
+        // Scoped: it reads through the scoped SalesDbContext.
+        services.AddScoped<IUnitAvailability, UnitAvailability>();
         // Keyed singletons: stateless strategies, chosen per development by its DepositStrategy key.
         services.AddKeyedSingleton<IMinimumDepositStrategy, FixedMinimumDeposit>("fixed");
         services.AddKeyedSingleton<IMinimumDepositStrategy, PercentageMinimumDeposit>("percentage");

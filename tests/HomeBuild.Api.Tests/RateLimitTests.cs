@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 7. Test-server requests have no RemoteIpAddress, so they share one partition: a fresh factory per test.</summary>
-public sealed class RateLimitTests
+public sealed class RateLimitTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Reserve = "/v1/units/0199a4f0-0000-7000-8001-000000000002/reservations";
 
@@ -24,7 +24,7 @@ public sealed class RateLimitTests
     [Fact]
     public async Task Eleventh_reservation_in_a_minute_returns_429()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
         var codes = await ReserveTimes(client, 11);
@@ -36,7 +36,7 @@ public sealed class RateLimitTests
     [Fact]
     public async Task Rejected_reservation_returns_429_with_Retry_After()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
         await ReserveTimes(client, 10);
 
@@ -50,7 +50,7 @@ public sealed class RateLimitTests
     [Fact]
     public async Task Reads_are_not_limited()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
         await ReserveTimes(client, 11);
 
