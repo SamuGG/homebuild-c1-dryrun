@@ -76,12 +76,17 @@ jobs:
           path: |
             artifacts/*-bundle
             artifacts/*.sql
+      # C3 Lab 7: the API runs as homebuild_app (row-level security applies to it); the migration creates it NOLOGIN, and this
+      # throwaway database gets a password made up for this run only.
       - name: Start the API
         env:
           ASPNETCORE_ENVIRONMENT: CI
         run: |
+          APP_PASSWORD=$(openssl rand -hex 16)
+          docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc "ALTER ROLE homebuild_app LOGIN PASSWORD '$APP_PASSWORD'"
+          export ConnectionStrings__HomeBuild="Host=localhost;Database=homebuild;Username=homebuild_app;Password=$APP_PASSWORD"
           dotnet run --no-build -c Release --project src/HomeBuild.Api --no-launch-profile --urls http://localhost:5080 > api.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:5080/v1/developments && exit 0; sleep 1; done
+          for i in $(seq 1 30); do curl -sf -o /dev/null -H "X-Tenant-Id: 0199a4f0-0000-7000-8003-000000000001" http://localhost:5080/v1/developments && exit 0; sleep 1; done
           cat api.log; exit 1
       - name: Bruno collection
         working-directory: api-tests

@@ -2,6 +2,10 @@ opencollection: 1.0.0
 
 info:
   name: api-tests
+request:
+  headers:
+    - name: X-Tenant-Id
+      value: 0199a4f0-0000-7000-8003-000000000001
 config:
   proxy:
     inherit: true

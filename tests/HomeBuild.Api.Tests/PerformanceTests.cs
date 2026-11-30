@@ -60,11 +60,13 @@ public sealed class PerformanceTests(PostgresFixture postgres) : IClassFixture<P
 
         counter.Reset();
         using var scope = factory.Services.CreateScope();
+        // C3 Lab 7: outside a request nothing sets the tenant, and row-level security then shows no rows; a job runs per tenant.
+        scope.ServiceProvider.GetRequiredService<HomeBuild.Api.Tenancy.TenantContext>().TenantId = HomeBuild.Api.Tenancy.Tenants.Demo;
         var (reservations, units) = await scope.ServiceProvider.GetRequiredService<ReservationExpiry>().ExpireStaleAsync(DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
 
         Assert.Equal((2, 2), (reservations, units));
-        Assert.Single(counter.Commands, c => c.StartsWith("UPDATE sales.reservations", StringComparison.Ordinal));
-        Assert.Single(counter.Commands, c => c.StartsWith("UPDATE sales.units", StringComparison.Ordinal));
+        Assert.Single(counter.Commands, c => c.Contains("UPDATE sales.reservations", StringComparison.Ordinal));
+        Assert.Single(counter.Commands, c => c.Contains("UPDATE sales.units", StringComparison.Ordinal));
         Assert.Equal(2, counter.Count);
     }
 }

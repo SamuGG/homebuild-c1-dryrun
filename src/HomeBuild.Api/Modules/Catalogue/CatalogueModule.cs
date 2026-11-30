@@ -1,3 +1,4 @@
+using HomeBuild.Api.Tenancy;
 using HomeBuild.Api.Modules.Catalogue.GetDevelopment;
 using HomeBuild.Api.Modules.Catalogue.GetDevelopmentPage;
 using Microsoft.EntityFrameworkCore;
@@ -13,9 +14,11 @@ internal static class CatalogueModule
     public static IServiceCollection AddCatalogueModule(this IServiceCollection services, IConfiguration configuration)
     {
         // Scoped (AddDbContext's default): a DbContext is a unit of work per request and isn't thread-safe.
-        services.AddDbContext<CatalogueDbContext>(o => o
+        services.AddDbContext<CatalogueDbContext>((sp, o) => o
             .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "catalogue"))
-            .UseSnakeCaseNamingConvention());
+            .UseSnakeCaseNamingConvention()
+            // C3 Lab 7: app.tenant_id for row-level security, in the transaction each command uses.
+            .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         // Scoped: it reads through the scoped CatalogueDbContext.
         services.AddScoped<ICatalogueQueries, CatalogueQueries>();
         // Singleton: it only wraps a protector, which is thread-safe.

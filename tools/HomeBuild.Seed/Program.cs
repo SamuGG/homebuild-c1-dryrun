@@ -172,6 +172,23 @@ await using (var copy = await connection.BeginBinaryImportAsync("COPY sales.rese
     await copy.CompleteAsync();
 }
 
+// C3 Lab 7: the seeded developments belong to 20 tenants (…8004-000000000001 to …020), round robin; their rows follow.
+// The fixed rows keep the demo tenant from the migration. Runs as the owner (a superuser locally), so RLS doesn't apply.
+await using (var tenants = new NpgsqlCommand("""
+    UPDATE catalogue.developments d SET tenant_id = t.tenant_id
+    FROM (SELECT id, ('0199a4f0-0000-7000-8004-' || lpad((1 + (row_number() OVER (ORDER BY id) - 1) % 20)::text, 12, '0'))::uuid AS tenant_id
+          FROM catalogue.developments WHERE id <> ALL(@fixed)) t
+    WHERE d.id = t.id;
+    UPDATE catalogue.units u SET tenant_id = d.tenant_id FROM catalogue.developments d WHERE u.development_id = d.id AND d.id <> ALL(@fixed);
+    UPDATE catalogue.unit_prices p SET tenant_id = d.tenant_id FROM catalogue.developments d WHERE p.development_id = d.id AND d.id <> ALL(@fixed);
+    UPDATE sales.units u SET tenant_id = d.tenant_id FROM catalogue.developments d WHERE u.development_id = d.id AND d.id <> ALL(@fixed);
+    UPDATE sales.reservations r SET tenant_id = u.tenant_id FROM sales.units u WHERE r.unit_id = u.id AND u.development_id <> ALL(@fixed);
+    """, connection))
+{
+    tenants.Parameters.AddWithValue("fixed", fixedDevelopments.Select(Guid.Parse).ToArray());
+    await tenants.ExecuteNonQueryAsync();
+}
+
 await using (var analyze = new NpgsqlCommand("ANALYZE", connection))
 {
     await analyze.ExecuteNonQueryAsync();
