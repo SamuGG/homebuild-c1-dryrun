@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using HomeBuild.Api;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
@@ -14,10 +15,19 @@ if (builder.Environment.IsDevelopment())
     builder.Logging.AddJsonConsole(); // each log property becomes its own JSON field
 }
 
+builder.Services.AddValidation();
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
+    c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
+builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 builder.Services.AddReservationOptions();
 builder.Services.AddCatalogueModule();
 builder.Services.AddSalesModule();
 var app = builder.Build();
+
+// Pipeline order, outermost first:
+app.UseExceptionHandler();   // first, so it catches exceptions from everything after it and answers ProblemDetails
+app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from routing, 405) still gets a ProblemDetails body
+// then everything that depends on routing: nothing yet (authentication and authorisation join here in C4)
 
 app.MapCatalogueModule();
 app.MapSalesModule();

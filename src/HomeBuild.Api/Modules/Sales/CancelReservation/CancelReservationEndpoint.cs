@@ -14,7 +14,7 @@ internal static class CancelReservationEndpoint
     }
 
     static Results<NoContent, NotFound, Conflict<ProblemDetails>> Cancel(
-        ReservationId reservationId, IReservationRepository reservations, ICatalogueQueries catalogue)
+        ReservationId reservationId, IReservationRepository reservations, ICatalogueQueries catalogue, HttpContext http)
     {
         if (reservations.Find(reservationId) is not { } reservation)
         {
@@ -30,7 +30,7 @@ internal static class CancelReservationEndpoint
         return reservation.Cancel(DateTimeOffset.UtcNow) switch
         {
             Transitioned => Released(reservation, catalogue),
-            InvalidTransition invalid => TypedResults.Conflict(new ProblemDetails { Status = 409, Title = "Reservation cannot be cancelled", Detail = invalid.Reason }),
+            InvalidTransition invalid => TypedResults.Conflict(ProblemTypes.Create(http, 409, ProblemTypes.ReservationNotCancellable, "Reservation cannot be cancelled", invalid.Reason)),
         };
     }
 
