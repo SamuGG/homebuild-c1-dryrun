@@ -5,6 +5,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Asp.Versioning.Http" />
+    <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -17,6 +19,10 @@
     <!-- C2 Lab 5: write openapi.json at build time, next to the project, so it's committed and diffed. -->
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
+    <!-- C2 Lab 6: AV0029/AV0030 point to Asp.Versioning.OpenApi, which 10.2.3 can't restore beside
+         Microsoft.AspNetCore.OpenApi 11 (NU1608: it needs Microsoft.OpenApi < 3). We register one document per
+         version ourselves (AddOpenApi("v1"/"v2") with the API explorer), so the hints don't apply. -->
+    <NoWarn>$(NoWarn);AV0029;AV0030</NoWarn>
   </PropertyGroup>
 
 </Project>

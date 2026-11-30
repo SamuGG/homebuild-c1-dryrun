@@ -18,10 +18,10 @@ public sealed class ReservationEndpointsTests
         using var factory = new WebApplicationFactory<Program>();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync($"/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var response = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.StartsWith("/reservations/", response.Headers.Location?.OriginalString, StringComparison.Ordinal);
+        Assert.StartsWith("/v1/reservations/", response.Headers.Location?.OriginalString, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -29,9 +29,9 @@ public sealed class ReservationEndpointsTests
     {
         using var factory = new WebApplicationFactory<Program>();
         using var client = factory.CreateClient();
-        using var first = await client.PostAsJsonAsync($"/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var first = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
 
-        using var second = await client.PostAsJsonAsync($"/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var second = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
     }
@@ -42,7 +42,7 @@ public sealed class ReservationEndpointsTests
         using var factory = new WebApplicationFactory<Program>();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync($"/units/{Plot2}/reservations", Body(deposit: 10m), TestContext.Current.CancellationToken);
+        using var response = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(deposit: 10m), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -55,7 +55,7 @@ public sealed class ReservationEndpointsTests
     {
         using var factory = new WebApplicationFactory<Program>();
         using var client = factory.CreateClient();
-        using var created = await client.PostAsJsonAsync($"/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var created = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
 
         using var first = await client.DeleteAsync(created.Headers.Location, TestContext.Current.CancellationToken);
         using var second = await client.DeleteAsync(created.Headers.Location, TestContext.Current.CancellationToken);
@@ -70,7 +70,7 @@ public sealed class ReservationEndpointsTests
         using var factory = new WebApplicationFactory<Program>();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync($"/units/{Guid.Empty}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var response = await client.PostAsJsonAsync($"/v1/units/{Guid.Empty}/reservations", Body(), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

@@ -1,0 +1,32 @@
+info:
+  name: "Get one unit (price as an object)"
+  type: http
+  seq: 1
+  tags:
+    - V2
+
+http:
+  method: GET
+  url: "{{host}}/v2/units/0199a4f0-0000-7000-8001-000000000002"
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.price.amount
+      operator: eq
+      value: "265000"
+    - expression: res.body.price.currency
+      operator: eq
+      value: "GBP"
+    - expression: res.headers.deprecation
+      operator: isUndefined
+      value: ""
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

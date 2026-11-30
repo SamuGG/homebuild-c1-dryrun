@@ -1,0 +1,43 @@
+info:
+  name: "Reserve a unit (v2)"
+  type: http
+  seq: 2
+  tags:
+    - V2
+
+http:
+  method: POST
+  url: "{{host}}/v2/units/0199a4f0-0000-7000-8001-000000000002/reservations"
+  body:
+    type: json
+    data: |-
+      {
+        "buyerId": "0199a4f0-0000-7000-8002-000000000001",
+        "deposit": 1000,
+        "currency": "GBP"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.headers.location
+      operator: startsWith
+      value: "/v2/reservations/"
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.headers.location
+        method: jsonq
+      variable:
+        name: v2ReservationLocation
+        scope: runtime
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

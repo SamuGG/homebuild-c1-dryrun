@@ -11,7 +11,7 @@ public sealed class DevelopmentsEndpointTests(WebApplicationFactory<Program> fac
     {
         using var client = factory.CreateClient();
 
-        var page = await client.GetFromJsonAsync<DevelopmentPage>("/developments", TestContext.Current.CancellationToken);
+        var page = await client.GetFromJsonAsync<DevelopmentPage>("/v1/developments", TestContext.Current.CancellationToken);
 
         Assert.NotNull(page);
         Assert.Equal(2, page.Items.Length);
