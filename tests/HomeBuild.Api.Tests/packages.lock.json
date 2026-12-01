@@ -624,6 +624,12 @@
       "homebuild.domain": {
         "type": "Project"
       },
+      "homebuild.testing": {
+        "type": "Project",
+        "dependencies": {
+          "HomeBuild.Domain": "[1.0.0, )"
+        }
+      },
       "Amazon.Extensions.Configuration.SystemsManager": {
         "type": "CentralTransitive",
         "requested": "[7.1.1, )",

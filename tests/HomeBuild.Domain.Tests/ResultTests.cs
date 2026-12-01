@@ -3,26 +3,16 @@ namespace HomeBuild.Domain.Tests;
 /// <summary>Lab 3 acceptance tests: business outcomes are results; programming errors still throw.</summary>
 public sealed class ResultTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 11, 30, 10, 0, 0, TimeSpan.Zero);
-    private static readonly Money MinimumDeposit = new(500m, "GBP");
-    private static readonly TimeSpan HoldPeriod = TimeSpan.FromDays(7);
-
-    private static Unit NewUnit() => new(UnitId.New(), DevelopmentId.New(), plotNumber: 7, new Money(250_000m, "GBP"));
-
-    private static Reservation NewReservation() =>
-        Assert.IsType<Reserved>(NewUnit().Reserve(BuyerId.New(), new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now).Value).Reservation;
-
     [Fact]
     public void Reserving_available_unit_returns_Reserved() =>
-        Assert.IsType<Reserved>(NewUnit().Reserve(BuyerId.New(), new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now).Value);
+        Assert.IsType<Reserved>(AUnit().Build().Reserve(BuyerId.New(), Pounds(1_000m), MinimumDeposit, HoldPeriod, Now).Value);
 
     [Fact]
     public void Reserving_reserved_unit_returns_UnitUnavailable()
     {
-        var unit = NewUnit();
-        unit.Reserve(BuyerId.New(), new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now);
+        var unit = AUnit().Reserved().Build();
 
-        var result = unit.Reserve(BuyerId.New(), new Money(1_000m, "GBP"), MinimumDeposit, HoldPeriod, Now);
+        var result = unit.Reserve(BuyerId.New(), Pounds(1_000m), MinimumDeposit, HoldPeriod, Now);
 
         Assert.Equal(UnitStatus.Reserved, Assert.IsType<UnitUnavailable>(result.Value).Status);
     }
@@ -30,17 +20,17 @@ public sealed class ResultTests
     [Fact]
     public void Deposit_below_minimum_returns_DepositRejected()
     {
-        var rejected = Assert.IsType<DepositRejected>(NewUnit().Reserve(BuyerId.New(), new Money(100m, "GBP"), MinimumDeposit, HoldPeriod, Now).Value);
+        var rejected = Assert.IsType<DepositRejected>(AUnit().PricedAt(250_000m).Build().Reserve(BuyerId.New(), Pounds(100m), MinimumDeposit, HoldPeriod, Now).Value);
 
         Assert.Equal(MinimumDeposit, rejected.Minimum);
-        Assert.Equal(new Money(250_000m, "GBP"), rejected.Maximum);
-        Assert.Equal(new Money(100m, "GBP"), rejected.Offered);
+        Assert.Equal(Pounds(250_000m), rejected.Maximum);
+        Assert.Equal(Pounds(100m), rejected.Offered);
     }
 
     [Fact]
     public void Held_reservation_past_expiry_becomes_Expired()
     {
-        var reservation = NewReservation();
+        var reservation = AReservation().Build();
 
         var result = reservation.Expire(Now + HoldPeriod);
 
@@ -51,8 +41,7 @@ public sealed class ResultTests
     [Fact]
     public void Expired_reservation_cannot_be_confirmed()
     {
-        var reservation = NewReservation();
-        reservation.Expire(Now + HoldPeriod);
+        var reservation = AReservation().Expired().Build();
 
         var result = reservation.Confirm(Now + HoldPeriod + TimeSpan.FromMinutes(1));
 

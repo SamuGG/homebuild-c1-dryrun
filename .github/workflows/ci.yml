@@ -38,7 +38,11 @@ jobs:
       - run: scripts/tailwind.sh
       - run: dotnet restore --locked-mode
       - run: dotnet build --no-restore -c Release
-      - run: dotnet test --no-build -c Release
+      # C6 Lab 1: one dotnet test call per project (Microsoft Testing Platform), with each layer's time in the job summary.
+      - name: Tests, timed per layer
+        env:
+          CONFIGURATION: Release
+        run: scripts/test-times.sh --no-build
       # C2 Lab 5: the committed OpenAPI snapshot must match what this build generated.
       - name: OpenAPI snapshot is up to date
         run: git diff --exit-code -- 'src/HomeBuild.Api/openapi*.json'

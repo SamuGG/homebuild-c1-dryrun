@@ -49,8 +49,8 @@ public sealed class ConcurrencyTests(PostgresFixture postgres) : IClassFixture<P
         var unitId = new UnitId(Guid.Parse("0199a4f0-0000-7000-8001-000000000002"));
         var now = DateTimeOffset.UtcNow;
         await using var db = new SalesDbContext(new DbContextOptionsBuilder<SalesDbContext>().UseNpgsql(database).UseSnakeCaseNamingConvention().Options);
-        db.Reservations.Add(new Reservation(ReservationId.New(), unitId, BuyerId.New(), new Money(1_000m, "GBP"), now, now.AddDays(7)));
-        db.Reservations.Add(new Reservation(ReservationId.New(), unitId, BuyerId.New(), new Money(1_000m, "GBP"), now, now.AddDays(7)));
+        db.Reservations.Add(AReservation().ForUnitId(unitId).ReservedAt(now).Build());
+        db.Reservations.Add(AReservation().ForUnitId(unitId).ReservedAt(now).Build());
 
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
