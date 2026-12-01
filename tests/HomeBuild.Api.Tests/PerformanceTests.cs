@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 4 acceptance tests.</summary>
-public sealed class PerformanceTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class PerformanceTests(PostgresFixture postgres)
 {
     private const string Riverside = "0199a4f0-0000-7000-8000-000000000001";
 

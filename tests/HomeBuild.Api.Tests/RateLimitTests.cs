@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 7. Test-server requests have no RemoteIpAddress, so they share one partition: a fresh factory per test.</summary>
-public sealed class RateLimitTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class RateLimitTests(PostgresFixture postgres)
 {
     private const string Reserve = "/v1/units/0199a4f0-0000-7000-8001-000000000002/reservations";
 

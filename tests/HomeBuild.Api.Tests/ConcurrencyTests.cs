@@ -11,7 +11,8 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 3: a unit is sold once, even across two API instances.</summary>
-public sealed class ConcurrencyTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+[Collection(nameof(SharedDatabase))]
+public sealed class ConcurrencyTests(PostgresFixture postgres)
 {
     private const string Plot2 = "/v1/units/0199a4f0-0000-7000-8001-000000000002/reservations";
 
@@ -22,7 +23,8 @@ public sealed class ConcurrencyTests(PostgresFixture postgres) : IClassFixture<P
     public async Task Exactly_one_of_twenty_parallel_reservations_wins()
     {
         // Two API instances over one database; 10 requests each (C2's limit is 10 per minute per instance here).
-        var database = await postgres.NewDatabaseAsync();
+        await postgres.ResetSharedAsync();
+        var database = postgres.SharedConnectionString;
         var app = await postgres.AppConnectionStringAsync(database);
         using var first = new ApiFactory(database, app);
         using var second = new ApiFactory(database, app);
@@ -45,7 +47,8 @@ public sealed class ConcurrencyTests(PostgresFixture postgres) : IClassFixture<P
     [Fact]
     public async Task Second_active_reservation_violates_unique_index()
     {
-        var database = await postgres.NewDatabaseAsync();
+        await postgres.ResetSharedAsync();
+        var database = postgres.SharedConnectionString;
         var unitId = new UnitId(Guid.Parse("0199a4f0-0000-7000-8001-000000000002"));
         var now = DateTimeOffset.UtcNow;
         await using var db = new SalesDbContext(new DbContextOptionsBuilder<SalesDbContext>().UseNpgsql(database).UseSnakeCaseNamingConvention().Options);
@@ -75,7 +78,8 @@ public sealed class ConcurrencyTests(PostgresFixture postgres) : IClassFixture<P
     [Fact]
     public async Task Concurrency_conflict_returns_409()
     {
-        var database = await postgres.NewDatabaseAsync();
+        await postgres.ResetSharedAsync();
+        var database = postgres.SharedConnectionString;
         using var factory = new ApiFactory(database, await postgres.AppConnectionStringAsync(database), b => b.ConfigureServices(s =>
             s.ConfigureDbContext<SalesDbContext>(o => o.AddInterceptors(new TouchUnitBeforeSave(database)))));
         using var client = factory.CreateClient();

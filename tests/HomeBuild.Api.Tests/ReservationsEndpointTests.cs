@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HomeBuild.Api.Tests;
 
-public sealed class ReservationsEndpointTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class ReservationsEndpointTests(PostgresFixture postgres)
 {
     [Fact]
     public async Task Second_reservation_of_same_unit_returns_409()

@@ -11,7 +11,7 @@ namespace HomeBuild.Api.Tests;
 /// C5 Lab 7 acceptance tests. The S3 limits need the real bucket: opt-in with HOMEBUILD_AWS_TESTS=1, AWS credentials, and the
 /// API's user-secrets Storage:BucketName / Storage:UploadRoleArn. The tenant check happens before any AWS call, so it runs in CI.
 /// </summary>
-public sealed class FloorPlanUploadTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class FloorPlanUploadTests(PostgresFixture postgres)
 {
     private static readonly Guid Tenant = HomeBuild.Api.Tenancy.Tenants.Demo;
     private static readonly Guid Unit = Guid.Parse("0199a4f0-0000-7000-8001-000000000001");

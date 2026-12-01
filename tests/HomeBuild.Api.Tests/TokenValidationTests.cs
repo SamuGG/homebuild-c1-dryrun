@@ -5,7 +5,7 @@ using System.Net.Http.Json;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C4 Lab 3 acceptance tests: the API accepts only valid Cognito access tokens for its own clients.</summary>
-public sealed class TokenValidationTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class TokenValidationTests(PostgresFixture postgres)
 {
     private sealed record Me(string? Subject, string? ClientId, List<string> Roles);
 

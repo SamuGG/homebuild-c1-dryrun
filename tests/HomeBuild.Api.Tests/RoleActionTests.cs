@@ -6,7 +6,7 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C4 Lab 4: the brief's table, one row per role and action. Filled from the brief before the code.</summary>
-public sealed class RoleActionTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class RoleActionTests(PostgresFixture postgres)
 {
     private const string Riverside = "0199a4f0-0000-7000-8000-000000000001";
     private const string Unit = "0199a4f0-0000-7000-8001-000000000001";

@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 1: module and slice boundaries, checked by reflection (C6 replaces these with compiler-enforced ones).</summary>
-public sealed class ModuleTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class ModuleTests(PostgresFixture postgres)
 {
     private const string ModulesNamespace = "HomeBuild.Api.Modules.";
     private static readonly string[] Modules = ["Catalogue", "Sales"];

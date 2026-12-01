@@ -42,6 +42,8 @@ jobs:
       - name: Tests, timed per layer
         env:
           CONFIGURATION: Release
+          # C6 Lab 3: the API tests run in a seeded random order; replay a failure locally with the same seed.
+          HOMEBUILD_TEST_SEED: ${{ github.run_id }}
         run: scripts/test-times.sh --no-build
       # C2 Lab 5: the committed OpenAPI snapshot must match what this build generated.
       # C6 Lab 2: the API contract is the committed contracts/ folder; the build regenerates it, and any difference

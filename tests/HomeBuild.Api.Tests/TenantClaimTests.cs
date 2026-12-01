@@ -7,7 +7,8 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C4 Lab 5 acceptance tests: a signed-in user's tenant comes from their membership, never from the client.</summary>
-public sealed class TenantClaimTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+[Collection(nameof(SharedDatabase))]
+public sealed class TenantClaimTests(PostgresFixture postgres)
 {
     internal static readonly Guid TenantB = Guid.Parse("0199a4f0-0000-7000-8004-0000000000bb");
     internal static readonly Guid DevelopmentB = Guid.Parse("0199a4f0-0000-7000-8000-0000000000bb");
@@ -38,7 +39,7 @@ public sealed class TenantClaimTests(PostgresFixture postgres) : IClassFixture<P
     [Fact]
     public async Task Header_tenant_is_ignored()
     {
-        await using var api = await postgres.NewApiAsync();
+        await using var api = await postgres.SharedApiAsync();
         await AddTenantBAsync(api.ConnectionString);
         using var client = api.CreateClient();
         // A tenant A (demo) buyer forges tenant B's header.
@@ -55,7 +56,7 @@ public sealed class TenantClaimTests(PostgresFixture postgres) : IClassFixture<P
     [Fact]
     public async Task User_without_membership_gets_403()
     {
-        await using var api = await postgres.NewApiAsync();
+        await using var api = await postgres.SharedApiAsync();
         using var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Access("buyer", Guid.NewGuid().ToString()));
 
@@ -70,7 +71,7 @@ public sealed class TenantClaimTests(PostgresFixture postgres) : IClassFixture<P
     [Fact]
     public async Task Tenant_A_buyer_token_cannot_reach_tenant_B_data()
     {
-        await using var api = await postgres.NewApiAsync();
+        await using var api = await postgres.SharedApiAsync();
         await AddTenantBAsync(api.ConnectionString);
         using var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Access("buyer", TestTokens.BuyerA));

@@ -5,7 +5,7 @@ using System.Net.Http.Json;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C4 Lab 4: BOLA. A buyer can't read another buyer's reservation, and can't tell that it exists.</summary>
-public sealed class OwnershipTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class OwnershipTests(PostgresFixture postgres)
 {
     [Fact]
     public async Task Buyer_cannot_read_other_buyers_reservation_returns_404()

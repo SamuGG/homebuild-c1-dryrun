@@ -7,7 +7,7 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 6 acceptance test: each hot query's plan uses the index added for it.</summary>
-public sealed class SlowQueryTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class SlowQueryTests(PostgresFixture postgres)
 {
     private static readonly DevelopmentId Riverside = new(Guid.Parse("0199a4f0-0000-7000-8000-000000000001"));
 

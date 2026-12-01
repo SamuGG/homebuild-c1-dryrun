@@ -19,6 +19,7 @@ for project in tests/*Tests/*.csproj; do
   seconds=$(python3 -c "print(f'{$end - $start:.1f}')")
   table+="| $name | ${total:-?} | ${passed:-?} | ${skipped:-?} | $seconds |\n"
 done
+[[ -n "${HOMEBUILD_TEST_SEED:-}" ]] && table+="\nTest order seed: ${HOMEBUILD_TEST_SEED} (replay with HOMEBUILD_TEST_SEED=${HOMEBUILD_TEST_SEED})\n"
 printf "%b" "$table"
 [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && printf "### Test time per project\n\n%b" "$table" >> "$GITHUB_STEP_SUMMARY"
 exit $status

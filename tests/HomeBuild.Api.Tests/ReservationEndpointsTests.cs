@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 2 acceptance tests. A new factory per test: units and reservations live in singletons.</summary>
-public sealed class ReservationEndpointsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class ReservationEndpointsTests(PostgresFixture postgres)
 {
     private const string Plot2 = "0199a4f0-0000-7000-8001-000000000002";
 

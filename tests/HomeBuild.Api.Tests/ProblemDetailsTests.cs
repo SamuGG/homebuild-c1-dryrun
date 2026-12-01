@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 4 acceptance tests.</summary>
-public sealed class ProblemDetailsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class ProblemDetailsTests(PostgresFixture postgres)
 {
     private const string Plot2 = "/v1/units/0199a4f0-0000-7000-8001-000000000002/reservations";
 
