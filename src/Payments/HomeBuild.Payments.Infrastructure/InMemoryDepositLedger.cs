@@ -1,0 +1,26 @@
+using System.Collections.Concurrent;
+using HomeBuild.Domain;
+
+namespace HomeBuild.Payments.Infrastructure;
+
+/// <summary>C6 Lab 4: a placeholder ledger until C8's EF Core adapter. Internal: the API gets it through <see cref="PaymentsInfrastructure"/>.</summary>
+internal sealed class InMemoryDepositLedger : IDepositLedger
+{
+    private readonly ConcurrentDictionary<ReservationId, DepositPaid> paid = new();
+
+    public Task<DepositPaid?> FindAsync(ReservationId reservationId, CancellationToken cancellationToken) =>
+        Task.FromResult(paid.TryGetValue(reservationId, out var p) ? p : null);
+
+    public Task RecordAsync(DepositPaid deposit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(deposit);
+        paid.TryAdd(deposit.ReservationId, deposit);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>The adapters' public entry point.</summary>
+public static class PaymentsInfrastructure
+{
+    public static IDepositLedger CreateLedger() => new InMemoryDepositLedger();
+}

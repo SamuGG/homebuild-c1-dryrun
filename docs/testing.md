@@ -9,7 +9,8 @@ Each layer exists for a class of bug it catches cheaply. Times are from `scripts
 | Web integration | `tests/HomeBuild.Web.Tests` | page wiring: SSR, streaming, forms, antiforgery, BFF token handling (fake API) | in-process host; ~2 s | every PR | 11 tests, 1.6 s | < 15 s |
 | API integration | `tests/HomeBuild.Api.Tests` | endpoint wiring against real PostgreSQL: mapping, migrations, auth policies, RLS, concurrency | Docker (Testcontainers); ~30 s | every PR | 107 tests, 31.6 s | < 90 s |
 | Contract | OpenAPI files compared in CI (Lab 2: `contracts/`) | unreviewed API shape changes | one build | every PR | in the build | — |
-| Boundary | `ModuleTests` (C2) and the reference test (Lab 4) | dependencies between modules and projects | reflection; < 1 s | every PR | in API tests | < 5 s |
+| Boundary | the compiler (separate Payments projects, `internal`), `tests/HomeBuild.Architecture.Tests` (allowed references per project, from assemblies and project files) and `ModuleTests` (C2, namespaces inside the API) | dependencies between projects and modules | reflection; ~1 s | every PR | 11 tests | < 5 s |
+| Module rules | `tests/HomeBuild.Payments.Tests` | the Payments core's rules (a deposit is paid once) | in-process | every PR | 2 tests | < 5 s |
 | API journeys | Bruno collection and red team in CI | the deployed API's behaviour over HTTP, attacks | API + Postgres in CI; ~10 s | every PR | — | < 60 s |
 | End-to-end | Playwright journeys (Lab 5) | a user can actually do the thing in a browser | real Cognito sign-in, browsers | local, opt-in | — | < 3 min |
 
@@ -58,3 +59,9 @@ The build writes the OpenAPI documents to `contracts/` (`openapi.json`, `openapi
 - **Users in one attribute:** `[AsBuyer(Tenant = "A")]`, `[AsStaff("sales-agent")]`. `TestAuthHandler` builds the same claims as C4's access token plus the tenant claim. Tests without an attribute go through real JWT validation (`TokenValidationTests`).
 - **Random order:** `SeededOrderer` shuffles collections, classes, methods and cases. CI sets the seed to the run ID and prints it; replay with `HOMEBUILD_TEST_SEED=<seed>`.
 - **Never fake the database:** with EF Core's in-memory provider the race test fails before it starts. It can't map `Money` (`KeyNotFoundException: The given key 'Property: Unit.Price#Money.Amount (decimal) Required' was not present in the dictionary`), and it has no `xmin` row version, no partial unique index, no transactions and no row-level security, which the race and tenancy tests depend on.
+
+## Boundaries (C6 Lab 4)
+
+- Payments is its own projects: `HomeBuild.Payments.Core` (commands, events, ports, rules; references only `HomeBuild.Domain`) and `HomeBuild.Payments.Infrastructure` (adapters; references the core). The core referencing the infrastructure is a build error (`MSB4006: There is a circular dependency`). Types are `internal` unless they are the module's contracts; only `HomeBuild.Payments.Tests` sees internals. The API using an internal type: `CS0122: 'PaymentReferences' is inaccessible due to its protection level`.
+- `ReferenceTests` checks each project's allowed HomeBuild references in both the compiled assembly and the project file (an unused `ProjectReference` never reaches the assembly).
+- Gap (for ADR-0005): inside `HomeBuild.Api`, a Sales slice that uses a Catalogue type only inside a method body passes C2's `ModuleTests`, which see types through reflection, not method bodies.

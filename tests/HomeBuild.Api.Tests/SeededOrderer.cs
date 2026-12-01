@@ -15,7 +15,11 @@ namespace HomeBuild.Api.Tests;
 /// </summary>
 public sealed class SeededOrderer : ITestCollectionOrderer, ITestClassOrderer, ITestMethodOrderer, ITestCaseOrderer
 {
-    public static readonly int Seed = int.TryParse(Environment.GetEnvironmentVariable("HOMEBUILD_TEST_SEED"), out var seed) ? seed : Random.Shared.Next();
+    // A long, folded to an int: CI passes its run ID, which overflows int (C6 Lab 3 bug: int.TryParse failed silently,
+    // so CI printed a seed it hadn't used).
+    public static readonly int Seed = long.TryParse(Environment.GetEnvironmentVariable("HOMEBUILD_TEST_SEED"), out var seed)
+        ? (int)(seed % int.MaxValue)
+        : Random.Shared.Next();
 
     private static int printed;
 
@@ -23,7 +27,7 @@ public sealed class SeededOrderer : ITestCollectionOrderer, ITestClassOrderer, I
     {
         if (Interlocked.Exchange(ref printed, 1) == 0)
         {
-            Console.WriteLine($"Test order seed: {Seed} (replay with HOMEBUILD_TEST_SEED={Seed})");
+            Console.WriteLine($"Test order seed: {Seed} (from HOMEBUILD_TEST_SEED={Environment.GetEnvironmentVariable("HOMEBUILD_TEST_SEED") ?? "unset, random"})");
         }
 
         // Sort by a stable key first, so the shuffle depends on the seed only, not on discovery order.

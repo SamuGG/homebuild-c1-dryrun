@@ -3,13 +3,17 @@
     <Project Path="infra/src/Infra/Infra.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Payments/HomeBuild.Payments.Core/HomeBuild.Payments.Core.csproj" />
+    <Project Path="src/Payments/HomeBuild.Payments.Infrastructure/HomeBuild.Payments.Infrastructure.csproj" />
     <Project Path="src/HomeBuild.Api/HomeBuild.Api.csproj" />
     <Project Path="src/HomeBuild.Domain/HomeBuild.Domain.csproj" />
     <Project Path="src/HomeBuild.Web/HomeBuild.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HomeBuild.Api.Tests/HomeBuild.Api.Tests.csproj" />
+    <Project Path="tests/HomeBuild.Architecture.Tests/HomeBuild.Architecture.Tests.csproj" />
     <Project Path="tests/HomeBuild.Domain.Tests/HomeBuild.Domain.Tests.csproj" />
+    <Project Path="tests/HomeBuild.Payments.Tests/HomeBuild.Payments.Tests.csproj" />
     <Project Path="tests/HomeBuild.Testing/HomeBuild.Testing.csproj" />
     <Project Path="tests/HomeBuild.Web.Components.Tests/HomeBuild.Web.Components.Tests.csproj" />
     <Project Path="tests/HomeBuild.Web.Tests/HomeBuild.Web.Tests.csproj" />
