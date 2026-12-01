@@ -28,7 +28,7 @@
 
   <PropertyGroup>
     <!-- C2 Lab 5: write openapi.json at build time, next to the project, so it's committed and diffed. -->
-    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)</OpenApiDocumentsDirectory>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../contracts</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
     <!-- C2 Lab 6: AV0029/AV0030 point to Asp.Versioning.OpenApi, which 10.2.3 can't restore beside
          Microsoft.AspNetCore.OpenApi 11 (NU1608: it needs Microsoft.OpenApi < 3). We register one document per

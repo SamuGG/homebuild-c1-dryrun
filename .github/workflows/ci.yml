@@ -44,8 +44,10 @@ jobs:
           CONFIGURATION: Release
         run: scripts/test-times.sh --no-build
       # C2 Lab 5: the committed OpenAPI snapshot must match what this build generated.
-      - name: OpenAPI snapshot is up to date
-        run: git diff --exit-code -- 'src/HomeBuild.Api/openapi*.json'
+      # C6 Lab 2: the API contract is the committed contracts/ folder; the build regenerates it, and any difference
+      # must be in the PR as a reviewed diff.
+      - name: API contract is up to date
+        run: git diff --exit-code contracts/
       # C2 Lab 5: the Bruno collection, against the API started in the CI environment.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
