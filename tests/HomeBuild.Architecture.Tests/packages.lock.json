@@ -485,6 +485,7 @@
       "homebuild.payments.infrastructure": {
         "type": "Project",
         "dependencies": {
+          "HomeBuild.Domain": "[1.0.0, )",
           "HomeBuild.Payments.Core": "[1.0.0, )"
         }
       },
