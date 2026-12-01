@@ -39,7 +39,7 @@ internal static class GetUnitEndpoint
         (await availability.StatusesAsync([unit.Id], cancellationToken)).GetValueOrDefault(unit.Id);
 }
 
-internal sealed record UnitResponse(Guid Id, Guid DevelopmentId, int PlotNumber, decimal Price, string Currency, string Status)
+internal sealed record UnitResponse(Guid Id, Guid DevelopmentId, int Plot, decimal Price, string Currency, string Status)
 {
     public static UnitResponse From(Unit unit, UnitStatus status) =>
         new(unit.Id.Value, unit.DevelopmentId.Value, unit.PlotNumber, unit.Price.Amount, unit.Price.Currency, status.ToString());
