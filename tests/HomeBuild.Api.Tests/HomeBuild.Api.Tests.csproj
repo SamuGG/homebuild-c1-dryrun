@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="HomeBuild.Testing.TestData" Static="true" />
+    <Using Include="HomeBuild.Api.Tests.ApiTestData" Static="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\HomeBuild.Testing\HomeBuild.Testing.csproj" />
     <ProjectReference Include="..\..\src\HomeBuild.Api\HomeBuild.Api.csproj" />
   </ItemGroup>
 

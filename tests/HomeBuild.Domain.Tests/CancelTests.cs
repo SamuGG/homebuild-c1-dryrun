@@ -2,13 +2,10 @@ namespace HomeBuild.Domain.Tests;
 
 public sealed class CancelTests
 {
-    private static readonly DateTimeOffset Now = new(2026, 11, 30, 10, 0, 0, TimeSpan.Zero);
-
     private static (Unit Unit, Reservation Reservation) Reserve()
     {
-        var unit = new Unit(UnitId.New(), DevelopmentId.New(), 4, new Money(200_000m, "GBP"));
-        var reservation = Assert.IsType<Reserved>(unit.Reserve(BuyerId.New(), new Money(1_000m, "GBP"), new Money(500m, "GBP"), TimeSpan.FromDays(7), Now).Value).Reservation;
-        return (unit, reservation);
+        var (reservation, unit) = AReservation().BuildWithUnit();
+        return (unit!, reservation);
     }
 
     [Fact]
@@ -52,5 +49,5 @@ public sealed class CancelTests
 
     [Fact]
     public void Releasing_an_available_unit_throws() =>
-        Assert.Throws<InvalidOperationException>(() => new Unit(UnitId.New(), DevelopmentId.New(), 4, new Money(1m, "GBP")).Release());
+        Assert.Throws<InvalidOperationException>(() => AUnit().Build().Release());
 }

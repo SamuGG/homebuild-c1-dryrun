@@ -26,6 +26,6 @@ public sealed class RecordBehaviourTests
         var id = default(UnitId);
 
         Assert.Equal(Guid.Empty, id.Value);
-        Assert.ThrowsAny<ArgumentException>(() => new Unit(id, DevelopmentId.New(), 1, new Money(1m, "GBP")));
+        Assert.ThrowsAny<ArgumentException>(() => AUnit().WithId(id).Build());
     }
 }

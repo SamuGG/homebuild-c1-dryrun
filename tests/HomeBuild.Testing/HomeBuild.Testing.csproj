@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- C6 Lab 1: test data builders shared by the test projects (not a test project itself). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HomeBuild.Domain\HomeBuild.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
