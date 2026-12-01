@@ -10,41 +10,30 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;
-
-[assembly: AssemblyFixture(typeof(HomeBuild.Api.Tests.PostgresFixture))]
+using TUnit.Core.Interfaces;
 
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C6 Lab 3: one PostgreSQL 19 container per test run (an assembly fixture). Migrations run once, into a template database;
-/// tests either get a copy of it (<see cref="NewDatabaseAsync"/>, CREATE DATABASE … TEMPLATE) or share one database that
-/// <see cref="ResetSharedAsync"/> truncates and re-seeds (tests in the <see cref="SharedDatabase"/> collection, one at a time).
+/// C6 Lab 3: one PostgreSQL 19 container per test session, shared by every test class through
+/// <c>[ClassDataSource&lt;PostgresFixture&gt;(Shared = SharedType.PerTestSession)]</c>. Migrations run once, into a template
+/// database; each test gets its own copy (<see cref="NewDatabaseAsync"/>, CREATE DATABASE … TEMPLATE), so tests run in
+/// parallel without sharing data.
 /// </summary>
-public sealed class PostgresFixture : IAsyncLifetime
+public sealed class PostgresFixture : IAsyncInitializer, IAsyncDisposable
 {
     private const string Template = "homebuild_template";
-    private const string Shared = "homebuild_shared";
 
-    // Every module's tables, in an order the seed copy can insert into; __ef_migrations_history is left alone.
-    private static readonly string[] Tables =
-        ["catalogue.developments", "catalogue.units", "catalogue.unit_prices", "sales.units", "sales.reservations", "tenancy.tenant_memberships"];
-
-    // One container serves every test class at once, each with its own pools: PostgreSQL's default of 100 connections runs
+    // Every test class at once, each test with its own database and pools: PostgreSQL's default of 100 connections runs
     // out ("53300: sorry, too many clients already"), so allow more.
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:19").WithCommand("-c", "max_connections=500").Build();
-    private string _resetSql = "";
 
-    public string SharedConnectionString { get; private set; } = "";
-
-    public async ValueTask InitializeAsync()
+    public async Task InitializeAsync()
     {
         await _container.StartAsync();
         await CreateDatabaseAsync(Template, template: null);
         // No pooling: CREATE DATABASE … TEMPLATE refuses a template with open sessions ("is being accessed by other users").
         await MigrateAsync(new NpgsqlConnectionStringBuilder(ConnectionTo(Template)) { Pooling = false }.ConnectionString);
-        await CreateDatabaseAsync(Shared, Template);
-        SharedConnectionString = ConnectionTo(Shared);
-        await PrepareResetAsync();
     }
 
     public ValueTask DisposeAsync() => _container.DisposeAsync();
@@ -57,47 +46,6 @@ public sealed class PostgresFixture : IAsyncLifetime
         await connection.OpenAsync();
         await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"" + (template is null ? "" : $" TEMPLATE \"{template}\""), connection);
         await create.ExecuteNonQueryAsync();
-    }
-
-    // The fixed seed data (from the migrations, plus the test users' memberships) is copied once into schema test_seed;
-    // a reset truncates every module table and copies it back (generated columns are left to PostgreSQL).
-    private async Task PrepareResetAsync()
-    {
-        await using var connection = new NpgsqlConnection(SharedConnectionString);
-        await connection.OpenAsync();
-        var copies = new List<string>();
-        foreach (var table in Tables)
-        {
-            var (schema, name) = (table.Split('.')[0], table.Split('.')[1]);
-            await using var columns = new NpgsqlCommand(
-                "SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = @s AND table_name = @t AND is_generated = 'NEVER'",
-                connection);
-            columns.Parameters.AddWithValue("s", schema);
-            columns.Parameters.AddWithValue("t", name);
-            var list = (string)(await columns.ExecuteScalarAsync())!;
-            copies.Add($"INSERT INTO {table} ({list}) SELECT {list} FROM test_seed.{schema}_{name};");
-        }
-
-        await using var snapshot = new NpgsqlCommand(
-            "CREATE SCHEMA test_seed;" + string.Concat(Tables.Select(t => $"CREATE TABLE test_seed.{t.Replace('.', '_')} AS TABLE {t};")), connection);
-        await snapshot.ExecuteNonQueryAsync();
-        _resetSql = $"TRUNCATE {string.Join(", ", Tables)};" + string.Concat(copies);
-    }
-
-    /// <summary>Back to the fixed seed data. As the owner (a superuser here), so row-level security doesn't hide rows.</summary>
-    public async Task ResetSharedAsync()
-    {
-        await using var connection = new NpgsqlConnection(SharedConnectionString);
-        await connection.OpenAsync();
-        await using var reset = new NpgsqlCommand(_resetSql, connection);
-        await reset.ExecuteNonQueryAsync();
-    }
-
-    /// <summary>The API over the shared database, freshly reset. For tests in the <see cref="SharedDatabase"/> collection.</summary>
-    public async Task<ApiFactory> SharedApiAsync(Action<IWebHostBuilder>? configure = null)
-    {
-        await ResetSharedAsync();
-        return new(SharedConnectionString, await AppConnectionStringAsync(SharedConnectionString), configure);
     }
 
     /// <summary>A database of its own, copied from the migrated template (no migrations at test time).</summary>
@@ -160,10 +108,6 @@ public sealed class PostgresFixture : IAsyncLifetime
         return new(connectionString, await AppConnectionStringAsync(connectionString), configure);
     }
 }
-
-/// <summary>C6 Lab 3: tests that share one database run one at a time.</summary>
-[CollectionDefinition(nameof(SharedDatabase), DisableParallelization = true)]
-public sealed class SharedDatabase;
 
 /// <summary>The API over its own database, connected as homebuild_app; clients send the demo tenant unless told otherwise.</summary>
 public sealed class ApiFactory(string connectionString, string appConnectionString, Action<IWebHostBuilder>? configure = null) : WebApplicationFactory<Program>

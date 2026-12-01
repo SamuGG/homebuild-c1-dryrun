@@ -7,6 +7,7 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 6 acceptance test: each hot query's plan uses the index added for it.</summary>
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class SlowQueryTests(PostgresFixture postgres)
 {
     private static readonly DevelopmentId Riverside = new(Guid.Parse("0199a4f0-0000-7000-8000-000000000001"));
@@ -22,7 +23,7 @@ public sealed class SlowQueryTests(PostgresFixture postgres)
     private static async Task FillAsync(string cs)
     {
         await using var connection = new NpgsqlConnection(cs);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await connection.OpenAsync(TestContext.Current!.Execution.CancellationToken);
         await using var fill = new NpgsqlCommand($$"""
             INSERT INTO sales.units (id, development_id, plot_number, status, price_amount, price_currency, tenant_id)
             SELECT gen_random_uuid(), ('00000000-0000-7000-8000-' || lpad((g % 200)::text, 12, '0'))::uuid, g, (ARRAY['Available','Reserved','Sold'])[1 + g % 3], 250000, 'GBP', {{TenantOf}}
@@ -34,7 +35,7 @@ public sealed class SlowQueryTests(PostgresFixture postgres)
             ANALYZE sales.units; ANALYZE sales.reservations;
             """, connection);
         fill.CommandTimeout = 120;
-        await fill.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        await fill.ExecuteNonQueryAsync(TestContext.Current!.Execution.CancellationToken);
     }
 
     // EXPLAIN through SqlQueryRaw<string>, with the query's own SQL and parameters (CreateDbCommand).
@@ -44,12 +45,12 @@ public sealed class SlowQueryTests(PostgresFixture postgres)
         var parameters = command.Parameters.Cast<NpgsqlParameter>().Select(p => (object)new NpgsqlParameter(p.ParameterName, p.Value)).ToArray();
         // EF1003 flags the concatenation; the text is EF's own generated SQL, and the values stay parameters.
 #pragma warning disable EF1003
-        var lines = await db.Database.SqlQueryRaw<string>("EXPLAIN " + command.CommandText, parameters).ToListAsync(TestContext.Current.CancellationToken);
+        var lines = await db.Database.SqlQueryRaw<string>("EXPLAIN " + command.CommandText, parameters).ToListAsync(TestContext.Current!.Execution.CancellationToken);
 #pragma warning restore EF1003
         return string.Join('\n', lines);
     }
 
-    [Fact]
+    [Test]
     public async Task Each_hot_query_uses_its_index()
     {
         var cs = await postgres.NewDatabaseAsync();
@@ -60,8 +61,8 @@ public sealed class SlowQueryTests(PostgresFixture postgres)
         var expiring = await ExplainAsync(db, db.HeldExpiringWithinAnHour(DateTimeOffset.UtcNow));
         var buyer = await ExplainAsync(db, db.BuyerReservations(new BuyerId(Guid.NewGuid())));
 
-        Assert.Contains("ix_units_development_id_status", units, StringComparison.Ordinal);
-        Assert.Contains("ix_reservations_expires_at_held", expiring, StringComparison.Ordinal);
-        Assert.Contains("ix_reservations_buyer_id_reserved_at", buyer, StringComparison.Ordinal);
+        await Assert.That(units).Contains("ix_units_development_id_status");
+        await Assert.That(expiring).Contains("ix_reservations_expires_at_held");
+        await Assert.That(buyer).Contains("ix_reservations_buyer_id_reserved_at");
     }
 }

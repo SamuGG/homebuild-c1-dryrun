@@ -1,13 +1,16 @@
+using HomeBuild.Testing;
 using Microsoft.Playwright;
+using TUnit.Playwright;
 
 namespace HomeBuild.Web.Tests;
 
 /// <summary>
 /// C5 Lab 4: after a real Cognito sign-in, nothing token-like is reachable from page script. Opt-in and local only
 /// (HOMEBUILD_E2E=1, the web app and API running, HOMEBUILD_TEST_USERS pointing at the generated users file inside the workspace); CI has no
-/// Cognito sign-in. Needs Playwright's Chromium: tests/HomeBuild.Web.Tests/bin/Debug/net11.0/playwright.sh install chromium.
+/// Cognito sign-in. TUnit.Playwright's PageTest gives each test a fresh page; without PowerShell, install Chromium with
+/// npx playwright@<the Microsoft.Playwright version> install chromium.
 /// </summary>
-public sealed class BrowserStorageTests
+public sealed class BrowserStorageTests : PageTest
 {
     private static (string Email, string Password) Buyer()
     {
@@ -19,16 +22,14 @@ public sealed class BrowserStorageTests
         return (line[2], line[3]);
     }
 
-    [Fact]
+    [Test]
+    [OptIn("HOMEBUILD_E2E", "Set HOMEBUILD_E2E=1 to run against the real pool.")]
     public async Task Browser_storage_has_no_tokens()
     {
-        Assert.SkipUnless(Environment.GetEnvironmentVariable("HOMEBUILD_E2E") == "1", "Set HOMEBUILD_E2E=1 to run against the real pool.");
         var baseUrl = Environment.GetEnvironmentVariable("HOMEBUILD_WEB_URL") ?? "http://localhost:5266";
         var (email, password) = Buyer();
 
-        using var playwright = await Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync();
-        var page = await browser.NewPageAsync();
+        var page = Page;
         await page.GotoAsync($"{baseUrl}/login?returnUrl=/my-home");
 
         // Cognito managed login: email first, then the password (the button labels vary by step).
@@ -38,7 +39,7 @@ public sealed class BrowserStorageTests
         await page.GetByRole(AriaRole.Textbox, new() { Name = "Password" }).FillAsync(password);
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).First.ClickAsync();
         await page.WaitForURLAsync($"{baseUrl}/my-home");
-        Assert.Equal(email, await page.GetByTestId("user-email").InnerTextAsync());
+        await Assert.That(await page.GetByTestId("user-email").InnerTextAsync()).IsEqualTo(email);
 
         var storage = await page.EvaluateAsync<string[]>("""
             () => [
@@ -48,15 +49,18 @@ public sealed class BrowserStorageTests
             ]
             """);
         // JWTs start with "eyJ" (base64 of '{"'); the session cookie must be invisible to script.
-        Assert.All(storage, s => Assert.DoesNotContain("eyJ", s, StringComparison.Ordinal));
-        Assert.DoesNotContain("homebuild", string.Join(";", storage), StringComparison.Ordinal);
+        foreach (var entry in storage)
+        {
+            await Assert.That(entry).DoesNotContain("eyJ");
+        }
+        await Assert.That(string.Join(";", storage)).DoesNotContain("homebuild");
 
         // Local development over http uses "homebuild-dev" without Secure (Safari won't keep a Secure cookie on http);
         // over https it's "__Host-homebuild" and Secure.
         var https = baseUrl.StartsWith("https:", StringComparison.Ordinal);
         var cookie = (await page.Context.CookiesAsync()).Single(c => c.Name == (https ? "__Host-homebuild" : "homebuild-dev"));
-        Assert.True(cookie.HttpOnly);
-        Assert.Equal(https, cookie.Secure);
-        Assert.Equal(SameSiteAttribute.Lax, cookie.SameSite);
+        await Assert.That(cookie.HttpOnly).IsTrue();
+        await Assert.That(cookie.Secure).IsEqualTo(https);
+        await Assert.That(cookie.SameSite).IsEqualTo(SameSiteAttribute.Lax);
     }
 }

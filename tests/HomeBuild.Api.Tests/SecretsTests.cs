@@ -55,15 +55,15 @@ public sealed partial class SecretsTests
         }
     }
 
-    [Fact]
-    public void No_secrets_in_appsettings()
+    [Test]
+    public async Task No_secrets_in_appsettings()
     {
         var root = RepositoryRoot();
         var files = Directory.EnumerateFiles(root, "appsettings*.json", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToList();
-        Assert.NotEmpty(files);
+        await Assert.That(files).IsNotEmpty();
 
         var findings = (
             from file in files
@@ -73,6 +73,6 @@ public sealed partial class SecretsTests
                 || PasswordInConnectionString().IsMatch(leaf.Value)
             select $"{Path.GetRelativePath(root, file)}: {leaf.Path}").ToList();
 
-        Assert.True(findings.Count == 0, "Secrets in appsettings (move them to user-secrets or SSM): " + string.Join(", ", findings));
+        await Assert.That(findings.Count == 0).IsTrue().Because("Secrets in appsettings (move them to user-secrets or SSM): " + string.Join(", ", findings));
     }
 }

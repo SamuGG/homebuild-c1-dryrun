@@ -19,12 +19,12 @@ Each layer exists for a class of bug it catches cheaply. Times are from `scripts
 ## Conventions
 
 - Names say the behaviour in the C1 style: `Thing_does_X_when_Y` (an underscore-separated sentence).
-- One assertion style: xUnit's `Assert.*`, most specific first (`Assert.IsType<T>` before reading its members).
+- One assertion style: TUnit's awaited `await Assert.That(actual).…`, most specific first (`IsTypeOf<T>()` returns the typed value, so read its members from that). Related checks go in one `using (Assert.Multiple())` block, so a failure reports all of them.
 - Test data comes from builders (`tests/HomeBuild.Testing`, `using static HomeBuild.Testing.TestData`): `AUnit().Reserved().InDevelopment(dev).Build()`, `AReservation().Expired().Build()`, and `ADevelopment()` in the API tests. Builders are valid by default and change one thing per call; a test sets only what its name is about.
 
 ## Rules: boundaries and the tests that bite (C6 Lab 2)
 
-Boundaries are written first, then as named `TheoryData` rows (`TheoryDataRow.WithTestDisplayName`). Each rule was then broken on purpose; the table records which named test failed. A break no test notices gets a new row.
+Boundaries are written first, then as named rows: a `[MethodDataSource]` yielding `TestDataRow<…>(…, DisplayName: "minimum")`. Each rule was then broken on purpose; the table records which named test failed. A break no test notices gets a new row.
 
 ### Deposit (`Unit.Reserve`): minimum ≤ deposit ≤ price, in the price's currency
 Rows in `DepositRuleTests`: zero; minimum minus one penny; minimum; minimum plus one penny; price minus one penny; the price; price plus one penny; and a deposit in another currency.
@@ -54,10 +54,10 @@ The build writes the OpenAPI documents to `contracts/` (`openapi.json`, `openapi
 
 ## Integration tests (C6 Lab 3)
 
-- **One PostgreSQL container per test run** (an xUnit assembly fixture, `max_connections=500`). Migrations run once, into a template database.
-- Tests that need a database of their own get a copy of the template (`CREATE DATABASE … TEMPLATE`, about 13 ms). Tests in the `SharedDatabase` collection share one database, one at a time; `ResetSharedAsync` truncates every module's tables as the owner and copies the fixed seed back (about 4 ms median).
+- **One PostgreSQL container per test session:** `[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]` on every class; the fixture is an `IAsyncInitializer` (`max_connections=500`). Migrations run once, into `homebuild_template` (unpooled, or the copy fails with `55006`).
+- **A database per test:** `NewDatabaseAsync()`/`NewApiAsync()` copy the template (`CREATE DATABASE … TEMPLATE`, about 13 ms), so no test shares data and TUnit runs them all in parallel. The API suite went from 22.7–24.1 s (xUnit, shared database, one at a time) to 10.8–12.0 s.
 - **Users in one attribute:** `[AsBuyer(Tenant = "A")]`, `[AsStaff("sales-agent")]`. `TestAuthHandler` builds the same claims as C4's access token plus the tenant claim. Tests without an attribute go through real JWT validation (`TokenValidationTests`).
-- **Random order:** `SeededOrderer` shuffles collections, classes, methods and cases. CI sets the seed to the run ID and prints it; replay with `HOMEBUILD_TEST_SEED=<seed>`.
+- **No fixed order:** TUnit runs tests in parallel in no fixed order, so a test that depends on another fails at once. Nothing uses `[NotInParallel]`; add one only with a comment saying why.
 - **Never fake the database:** with EF Core's in-memory provider the race test fails before it starts. It can't map `Money` (`KeyNotFoundException: The given key 'Property: Unit.Price#Money.Amount (decimal) Required' was not present in the dictionary`), and it has no `xmin` row version, no partial unique index, no transactions and no row-level security, which the race and tenancy tests depend on.
 
 ## Boundaries (C6 Lab 4)
@@ -69,8 +69,9 @@ The build writes the OpenAPI documents to `contracts/` (`openapi.json`, `openapi
 ## End-to-end and flakiness (C6 Lab 5)
 
 - `tests/HomeBuild.E2E.Tests` (Playwright, Chromium): the anonymous catalogue journey, the buyer's reservation into My Home, and staff filtering the milestone board; each checks its main pages with the keyboard (every link, button and field reachable by Tab, each with a visible focus outline). Escape closing a dialog is checked on the Development-only `/dev/components` gallery.
-- Opt-in and local: `HOMEBUILD_E2E=1`, the API and web app running, `HOMEBUILD_E2E_OWNER_CONNECTION` (the journeys reset their unit as the database owner). CI has no Cognito sign-in and installs no browser.
+- Opt-in and local: `HOMEBUILD_E2E=1`, the API and web app running, `HOMEBUILD_E2E_OWNER_CONNECTION` (the journeys reset their unit as the database owner; copy the owner connection string from `dotnet user-secrets list --project src/HomeBuild.Api`). CI has no Cognito sign-in and installs no browser.
 - Sign-in once with `scripts/e2e-users.sh` (it reuses C4's user script and saves Playwright storage state in `tests/HomeBuild.E2E.Tests/.auth/`, git-ignored). The session lives in the web app's in-memory token store, so sign in again after restarting the web app.
-- The buyer journey reserves once per run: keep repeated runs under the API's limit of 10 reservations a minute (the 20-run check pauses 4 s between runs).
+- The buyer journey reserves once per run as the same buyer: keep repeated runs under the API's limit of 10 reservations a minute per buyer (start runs at least 7 s apart; a passing run takes about 5.5 s, so a 4 s pause is not enough).
+- Keyboard walk: `<FocusOnNavigate>` moves focus to the `h1` when blazor.web.js starts, which can land mid-walk, so the walk goes round the page twice (Tab wraps).
 - Islands: the board sets `data-interactive` from `RendererInfo.IsInteractive`; tests wait for `true` before changing anything. Selecting a stage before that (50× CPU throttling, no wait) loses the change.
-- **Flaky tests:** `ExpiryCheckTests` once read `DateTimeOffset.UtcNow` and shared a static list. 23 of 50 seeded orders failed, and with a 5 µs margin the clock failed it 20 of 20 times. Now each test has its own `FakeTimeProvider` and data: 100 of 100 seeded runs pass. No retries anywhere.
+- **Flaky tests:** `ExpiryCheckTests` once read `DateTimeOffset.UtcNow` and shared a static list. Under xUnit, 23 of 50 seeded orders failed. Under TUnit, run in parallel with no order, it failed 0 of 50; ordering it after the test that leaves the state (`[DependsOn]`) failed it 20 of 20, as did a 5 µs clock margin. Now each test has its own `FakeTimeProvider` and data: 100 of 100 runs pass. No retries anywhere.

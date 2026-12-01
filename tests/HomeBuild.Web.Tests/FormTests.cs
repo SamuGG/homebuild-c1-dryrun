@@ -31,7 +31,7 @@ public sealed partial class FormTests
     // Load the unit page as a browser would (antiforgery cookie and field), then post the form.
     private static async Task<HttpResponseMessage> PostReserveAsync(HttpClient client, string deposit, bool withToken = true)
     {
-        var page = await client.GetStringAsync($"/units/{FakeCatalogue.Plot1}", TestContext.Current.CancellationToken);
+        var page = await client.GetStringAsync($"/units/{FakeCatalogue.Plot1}", TestContext.Current!.Execution.CancellationToken);
         var fields = new Dictionary<string, string>
         {
             ["_handler"] = "reserve",
@@ -43,43 +43,43 @@ public sealed partial class FormTests
             fields["__RequestVerificationToken"] = WebUtility.HtmlDecode(AntiforgeryField().Match(page).Groups[1].Value);
         }
 
-        return await client.PostAsync($"/units/{FakeCatalogue.Plot1}", new FormUrlEncodedContent(fields), TestContext.Current.CancellationToken);
+        return await client.PostAsync($"/units/{FakeCatalogue.Plot1}", new FormUrlEncodedContent(fields), TestContext.Current!.Execution.CancellationToken);
     }
 
     private static ApiProblem Problem(int status, string type, string title, string detail) =>
         new(status, type, title, detail, new Dictionary<string, string[]>());
 
-    [Fact]
-    public async Task Invalid_deposit_shows_field_error_from_api()
+    [Test]
+    public async Task Invalid_deposit_shows_field_error_from_api(CancellationToken cancellationToken)
     {
         var reservations = new FakeReservations(new(null, Problem(422, "https://homebuild.dev/problems/deposit-rejected", "Deposit rejected", "The deposit must be between 12500 and 25000 GBP.")));
         await using var web = new WebFactory(new FakeCatalogue(), reservations);
         using var client = Buyer(web);
 
         using var response = await PostReserveAsync(client, "1000");
-        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(cancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         // The message sits in the deposit field's ValidationMessage (which always renders; test its text).
-        Assert.Contains("data-valmsg-for=\"Model.Deposit\" data-valmsg-replace=\"true\" class=\"text-red-800\">The deposit must be between 12500 and 25000 GBP.</div>", html, StringComparison.Ordinal);
-        Assert.Equal(1, reservations.Calls);
+        await Assert.That(html).Contains("data-valmsg-for=\"Model.Deposit\" data-valmsg-replace=\"true\" class=\"text-red-800\">The deposit must be between 12500 and 25000 GBP.</div>");
+        await Assert.That(reservations.Calls).IsEqualTo(1);
     }
 
-    [Fact]
-    public async Task Unit_already_reserved_shows_conflict_message()
+    [Test]
+    public async Task Unit_already_reserved_shows_conflict_message(CancellationToken cancellationToken)
     {
         var reservations = new FakeReservations(new(null, Problem(409, "https://homebuild.dev/problems/unit-unavailable", "Unit unavailable", "The unit is Reserved.")));
         await using var web = new WebFactory(new FakeCatalogue(), reservations);
         using var client = Buyer(web);
 
         using var response = await PostReserveAsync(client, "20000");
-        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(cancellationToken);
 
-        Assert.Contains("data-testid=\"form-summary\"", html, StringComparison.Ordinal);
-        Assert.Contains("Unit unavailable: The unit is Reserved. Someone reserved this home first.", html, StringComparison.Ordinal);
+        await Assert.That(html).Contains("data-testid=\"form-summary\"");
+        await Assert.That(html).Contains("Unit unavailable: The unit is Reserved. Someone reserved this home first.");
     }
 
-    [Fact]
+    [Test]
     public async Task Form_post_without_antiforgery_token_is_rejected()
     {
         var reservations = new FakeReservations(new(Guid.NewGuid(), null));
@@ -88,11 +88,11 @@ public sealed partial class FormTests
 
         using var response = await PostReserveAsync(client, "20000", withToken: false);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(0, reservations.Calls);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(reservations.Calls).IsEqualTo(0);
     }
 
-    [Fact]
+    [Test]
     public async Task Successful_reservation_redirects_to_my_home()
     {
         var id = Guid.NewGuid();
@@ -102,7 +102,7 @@ public sealed partial class FormTests
         using var response = await PostReserveAsync(client, "20000");
 
         // .NET 11: NavigateTo after a form post is a plain 302.
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal($"/my-home?reservation={id}", response.Headers.Location!.OriginalString.Replace("http://localhost", "", StringComparison.Ordinal));
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Redirect);
+        await Assert.That(response.Headers.Location!.OriginalString.Replace("http://localhost", "", StringComparison.Ordinal)).IsEqualTo($"/my-home?reservation={id}");
     }
 }

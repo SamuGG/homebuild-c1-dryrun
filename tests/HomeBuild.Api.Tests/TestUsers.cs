@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Xunit.v3;
 
 namespace HomeBuild.Api.Tests;
 
@@ -52,8 +51,13 @@ public sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions>
 
     public static TestUserAttribute? CurrentUser()
     {
-        var method = (TestContext.Current.TestMethod as IXunitTestMethod)?.Method;
-        return method?.GetCustomAttribute<TestUserAttribute>() ?? method?.DeclaringType?.GetCustomAttribute<TestUserAttribute>();
+        if (TestContext.Current?.Metadata.TestDetails is not { } test)
+        {
+            return null;
+        }
+
+        var method = test.ClassType.GetMethod(test.MethodName);
+        return method?.GetCustomAttribute<TestUserAttribute>() ?? test.ClassType.GetCustomAttribute<TestUserAttribute>();
     }
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()

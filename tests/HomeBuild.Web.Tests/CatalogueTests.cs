@@ -5,28 +5,28 @@ namespace HomeBuild.Web.Tests;
 /// <summary>C5 Lab 1 acceptance tests: the public catalogue is static SSR, and the list streams.</summary>
 public sealed class CatalogueTests
 {
-    [Fact]
-    public async Task Catalogue_pages_render_without_websocket()
+    [Test]
+    public async Task Catalogue_pages_render_without_websocket(CancellationToken cancellationToken)
     {
         await using var web = new WebFactory(new FakeCatalogue());
         using var client = web.CreateClient();
 
         foreach (var (page, expected) in new[] { ("/developments", "Riverside Gardens"), ($"/developments/{FakeCatalogue.Riverside}", "Riverside Gardens"), ($"/units/{FakeCatalogue.Plot1}", "Plot 1") })
         {
-            var html = await client.GetStringAsync(page, TestContext.Current.CancellationToken);
+            var html = await client.GetStringAsync(page, cancellationToken);
             // An interactive server component would leave a "Blazor:{"type":"server"…}" marker for the circuit to pick up.
-            Assert.DoesNotContain("\"type\":\"server\"", html, StringComparison.Ordinal);
-            Assert.Contains(expected, html, StringComparison.Ordinal);
+            await Assert.That(html).DoesNotContain("\"type\":\"server\"");
+            await Assert.That(html).Contains(expected);
         }
     }
 
-    [Fact]
-    public async Task Development_list_streams()
+    [Test]
+    public async Task Development_list_streams(CancellationToken cancellationToken)
     {
         var catalogue = new FakeCatalogue { HoldUnits = true };
         await using var web = new WebFactory(catalogue);
         using var client = web.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        var ct = cancellationToken;
 
         using var response = await client.GetAsync("/developments", HttpCompletionOption.ResponseHeadersRead, ct);
         await using var body = await response.Content.ReadAsStreamAsync(ct);
@@ -36,15 +36,15 @@ public sealed class CatalogueTests
         while (!seen.ToString().Contains("counting available homes", StringComparison.Ordinal))
         {
             var read = await body.ReadAsync(buffer, ct).AsTask().WaitAsync(TimeSpan.FromSeconds(10), ct);
-            Assert.NotEqual(0, read);
+            await Assert.That(read).IsNotEqualTo(0);
             seen.Append(Encoding.UTF8.GetString(buffer, 0, read));
         }
 
-        Assert.False(catalogue.UnitsGate.Task.IsCompleted);
-        Assert.DoesNotContain("1 available", seen.ToString(), StringComparison.Ordinal);
+        await Assert.That(catalogue.UnitsGate.Task.IsCompleted).IsFalse();
+        await Assert.That(seen.ToString()).DoesNotContain("1 available");
 
         catalogue.UnitsGate.SetResult();
         var rest = await new StreamReader(body).ReadToEndAsync(ct);
-        Assert.Contains("1 available", rest, StringComparison.Ordinal);
+        await Assert.That(rest).Contains("1 available");
     }
 }

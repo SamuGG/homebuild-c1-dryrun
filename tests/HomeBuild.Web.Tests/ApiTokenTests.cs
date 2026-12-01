@@ -25,26 +25,26 @@ public sealed class ApiTokenTests
         }
     }
 
-    [Fact]
-    public async Task Reservation_post_sends_the_users_access_token_to_the_api()
+    [Test]
+    public async Task Reservation_post_sends_the_users_access_token_to_the_api(CancellationToken cancellationToken)
     {
         var api = new FakeApi();
         await using var web = new WebFactory(new FakeCatalogue());
         await using var withApi = web.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
             s.AddHttpClient("api").ConfigurePrimaryHttpMessageHandler(() => api)));
         var store = withApi.Services.GetRequiredService<TokenStore>();
-        await store.SetAsync("test-session", new SessionTokens("test-access", "test-refresh", DateTimeOffset.UtcNow.AddHours(1)), TestContext.Current.CancellationToken);
+        await store.SetAsync("test-session", new SessionTokens("test-access", "test-refresh", DateTimeOffset.UtcNow.AddHours(1)), cancellationToken);
         using var client = withApi.CreateClient(new() { AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Add("X-Test-Role", "buyer");
 
-        var page = await client.GetStringAsync($"/units/{FakeCatalogue.Plot1}", TestContext.Current.CancellationToken);
+        var page = await client.GetStringAsync($"/units/{FakeCatalogue.Plot1}", cancellationToken);
         var token = WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(page, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value);
         using var response = await client.PostAsync($"/units/{FakeCatalogue.Plot1}", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["_handler"] = "reserve", ["Model.Deposit"] = "20000", ["Model.AcceptTerms"] = "true", ["__RequestVerificationToken"] = token,
-        }), TestContext.Current.CancellationToken);
+        }), cancellationToken);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("Bearer test-access", api.Authorization);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Redirect);
+        await Assert.That(api.Authorization).IsEqualTo("Bearer test-access");
     }
 }

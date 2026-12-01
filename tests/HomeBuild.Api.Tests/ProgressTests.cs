@@ -4,26 +4,26 @@ using System.Text.Json;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C5 Lab 6: the buyer's progress is a buyer DTO; staff fields never leave the API for a buyer.</summary>
-[Collection(nameof(SharedDatabase))]
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ProgressTests(PostgresFixture postgres)
 {
-    [Fact]
+    [Test]
     [AsBuyer(Tenant = "A")]
-    public async Task Buyer_progress_response_has_no_internal_fields()
+    public async Task Buyer_progress_response_has_no_internal_fields(CancellationToken cancellationToken)
     {
-        await using var api = await postgres.SharedApiAsync();
+        await using var api = await postgres.NewApiAsync();
         using var buyer = api.CreateClient();
         using var created = await buyer.PostAsJsonAsync("/v1/units/0199a4f0-0000-7000-8001-000000000001/reservations",
-            new { deposit = 1_000m, currency = "GBP" }, TestContext.Current.CancellationToken);
+            new { deposit = 1_000m, currency = "GBP" }, cancellationToken);
         created.EnsureSuccessStatusCode();
 
-        using var json = JsonDocument.Parse(await buyer.GetStringAsync("/v2/me/progress", TestContext.Current.CancellationToken));
-        var home = Assert.Single(json.RootElement.EnumerateArray());
+        using var json = JsonDocument.Parse(await buyer.GetStringAsync("/v2/me/progress", cancellationToken));
+        var home = (await Assert.That(json.RootElement.EnumerateArray()).HasSingleItem());
         var names = home.EnumerateObject().Select(p => p.Name).ToHashSet();
 
-        Assert.Equal(["reservationId", "plotNumber", "reservationState", "holdExpiresAt", "progress", "percentComplete", "documents"], names);
+        await Assert.That(names).IsEquivalentTo(["reservationId", "plotNumber", "reservationState", "holdExpiresAt", "progress", "percentComplete", "documents"]);
         string[] internalFields = ["siteNotes", "signedOffBy", "stageIndex", "stage", "salesStatus", "unitId", "buyerId", "tenantId"];
-        Assert.DoesNotContain(names, internalFields.Contains);
-        Assert.DoesNotContain("Inspection passed", home.ToString(), StringComparison.Ordinal);
+        await Assert.That(names).DoesNotContain(internalFields.Contains);
+        await Assert.That(home.ToString()).DoesNotContain("Inspection passed");
     }
 }

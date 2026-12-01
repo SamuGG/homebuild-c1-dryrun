@@ -2,8 +2,8 @@
 
   <!-- C6 Lab 1: test data builders shared by the test projects (not a test project itself). -->
   <ItemGroup>
-    <!-- C6 Lab 5: the seeded orderer, shared by the test projects. -->
-    <PackageReference Include="xunit.v3.extensibility.core" />
+    <!-- For the shared attributes (OptIn). -->
+    <PackageReference Include="TUnit.Core" />
   </ItemGroup>
 
   <ItemGroup>

@@ -9,4 +9,4 @@ cd "$(dirname "$0")/.."
 : "${HOMEBUILD_USERS_FILE:?set HOMEBUILD_USERS_FILE to the users file inside the workspace}"
 scripts/cognito-users.sh
 HOMEBUILD_E2E=1 HOMEBUILD_E2E_SIGNIN=1 HOMEBUILD_TEST_USERS="$HOMEBUILD_USERS_FILE" \
-  dotnet test --project tests/HomeBuild.E2E.Tests --filter-class "*SignIn"
+  dotnet test --project tests/HomeBuild.E2E.Tests --treenode-filter "/*/*/SignIn/*"

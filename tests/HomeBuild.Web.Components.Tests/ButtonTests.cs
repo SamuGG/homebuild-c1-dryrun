@@ -3,15 +3,16 @@ using HomeBuild.Web.Components.Ui;
 
 namespace HomeBuild.Web.Components.Tests;
 
-public sealed class ButtonTests : BunitContext
+public sealed class ButtonTests
 {
-    [Fact]
-    public void Renders_as_native_button_with_type_button()
+    [Test]
+    public async Task Renders_as_native_button_with_type_button()
     {
-        var cut = Render<Button>(p => p.AddChildContent("Reserve"));
+        await using var ctx = new BunitContext();
+        var cut = ctx.Render<Button>(p => p.AddChildContent("Reserve"));
 
         var button = cut.Find("button");
-        Assert.Equal("button", button.GetAttribute("type"));
-        Assert.Equal("Reserve", button.TextContent);
+        await Assert.That(button.GetAttribute("type")).IsEqualTo("button");
+        await Assert.That(button.TextContent).IsEqualTo("Reserve");
     }
 }

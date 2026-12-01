@@ -14,7 +14,9 @@ internal static class Keyboard
             """);
         var reached = new List<(string Element, string Outline)>();
         await page.Locator("body").FocusAsync();
-        for (var i = 0; i < focusable.Length + 3; i++)
+        // Two laps, not one: Blazor's <FocusOnNavigate> moves focus to the h1 once blazor.web.js starts, which can land
+        // mid-walk and skip what comes before it. Tab wraps around the page, so the second lap still reaches the header.
+        for (var i = 0; i < (focusable.Length * 2) + 3; i++)
         {
             await page.Keyboard.PressAsync("Tab");
             var current = await page.EvaluateAsync<string[]>("""
@@ -24,7 +26,18 @@ internal static class Keyboard
             reached.Add((current[0], current[1]));
         }
 
-        Assert.All(focusable, f => Assert.Contains(reached, r => r.Element == f));
-        Assert.All(reached.Where(r => r.Element != "BODY:" && focusable.Contains(r.Element)), r => Assert.NotEqual("none 0px", r.Outline));
+        // One report with every unreachable element and every missing outline, not just the first.
+        using (Assert.Multiple())
+        {
+            foreach (var element in focusable)
+            {
+                await Assert.That(reached.Select(r => r.Element)).Contains(element);
+            }
+
+            foreach (var (element, outline) in reached.Where(r => r.Element != "BODY:" && focusable.Contains(r.Element)))
+            {
+                await Assert.That(outline).IsNotEqualTo("none 0px").Because($"{element} has no visible focus");
+            }
+        }
     }
 }

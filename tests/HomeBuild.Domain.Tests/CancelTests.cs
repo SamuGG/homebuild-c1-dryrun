@@ -8,46 +8,48 @@ public sealed class CancelTests
         return (unit!, reservation);
     }
 
-    [Fact]
-    public void Held_reservation_can_be_cancelled()
+    [Test]
+    public async Task Held_reservation_can_be_cancelled()
     {
         var (_, reservation) = Reserve();
 
-        Assert.IsType<Transitioned>(reservation.Cancel(Now).Value);
-        Assert.IsType<Cancelled>(reservation.State);
+        await Assert.That(reservation.Cancel(Now).Value).IsTypeOf<Transitioned>();
+        await Assert.That(reservation.State).IsTypeOf<Cancelled>();
     }
 
-    [Fact]
-    public void Confirmed_reservation_can_be_cancelled()
+    [Test]
+    public async Task Confirmed_reservation_can_be_cancelled()
     {
         // C4 Lab 4: staff may cancel after the deposit; the API keeps buyers to Held.
         var (_, reservation) = Reserve();
-        Assert.IsType<Transitioned>(reservation.Confirm(Now).Value);
+        await Assert.That(reservation.Confirm(Now).Value).IsTypeOf<Transitioned>();
 
-        Assert.IsType<Transitioned>(reservation.Cancel(Now.AddDays(1)).Value);
-        Assert.IsType<Cancelled>(reservation.State);
+        await Assert.That(reservation.Cancel(Now.AddDays(1)).Value).IsTypeOf<Transitioned>();
+        await Assert.That(reservation.State).IsTypeOf<Cancelled>();
     }
 
-    [Fact]
-    public void Expired_reservation_cannot_be_cancelled()
+    [Test]
+    public async Task Expired_reservation_cannot_be_cancelled()
     {
         var (_, reservation) = Reserve();
         reservation.Expire(Now.AddDays(7));
 
-        Assert.IsType<InvalidTransition>(reservation.Cancel(Now.AddDays(8)).Value);
+        await Assert.That(reservation.Cancel(Now.AddDays(8)).Value).IsTypeOf<InvalidTransition>();
     }
 
-    [Fact]
-    public void Released_unit_is_available_again()
+    [Test]
+    public async Task Released_unit_is_available_again()
     {
         var (unit, _) = Reserve();
 
         unit.Release();
 
-        Assert.Equal(UnitStatus.Available, unit.Status);
+        await Assert.That(unit.Status).IsEqualTo(UnitStatus.Available);
     }
 
-    [Fact]
-    public void Releasing_an_available_unit_throws() =>
-        Assert.Throws<InvalidOperationException>(() => AUnit().Build().Release());
+    [Test]
+    public async Task Releasing_an_available_unit_throws()
+    {
+        Assert.ThrowsExactly<InvalidOperationException>(() => AUnit().Build().Release());
+    }
 }

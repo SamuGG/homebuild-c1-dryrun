@@ -5,27 +5,29 @@ public sealed class RecordBehaviourTests
 {
     private sealed record Brochure(string Title, List<string> Plots);
 
-    [Fact]
-    public void Records_with_equal_list_contents_are_not_equal() =>
-        Assert.NotEqual(new Brochure("Riverside", ["1", "2"]), new Brochure("Riverside", ["1", "2"]));
+    [Test]
+    public async Task Records_with_equal_list_contents_are_not_equal()
+    {
+        await Assert.That(new Brochure("Riverside", ["1", "2"])).IsNotEqualTo(new Brochure("Riverside", ["1", "2"]));
+    }
 
-    [Fact]
-    public void With_copies_share_the_same_list()
+    [Test]
+    public async Task With_copies_share_the_same_list()
     {
         var original = new Brochure("Riverside", ["1"]);
         var copy = original with { Title = "Copy" };
 
         copy.Plots.Add("2");
 
-        Assert.Equal(["1", "2"], original.Plots);
+        await Assert.That(original.Plots).IsEquivalentTo(["1", "2"]);
     }
 
-    [Fact]
-    public void Default_unit_id_is_rejected_because_no_constructor_ran()
+    [Test]
+    public async Task Default_unit_id_is_rejected_because_no_constructor_ran()
     {
         var id = default(UnitId);
 
-        Assert.Equal(Guid.Empty, id.Value);
-        Assert.ThrowsAny<ArgumentException>(() => AUnit().WithId(id).Build());
+        await Assert.That(id.Value).IsEqualTo(Guid.Empty);
+        Assert.Throws<ArgumentException>(() => AUnit().WithId(id).Build());
     }
 }

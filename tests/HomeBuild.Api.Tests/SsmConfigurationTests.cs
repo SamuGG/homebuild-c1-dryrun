@@ -11,10 +11,10 @@ namespace HomeBuild.Api.Tests;
 /// </summary>
 public sealed class SsmConfigurationTests
 {
-    [Fact]
-    public void Ssm_parameters_load_in_staging_configuration()
+    [Test]
+    public async Task Ssm_parameters_load_in_staging_configuration()
     {
-        Assert.SkipUnless(Environment.GetEnvironmentVariable("HOMEBUILD_AWS_TESTS") == "1", "Set HOMEBUILD_AWS_TESTS=1 (and AWS credentials) to run.");
+        Skip.Unless(Environment.GetEnvironmentVariable("HOMEBUILD_AWS_TESTS") == "1", "Set HOMEBUILD_AWS_TESTS=1 (and AWS credentials) to run.");
 
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseEnvironment("Staging")
@@ -23,7 +23,7 @@ public sealed class SsmConfigurationTests
 
         // The SecureString arrives decrypted; the test checks it's there without printing it.
         var secret = configuration["Lab7:TestSecret"];
-        Assert.False(string.IsNullOrEmpty(secret), "Lab7:TestSecret did not load from /homebuild/staging/");
-        Assert.True(secret.Length >= 32);
+        await Assert.That(string.IsNullOrEmpty(secret)).IsFalse().Because("Lab7:TestSecret did not load from /homebuild/staging/");
+        await Assert.That(secret!.Length >= 32).IsTrue();
     }
 }

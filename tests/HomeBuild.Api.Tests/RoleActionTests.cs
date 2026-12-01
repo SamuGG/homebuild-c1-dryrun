@@ -6,6 +6,7 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C4 Lab 4: the brief's table, one row per role and action. Filled from the brief before the code.</summary>
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class RoleActionTests(PostgresFixture postgres)
 {
     private const string Riverside = "0199a4f0-0000-7000-8000-000000000001";
@@ -13,22 +14,56 @@ public sealed class RoleActionTests(PostgresFixture postgres)
     private static readonly Guid Owner = Guid.Parse(TestTokens.BuyerA);
 
     // "buyer" is the owning buyer; "other-buyer" is a buyer who doesn't own the reservation.
-    public static TheoryData<string, string, int> Table => new()
+    public static IEnumerable<(string Role, string Action, int Expected)> Table()
     {
-        { "admin", "create-development", 201 }, { "sales-agent", "create-development", 403 }, { "site-manager", "create-development", 403 }, { "buyer", "create-development", 403 },
-        { "admin", "edit-development", 204 }, { "sales-agent", "edit-development", 403 }, { "site-manager", "edit-development", 403 }, { "buyer", "edit-development", 403 },
-        { "buyer", "reserve-self", 201 }, { "sales-agent", "reserve-for-buyer", 201 }, { "buyer", "reserve-for-buyer", 400 }, { "sales-agent", "reserve-self", 400 },
-        { "admin", "reserve-for-buyer", 403 }, { "site-manager", "reserve-for-buyer", 403 },
-        { "buyer", "read", 200 }, { "other-buyer", "read", 404 }, { "sales-agent", "read", 200 }, { "admin", "read", 200 }, { "site-manager", "read", 403 },
-        { "buyer", "cancel-held", 204 }, { "other-buyer", "cancel-held", 404 }, { "sales-agent", "cancel-held", 204 }, { "admin", "cancel-held", 204 }, { "site-manager", "cancel-held", 403 },
-        { "buyer", "cancel-confirmed", 403 }, { "sales-agent", "cancel-confirmed", 204 }, { "admin", "cancel-confirmed", 204 }, { "site-manager", "cancel-confirmed", 403 },
+        yield return ("admin", "create-development", 201);
+        yield return ("sales-agent", "create-development", 403);
+        yield return ("site-manager", "create-development", 403);
+        yield return ("buyer", "create-development", 403);
+        yield return ("admin", "edit-development", 204);
+        yield return ("sales-agent", "edit-development", 403);
+        yield return ("site-manager", "edit-development", 403);
+        yield return ("buyer", "edit-development", 403);
+        yield return ("buyer", "reserve-self", 201);
+        yield return ("sales-agent", "reserve-for-buyer", 201);
+        yield return ("buyer", "reserve-for-buyer", 400);
+        yield return ("sales-agent", "reserve-self", 400);
+        yield return ("admin", "reserve-for-buyer", 403);
+        yield return ("site-manager", "reserve-for-buyer", 403);
+        yield return ("buyer", "read", 200);
+        yield return ("other-buyer", "read", 404);
+        yield return ("sales-agent", "read", 200);
+        yield return ("admin", "read", 200);
+        yield return ("site-manager", "read", 403);
+        yield return ("buyer", "cancel-held", 204);
+        yield return ("other-buyer", "cancel-held", 404);
+        yield return ("sales-agent", "cancel-held", 204);
+        yield return ("admin", "cancel-held", 204);
+        yield return ("site-manager", "cancel-held", 403);
+        yield return ("buyer", "cancel-confirmed", 403);
+        yield return ("sales-agent", "cancel-confirmed", 204);
+        yield return ("admin", "cancel-confirmed", 204);
+        yield return ("site-manager", "cancel-confirmed", 403);
         // C5 Lab 5: PUT /v2/units/{id}.
-        { "admin", "edit-unit", 204 }, { "sales-agent", "edit-unit", 403 }, { "site-manager", "edit-unit", 403 }, { "buyer", "edit-unit", 403 },
+        yield return ("admin", "edit-unit", 204);
+        yield return ("sales-agent", "edit-unit", 403);
+        yield return ("site-manager", "edit-unit", 403);
+        yield return ("buyer", "edit-unit", 403);
         // C5 Lab 6: the staff board and the buyer's progress.
-        { "admin", "view-board", 200 }, { "site-manager", "view-board", 200 }, { "sales-agent", "view-board", 403 }, { "buyer", "view-board", 403 },
-        { "buyer", "my-progress", 200 }, { "admin", "my-progress", 403 }, { "sales-agent", "my-progress", 403 }, { "site-manager", "my-progress", 403 },
-        { "buyer", "read-deposit", 200 }, { "other-buyer", "read-deposit", 404 }, { "admin", "read-deposit", 200 }, { "sales-agent", "read-deposit", 403 }, { "site-manager", "read-deposit", 403 },
-    };
+        yield return ("admin", "view-board", 200);
+        yield return ("site-manager", "view-board", 200);
+        yield return ("sales-agent", "view-board", 403);
+        yield return ("buyer", "view-board", 403);
+        yield return ("buyer", "my-progress", 200);
+        yield return ("admin", "my-progress", 403);
+        yield return ("sales-agent", "my-progress", 403);
+        yield return ("site-manager", "my-progress", 403);
+        yield return ("buyer", "read-deposit", 200);
+        yield return ("other-buyer", "read-deposit", 404);
+        yield return ("admin", "read-deposit", 200);
+        yield return ("sales-agent", "read-deposit", 403);
+        yield return ("site-manager", "read-deposit", 403);
+    }
 
     private static string TokenFor(string role) => role switch
     {
@@ -37,12 +72,12 @@ public sealed class RoleActionTests(PostgresFixture postgres)
         _ => TestTokens.Access(role),
     };
 
-    [Theory]
-    [MemberData(nameof(Table))]
-    public async Task Role_by_action(string role, string action, int expected)
+    [Test]
+    [MethodDataSource(nameof(Table))]
+    public async Task Role_by_action(string role, string action, int expected, CancellationToken cancellationToken)
     {
         await using var api = await postgres.NewApiAsync();
-        var ct = TestContext.Current.CancellationToken;
+        var ct = cancellationToken;
         using var owner = api.CreateClient();
         owner.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TokenFor("buyer"));
         using var caller = api.CreateClient();
@@ -53,7 +88,7 @@ public sealed class RoleActionTests(PostgresFixture postgres)
         if (action is "read" or "cancel-held" or "cancel-confirmed" or "read-deposit")
         {
             using var created = await owner.PostAsJsonAsync($"/v1/units/{Unit}/reservations", new { deposit = 1_000m, currency = "GBP" }, ct);
-            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+            await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
             reservation = created.Headers.Location;
             if (action == "cancel-confirmed")
             {
@@ -80,6 +115,6 @@ public sealed class RoleActionTests(PostgresFixture postgres)
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 
-        Assert.Equal(expected, (int)response.StatusCode);
+        await Assert.That((int)response.StatusCode).IsEqualTo(expected);
     }
 }
