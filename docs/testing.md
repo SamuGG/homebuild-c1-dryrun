@@ -65,3 +65,12 @@ The build writes the OpenAPI documents to `contracts/` (`openapi.json`, `openapi
 - Payments is its own projects: `HomeBuild.Payments.Core` (commands, events, ports, rules; references only `HomeBuild.Domain`) and `HomeBuild.Payments.Infrastructure` (adapters; references the core). The core referencing the infrastructure is a build error (`MSB4006: There is a circular dependency`). Types are `internal` unless they are the module's contracts; only `HomeBuild.Payments.Tests` sees internals. The API using an internal type: `CS0122: 'PaymentReferences' is inaccessible due to its protection level`.
 - `ReferenceTests` checks each project's allowed HomeBuild references in both the compiled assembly and the project file (an unused `ProjectReference` never reaches the assembly).
 - Gap (for ADR-0005): inside `HomeBuild.Api`, a Sales slice that uses a Catalogue type only inside a method body passes C2's `ModuleTests`, which see types through reflection, not method bodies.
+
+## End-to-end and flakiness (C6 Lab 5)
+
+- `tests/HomeBuild.E2E.Tests` (Playwright, Chromium): the anonymous catalogue journey, the buyer's reservation into My Home, and staff filtering the milestone board; each checks its main pages with the keyboard (every link, button and field reachable by Tab, each with a visible focus outline). Escape closing a dialog is checked on the Development-only `/dev/components` gallery.
+- Opt-in and local: `HOMEBUILD_E2E=1`, the API and web app running, `HOMEBUILD_E2E_OWNER_CONNECTION` (the journeys reset their unit as the database owner). CI has no Cognito sign-in and installs no browser.
+- Sign-in once with `scripts/e2e-users.sh` (it reuses C4's user script and saves Playwright storage state in `tests/HomeBuild.E2E.Tests/.auth/`, git-ignored). The session lives in the web app's in-memory token store, so sign in again after restarting the web app.
+- The buyer journey reserves once per run: keep repeated runs under the API's limit of 10 reservations a minute (the 20-run check pauses 4 s between runs).
+- Islands: the board sets `data-interactive` from `RendererInfo.IsInteractive`; tests wait for `true` before changing anything. Selecting a stage before that (50× CPU throttling, no wait) loses the change.
+- **Flaky tests:** `ExpiryCheckTests` once read `DateTimeOffset.UtcNow` and shared a static list. 23 of 50 seeded orders failed, and with a 5 µs margin the clock failed it 20 of 20 times. Now each test has its own `FakeTimeProvider` and data: 100 of 100 seeded runs pass. No retries anywhere.
