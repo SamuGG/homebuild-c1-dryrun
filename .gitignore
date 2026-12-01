@@ -19,3 +19,6 @@ api-tests/results/
 # C5 Lab 2: Tailwind CLI binaries (84-109 MB), fetched by scripts/tailwind.sh
 tools/.tailwindcss/
 src/HomeBuild.Web/wwwroot/app.css
+
+# C6 Lab 5: Playwright storage state (session cookies)
+tests/HomeBuild.E2E.Tests/.auth/

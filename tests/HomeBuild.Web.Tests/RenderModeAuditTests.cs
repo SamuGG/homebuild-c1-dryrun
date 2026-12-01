@@ -7,6 +7,7 @@ namespace HomeBuild.Web.Tests;
 public sealed class RenderModeAuditTests
 {
     [Fact]
+    // C6 Lab 5: plus the Development-only component gallery (it renders nothing elsewhere).
     public void Board_is_the_only_interactive_component()
     {
         // @rendermode on a component compiles to an attribute derived from RenderModeAttribute.
@@ -15,6 +16,6 @@ public sealed class RenderModeAuditTests
             .Select(t => t.FullName)
             .ToList();
 
-        Assert.Equal(["HomeBuild.Web.Components.Pages.Staff.Board"], interactive);
+        Assert.Equal(["HomeBuild.Web.Components.Pages.Dev.ComponentGallery", "HomeBuild.Web.Components.Pages.Staff.Board"], interactive.Order(StringComparer.Ordinal));
     }
 }

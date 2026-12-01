@@ -7,6 +7,8 @@
 @* C5 Lab 6: the one interactive island. The filter lives in component state, so it survives a reconnect to the same circuit. *@
 <PageTitle>Milestone board</PageTitle>
 
+@* C6 Lab 5: tests wait for this before typing: true once the circuit is live, false while prerendered. *@
+<div data-testid="board" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
 <h1 class="mb-4 text-2xl font-semibold">Milestone board</h1>
 
 @if (board is null)
@@ -58,6 +60,8 @@ else
         <p class="mt-4"><Button OnClick="() => selected = null">Close</Button></p>
     </Dialog>
 }
+
+</div>
 
 @code {
     [Parameter] public Guid Id { get; set; }

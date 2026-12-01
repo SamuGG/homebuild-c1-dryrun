@@ -13,6 +13,7 @@
     <Project Path="tests/HomeBuild.Api.Tests/HomeBuild.Api.Tests.csproj" />
     <Project Path="tests/HomeBuild.Architecture.Tests/HomeBuild.Architecture.Tests.csproj" />
     <Project Path="tests/HomeBuild.Domain.Tests/HomeBuild.Domain.Tests.csproj" />
+    <Project Path="tests/HomeBuild.E2E.Tests/HomeBuild.E2E.Tests.csproj" />
     <Project Path="tests/HomeBuild.Payments.Tests/HomeBuild.Payments.Tests.csproj" />
     <Project Path="tests/HomeBuild.Testing/HomeBuild.Testing.csproj" />
     <Project Path="tests/HomeBuild.Web.Components.Tests/HomeBuild.Web.Components.Tests.csproj" />

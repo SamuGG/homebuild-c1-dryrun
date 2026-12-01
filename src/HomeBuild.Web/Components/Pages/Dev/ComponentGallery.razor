@@ -1,0 +1,28 @@
+@page "/dev/components"
+@rendermode InteractiveServer
+@inject IWebHostEnvironment Environment
+
+@* C6 Lab 5: the component gallery, for keyboard checks no real page offers (a dialog to close with Escape).
+   Development only, so it never ships an interactive circuit to production. *@
+<PageTitle>Component gallery</PageTitle>
+
+@if (!Environment.IsDevelopment())
+{
+    <p>Not available.</p>
+}
+else
+{
+    <div data-testid="gallery" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+        <h1 class="mb-4 text-2xl font-semibold">Component gallery</h1>
+        <Button OnClick="() => open = true">Open dialog</Button>
+        <Dialog Title="Gallery dialog" Open="open" OnClose="() => open = false">
+            <p>Press Escape to close.</p>
+            <Button OnClick="() => open = false">Close</Button>
+        </Dialog>
+        <p data-testid="dialog-state" class="mt-4">@(open ? "open" : "closed")</p>
+    </div>
+}
+
+@code {
+    private bool open;
+}

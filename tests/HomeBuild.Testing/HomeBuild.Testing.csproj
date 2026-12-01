@@ -2,6 +2,11 @@
 
   <!-- C6 Lab 1: test data builders shared by the test projects (not a test project itself). -->
   <ItemGroup>
+    <!-- C6 Lab 5: the seeded orderer, shared by the test projects. -->
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\HomeBuild.Domain\HomeBuild.Domain.csproj" />
   </ItemGroup>
 
