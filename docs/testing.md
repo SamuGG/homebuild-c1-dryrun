@@ -20,3 +20,33 @@ Each layer exists for a class of bug it catches cheaply. Times are from `scripts
 - Names say the behaviour in the C1 style: `Thing_does_X_when_Y` (an underscore-separated sentence).
 - One assertion style: xUnit's `Assert.*`, most specific first (`Assert.IsType<T>` before reading its members).
 - Test data comes from builders (`tests/HomeBuild.Testing`, `using static HomeBuild.Testing.TestData`): `AUnit().Reserved().InDevelopment(dev).Build()`, `AReservation().Expired().Build()`, and `ADevelopment()` in the API tests. Builders are valid by default and change one thing per call; a test sets only what its name is about.
+
+## Rules: boundaries and the tests that bite (C6 Lab 2)
+
+Boundaries are written first, then as named `TheoryData` rows (`TheoryDataRow.WithTestDisplayName`). Each rule was then broken on purpose; the table records which named test failed. A break no test notices gets a new row.
+
+### Deposit (`Unit.Reserve`): minimum ≤ deposit ≤ price, in the price's currency
+Rows in `DepositRuleTests`: zero; minimum minus one penny; minimum; minimum plus one penny; price minus one penny; the price; price plus one penny; and a deposit in another currency.
+
+### Money: amount ≥ 0, ISO 4217 currency, no mixed-currency arithmetic
+Rows in `MoneyRuleTests`: minus one penny; zero; one penny; lower-case, two-letter, four-letter and digit currencies; same-currency sum; mixed-currency sum.
+
+### Reservation state
+`ReservationStateTableTests`: every (state, action) pair, 4 states × 4 actions (expire early, expire due, confirm, cancel) = 16 rows. `Table_covers_every_state_and_action` fails if a state or a transition method has no rows (checked: deleting the `Cancelled → confirm` row fails it with `Not found: Tuple ("Cancelled", "confirm")`).
+
+### Breaks and the tests that caught them
+
+| Rule | Break | Caught by |
+| --- | --- | --- |
+| Deposit minimum | `deposit < minimum` → `<=` | `minimum` |
+| Deposit maximum | `deposit > price` → `>=` | `the price` |
+| Deposit minimum | minimum check removed | `zero`, `minimum minus one penny`, `Deposit_below_minimum_or_above_price_is_rejected(499)`, `Deposit_below_minimum_returns_DepositRejected` |
+| Deposit currency | currency check removed | `Deposit_in_another_currency_than_the_price_throws`, `Deposit_in_other_currency_is_rejected` |
+| Money amount | negative check removed | `minus one penny`, `Money_rejects_negative_amount` |
+| Money currency | upper-case check loosened to any letter | `lower-case currency` |
+| Money addition | mixed-currency check removed | `Adding_mixed_currencies_throws` and two older tests |
+| Cancel | `Confirmed → Cancelled` removed | `Confirmed → cancel → Cancelled`, `Confirmed_reservation_can_be_cancelled` |
+| Expire | `now >= expiresAt` → `>` | `Held → expire due → Expired` (and, through the builder's `Expired()`, every `Expired → …` row) |
+
+## API contract (C6 Lab 2)
+The build writes the OpenAPI documents to `contracts/` (`openapi.json`, `openapi_v2.json`), which are committed. CI builds, then runs `git diff --exit-code contracts/`: any change to the API's shape has to arrive as a reviewed diff in the PR.
