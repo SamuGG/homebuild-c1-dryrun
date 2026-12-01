@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 CONFIG=${CONFIGURATION:-Debug}
 EXTRA=("$@") # e.g. --no-build
 status=0
+failures=""
 table="| Project | Tests | Passed | Skipped | Seconds |\n| --- | --- | --- | --- | --- |\n"
 for project in tests/*Tests/*.csproj; do
   name=$(basename "$project" .csproj)
@@ -18,8 +19,13 @@ for project in tests/*Tests/*.csproj; do
   skipped=$(grep -E '^\s*skipped:' <<<"$out" | tail -1 | grep -oE '[0-9]+')
   seconds=$(python3 -c "print(f'{$end - $start:.1f}')")
   table+="| $name | ${total:-?} | ${passed:-?} | ${skipped:-?} | $seconds |\n"
+  # Name the failures, so a red CI run says which test and why without opening the full log.
+  if grep -qE '^failed ' <<<"$out"; then
+    failures+="$(grep -E -A3 '^failed ' <<<"$out" | grep -vE '^\s+from ')\n"
+  fi
 done
 [[ -n "${HOMEBUILD_TEST_SEED:-}" ]] && table+="\nTest order seed: ${HOMEBUILD_TEST_SEED} (replay with HOMEBUILD_TEST_SEED=${HOMEBUILD_TEST_SEED})\n"
 printf "%b" "$table"
+[[ -n "$failures" ]] && printf "\nFailures:\n%b" "$failures"
 [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && printf "### Test time per project\n\n%b" "$table" >> "$GITHUB_STEP_SUMMARY"
 exit $status

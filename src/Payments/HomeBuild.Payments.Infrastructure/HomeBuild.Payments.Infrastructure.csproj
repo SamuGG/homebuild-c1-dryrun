@@ -1,0 +1,5 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\HomeBuild.Payments.Core\HomeBuild.Payments.Core.csproj" />
+  </ItemGroup>
+</Project>

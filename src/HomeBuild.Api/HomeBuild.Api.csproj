@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HomeBuild.Domain\HomeBuild.Domain.csproj" />
+    <ProjectReference Include="..\Payments\HomeBuild.Payments.Core\HomeBuild.Payments.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

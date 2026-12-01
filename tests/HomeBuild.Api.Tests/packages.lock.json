@@ -614,6 +614,7 @@
           "Asp.Versioning.Mvc.ApiExplorer": "[10.2.1, )",
           "EFCore.NamingConventions": "[11.0.0, )",
           "HomeBuild.Domain": "[1.0.0, )",
+          "HomeBuild.Payments.Core": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
           "Microsoft.EntityFrameworkCore.Relational": "[11.0.0, )",
@@ -623,6 +624,12 @@
       },
       "homebuild.domain": {
         "type": "Project"
+      },
+      "homebuild.payments.core": {
+        "type": "Project",
+        "dependencies": {
+          "HomeBuild.Domain": "[1.0.0, )"
+        }
       },
       "homebuild.testing": {
         "type": "Project",

@@ -1,0 +1,11 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\HomeBuild.Domain\HomeBuild.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- C6 Lab 4: only the module's own test project sees its internals. -->
+    <InternalsVisibleTo Include="HomeBuild.Payments.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -417,6 +417,12 @@
       "homebuild.domain": {
         "type": "Project"
       },
+      "homebuild.payments.core": {
+        "type": "Project",
+        "dependencies": {
+          "HomeBuild.Domain": "[1.0.0, )"
+        }
+      },
       "Npgsql": {
         "type": "CentralTransitive",
         "requested": "[11.0.0, )",
