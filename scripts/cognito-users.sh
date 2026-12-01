@@ -6,7 +6,7 @@ set -euo pipefail
 
 STACK=HomeBuild-Identity
 REGION=${AWS_REGION:-eu-west-2}
-USERS_FILE=${HOMEBUILD_USERS_FILE:-$HOME/homebuild-c4-users.local}
+USERS_FILE=${HOMEBUILD_USERS_FILE:?set HOMEBUILD_USERS_FILE to a path inside the workspace (passwords never go to the home folder)}
 ROLES=(admin sales-agent site-manager buyer)
 TENANTS=(a b)
 # C4 Lab 5: tenant a is C2's demo tenant (the fixed data); tenant b is the first of the C3 seed's 20 tenants.

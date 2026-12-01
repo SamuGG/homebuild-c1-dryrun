@@ -4,14 +4,16 @@ namespace HomeBuild.Web.Tests;
 
 /// <summary>
 /// C5 Lab 4: after a real Cognito sign-in, nothing token-like is reachable from page script. Opt-in and local only
-/// (HOMEBUILD_E2E=1, the web app and API running, HOMEBUILD_TEST_USERS pointing at the generated users file); CI has no
+/// (HOMEBUILD_E2E=1, the web app and API running, HOMEBUILD_TEST_USERS pointing at the generated users file inside the workspace); CI has no
 /// Cognito sign-in. Needs Playwright's Chromium: tests/HomeBuild.Web.Tests/bin/Debug/net11.0/playwright.sh install chromium.
 /// </summary>
 public sealed class BrowserStorageTests
 {
     private static (string Email, string Password) Buyer()
     {
-        var file = Environment.GetEnvironmentVariable("HOMEBUILD_TEST_USERS") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "homebuild-c5-users.local");
+        // An explicit path (inside the workspace): passwords never live in the home folder.
+        var file = Environment.GetEnvironmentVariable("HOMEBUILD_TEST_USERS")
+            ?? throw new InvalidOperationException("Set HOMEBUILD_TEST_USERS to the generated users file.");
         // Lines are "<tenant> <role> <email> <password>".
         var line = File.ReadLines(file).Select(l => l.Split(' ')).First(p => p is ["a", "buyer", _, _]);
         return (line[2], line[3]);
