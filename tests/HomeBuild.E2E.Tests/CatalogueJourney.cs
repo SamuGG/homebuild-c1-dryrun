@@ -1,15 +1,18 @@
+using HomeBuild.Testing;
 using Microsoft.Playwright;
+using TUnit.Playwright;
 
 namespace HomeBuild.E2E.Tests;
 
 /// <summary>C6 Lab 5: the anonymous journey: catalogue → development → unit → its price.</summary>
-public sealed class CatalogueJourney : Journey
+[OptIn(E2E.OptInVariable, E2E.OptInReason)]
+public sealed class CatalogueJourney : PageTest
 {
-    [Fact]
+    [Test]
     public async Task Visitor_browses_to_a_unit_and_sees_its_price()
     {
-        var page = await Browser.NewPageAsync();
-        await page.GotoAsync($"{WebUrl}/developments");
+        var page = Page;
+        await page.GotoAsync($"{E2E.WebUrl}/developments");
         await Keyboard.AssertEverythingReachableWithVisibleFocusAsync(page);
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Riverside Gardens" }).ClickAsync();

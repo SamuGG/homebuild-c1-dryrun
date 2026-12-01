@@ -2,13 +2,13 @@ namespace HomeBuild.Domain.Tests;
 
 public sealed class ReservationTests
 {
-    [Fact]
-    public void Reservation_expires_after_hold_period()
+    [Test]
+    public async Task Reservation_expires_after_hold_period()
     {
         var reservation = AReservation().ReservedAt(Now).Build();
 
-        Assert.Equal(Now.Add(HoldPeriod), reservation.ExpiresAt);
-        Assert.False(reservation.IsExpiredAt(Now.Add(HoldPeriod).AddTicks(-1)));
-        Assert.True(reservation.IsExpiredAt(Now.Add(HoldPeriod)));
+        await Assert.That(reservation.ExpiresAt).IsEqualTo(Now.Add(HoldPeriod));
+        await Assert.That(reservation.IsExpiredAt(Now.Add(HoldPeriod).AddTicks(-1))).IsFalse();
+        await Assert.That(reservation.IsExpiredAt(Now.Add(HoldPeriod))).IsTrue();
     }
 }

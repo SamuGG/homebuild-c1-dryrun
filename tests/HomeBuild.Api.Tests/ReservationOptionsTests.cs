@@ -49,45 +49,45 @@ public sealed class ReservationOptionsTests
         return builder.Build();
     }
 
-    [Fact]
-    public async Task Host_fails_to_start_when_hold_period_is_missing()
+    [Test]
+    public async Task Host_fails_to_start_when_hold_period_is_missing(CancellationToken cancellationToken)
     {
         using var host = BuildHost(With(("Reservation:HoldPeriod", null)));
 
-        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
-        Assert.Contains("HoldPeriod", error.Message, StringComparison.Ordinal);
+        var error = (await Assert.That(() => host.StartAsync(cancellationToken)).ThrowsExactly<OptionsValidationException>())!;
+        await Assert.That(error.Message).Contains("HoldPeriod");
     }
 
-    [Fact]
-    public async Task Host_fails_to_start_when_minimum_deposit_is_zero()
+    [Test]
+    public async Task Host_fails_to_start_when_minimum_deposit_is_zero(CancellationToken cancellationToken)
     {
         using var host = BuildHost(With(("Reservation:MinimumDeposit", "0")));
 
-        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
-        Assert.Contains("MinimumDeposit", error.Message, StringComparison.Ordinal);
+        var error = (await Assert.That(() => host.StartAsync(cancellationToken)).ThrowsExactly<OptionsValidationException>())!;
+        await Assert.That(error.Message).Contains("MinimumDeposit");
     }
 
-    [Fact]
-    public async Task Validation_error_names_every_invalid_setting()
+    [Test]
+    public async Task Validation_error_names_every_invalid_setting(CancellationToken cancellationToken)
     {
         using var host = BuildHost(With(("Reservation:HoldPeriod", "00:10:00"), ("Reservation:MinimumDeposit", "0"), ("Reservation:Currency", "gbp")));
 
-        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(TestContext.Current.CancellationToken));
-        Assert.Contains("HoldPeriod", error.Message, StringComparison.Ordinal);
-        Assert.Contains("MinimumDeposit", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Currency", error.Message, StringComparison.Ordinal);
+        var error = (await Assert.That(() => host.StartAsync(cancellationToken)).ThrowsExactly<OptionsValidationException>())!;
+        await Assert.That(error.Message).Contains("HoldPeriod");
+        await Assert.That(error.Message).Contains("MinimumDeposit");
+        await Assert.That(error.Message).Contains("Currency");
     }
 
     // Break: without ValidateOnStart the host starts, and the bad setting fails only when something first reads it.
-    [Fact]
-    public async Task Without_ValidateOnStart_the_failure_moves_to_first_use()
+    [Test]
+    public async Task Without_ValidateOnStart_the_failure_moves_to_first_use(CancellationToken cancellationToken)
     {
         using var host = BuildHost(With(("Reservation:MinimumDeposit", "0")), validateOnStart: false);
 
-        await host.StartAsync(TestContext.Current.CancellationToken);
+        await host.StartAsync(cancellationToken);
 
         var options = host.Services.GetRequiredService<IOptions<ReservationOptions>>();
-        Assert.Throws<OptionsValidationException>(() => options.Value);
-        await host.StopAsync(TestContext.Current.CancellationToken);
+        await Assert.That(() => options.Value).ThrowsExactly<OptionsValidationException>();
+        await host.StopAsync(cancellationToken);
     }
 }

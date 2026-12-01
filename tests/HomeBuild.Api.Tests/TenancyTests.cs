@@ -9,6 +9,7 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 7 acceptance tests: query filters (layer 1) and row-level security (layer 2).</summary>
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class TenancyTests(PostgresFixture postgres)
 {
     private static readonly Guid TenantB = Guid.Parse("0199a4f0-0000-7000-8004-0000000000bb");
@@ -23,7 +24,7 @@ public sealed class TenancyTests(PostgresFixture postgres)
     private static async Task AddTenantBAsync(string ownerConnection)
     {
         await using var connection = new NpgsqlConnection(ownerConnection);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await connection.OpenAsync(TestContext.Current!.Execution.CancellationToken);
         await using var insert = new NpgsqlCommand("""
             INSERT INTO catalogue.developments (id, name, deposit_strategy, tenant_id) VALUES (@dev, 'Tenant B Heights', 'fixed', @tenant);
             INSERT INTO catalogue.units (id, development_id, plot_number, price_amount, price_currency, name, description, tenant_id)
@@ -34,19 +35,19 @@ public sealed class TenancyTests(PostgresFixture postgres)
         insert.Parameters.AddWithValue("dev", DevelopmentB);
         insert.Parameters.AddWithValue("unit", UnitB);
         insert.Parameters.AddWithValue("tenant", TenantB);
-        await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        await insert.ExecuteNonQueryAsync(TestContext.Current!.Execution.CancellationToken);
     }
 
     private static async Task<long> CountUnitsAsync(string connectionString)
     {
         await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await connection.OpenAsync(TestContext.Current!.Execution.CancellationToken);
         await using var count = new NpgsqlCommand("SELECT count(*) FROM catalogue.units", connection);
-        return (long)(await count.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+        return (long)(await count.ExecuteScalarAsync(TestContext.Current!.Execution.CancellationToken))!;
     }
 
-    [Fact]
-    public async Task Tenant_A_cannot_read_tenant_B_units_through_the_API()
+    [Test]
+    public async Task Tenant_A_cannot_read_tenant_B_units_through_the_API(CancellationToken cancellationToken)
     {
         await using var api = await postgres.NewApiAsync();
         await AddTenantBAsync(api.ConnectionString);
@@ -58,19 +59,19 @@ public sealed class TenancyTests(PostgresFixture postgres)
         b.DefaultRequestHeaders.Remove("X-Tenant-Id");
         b.DefaultRequestHeaders.Add("X-Tenant-Id", TenantB.ToString());
 
-        using var other = await demo.GetAsync($"/v1/units/{UnitB}", TestContext.Current.CancellationToken);
-        using var own = await b.GetAsync($"/v1/units/{UnitB}", TestContext.Current.CancellationToken);
-        var demoPage = await demo.GetFromJsonAsync<DevelopmentPage>("/v1/developments", TestContext.Current.CancellationToken);
-        var bPage = await b.GetFromJsonAsync<DevelopmentPage>("/v1/developments", TestContext.Current.CancellationToken);
+        using var other = await demo.GetAsync($"/v1/units/{UnitB}", cancellationToken);
+        using var own = await b.GetAsync($"/v1/units/{UnitB}", cancellationToken);
+        var demoPage = await demo.GetFromJsonAsync<DevelopmentPage>("/v1/developments", cancellationToken);
+        var bPage = await b.GetFromJsonAsync<DevelopmentPage>("/v1/developments", cancellationToken);
 
-        Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, own.StatusCode);
-        Assert.DoesNotContain(demoPage!.Items, d => d.Id == DevelopmentB);
-        Assert.Equal([DevelopmentB], bPage!.Items.Select(d => d.Id));
+        await Assert.That(other.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(own.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(demoPage!.Items).DoesNotContain(d => d.Id == DevelopmentB);
+        await Assert.That(bPage!.Items.Select(d => d.Id)).IsEquivalentTo([DevelopmentB]);
     }
 
-    [Fact]
-    public async Task IgnoreQueryFilters_still_returns_only_current_tenant_rows()
+    [Test]
+    public async Task IgnoreQueryFilters_still_returns_only_current_tenant_rows(CancellationToken cancellationToken)
     {
         await using var api = await postgres.NewApiAsync();
         await AddTenantBAsync(api.ConnectionString);
@@ -79,25 +80,25 @@ public sealed class TenancyTests(PostgresFixture postgres)
         var db = scope.ServiceProvider.GetRequiredService<CatalogueDbContext>();
 
         // Layer 1 switched off, and raw SQL that no filter sees: RLS still limits both to the demo tenant's six units.
-        var unfiltered = await db.Units.IgnoreQueryFilters().CountAsync(TestContext.Current.CancellationToken);
-        var raw = await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM catalogue.units").SingleAsync(TestContext.Current.CancellationToken);
+        var unfiltered = await db.Units.IgnoreQueryFilters().CountAsync(cancellationToken);
+        var raw = await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM catalogue.units").SingleAsync(cancellationToken);
 
-        Assert.Equal(6, unfiltered);
-        Assert.Equal(6, raw);
+        await Assert.That(unfiltered).IsEqualTo(6);
+        await Assert.That(raw).IsEqualTo(6);
     }
 
-    [Fact]
+    [Test]
     public async Task Missing_tenant_setting_returns_no_rows()
     {
         await using var api = await postgres.NewApiAsync();
 
         // The app role, no app.tenant_id: the policy compares with NULL, so nothing matches (and nothing errors).
-        Assert.Equal(0, await CountUnitsAsync(api.AppConnectionString));
-        Assert.Equal(6, await CountUnitsAsync(api.ConnectionString));
+        await Assert.That(await CountUnitsAsync(api.AppConnectionString)).IsEqualTo(0);
+        await Assert.That(await CountUnitsAsync(api.ConnectionString)).IsEqualTo(6);
     }
 
-    [Fact]
-    public async Task Pooled_connection_does_not_keep_previous_tenant()
+    [Test]
+    public async Task Pooled_connection_does_not_keep_previous_tenant(CancellationToken cancellationToken)
     {
         await using var api = await postgres.NewApiAsync();
         // One pooled connection, and no reset when it goes back: a session-level setting would survive into the next use.
@@ -107,17 +108,17 @@ public sealed class TenancyTests(PostgresFixture postgres)
         options.AddInterceptors(new TenantTransactionInterceptor(tenant), new TenantCommandInterceptor(tenant));
         await using (var db = new CatalogueDbContext(options.Options, tenant))
         {
-            Assert.Equal(6, await db.Units.CountAsync(TestContext.Current.CancellationToken));
+            await Assert.That(await db.Units.CountAsync(cancellationToken)).IsEqualTo(6);
         }
 
         // The same physical connection, with no tenant this time.
         await using var connection = new NpgsqlConnection(pooled);
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await connection.OpenAsync(cancellationToken);
         await using var check = new NpgsqlCommand("SELECT coalesce(current_setting('app.tenant_id', true), ''), (SELECT count(*) FROM catalogue.units)", connection);
-        await using var reader = await check.ExecuteReaderAsync(TestContext.Current.CancellationToken);
-        await reader.ReadAsync(TestContext.Current.CancellationToken);
+        await using var reader = await check.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
 
-        Assert.Equal("", reader.GetString(0));
-        Assert.Equal(0, reader.GetInt64(1));
+        await Assert.That(reader.GetString(0)).IsEqualTo("");
+        await Assert.That(reader.GetInt64(1)).IsEqualTo(0);
     }
 }

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Tests;
 
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class LifetimeTests(PostgresFixture postgres)
 {
     // A singleton that captures a scoped service: the bug scope validation exists to catch.
@@ -17,8 +18,8 @@ public sealed class LifetimeTests(PostgresFixture postgres)
         public ReservationOptions Options => options.Value;
     }
 
-    [Fact]
-    public void Singleton_depending_on_scoped_service_fails_at_startup()
+    [Test]
+    public async Task Singleton_depending_on_scoped_service_fails_at_startup()
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -32,34 +33,34 @@ public sealed class LifetimeTests(PostgresFixture postgres)
         builder.Services.AddReservationOptions();
         builder.Services.AddSingleton<CaptiveHolder>();
 
-        var error = Assert.Throws<AggregateException>(() => builder.Build());
+        var error = (await Assert.That(() => builder.Build()).ThrowsExactly<AggregateException>())!;
 
-        Assert.Contains("IOptionsSnapshot", error.Message, StringComparison.Ordinal);
-        Assert.Contains(nameof(CaptiveHolder), error.Message, StringComparison.Ordinal);
+        await Assert.That(error.Message).Contains("IOptionsSnapshot");
+        await Assert.That(error.Message).Contains(nameof(CaptiveHolder));
     }
 
-    [Fact]
+    [Test]
     public async Task Container_builds_with_scope_validation_on()
     {
         using var factory = await postgres.NewApiAsync();
 
-        Assert.NotNull(factory.Services.GetRequiredService<HomeBuild.Domain.ReservationPolicy>());
+        await Assert.That(factory.Services.GetRequiredService<HomeBuild.Domain.ReservationPolicy>()).IsNotNull();
     }
 
     // Orchard Fields uses "percentage": plot 1 costs 310 000, so the minimum is 15 500.
-    [Fact]
-    public async Task Development_with_percentage_deposit_uses_percentage_strategy()
+    [Test]
+    public async Task Development_with_percentage_deposit_uses_percentage_strategy(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
         const string orchardPlot1 = "/v1/units/0199a4f0-0000-7000-8001-000000000004/reservations";
 
-        using var low = await client.PostAsJsonAsync(orchardPlot1, new { buyerId = Guid.CreateVersion7(), deposit = 1_000m, currency = "GBP" }, TestContext.Current.CancellationToken);
-        using var enough = await client.PostAsJsonAsync(orchardPlot1, new { buyerId = Guid.CreateVersion7(), deposit = 15_500m, currency = "GBP" }, TestContext.Current.CancellationToken);
+        using var low = await client.PostAsJsonAsync(orchardPlot1, new { buyerId = Guid.CreateVersion7(), deposit = 1_000m, currency = "GBP" }, cancellationToken);
+        using var enough = await client.PostAsJsonAsync(orchardPlot1, new { buyerId = Guid.CreateVersion7(), deposit = 15_500m, currency = "GBP" }, cancellationToken);
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, low.StatusCode);
-        var problem = JsonElement.Parse(await low.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(15_500m, problem.GetProperty("minimum").GetDecimal());
-        Assert.Equal(HttpStatusCode.Created, enough.StatusCode);
+        await Assert.That(low.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        var problem = JsonElement.Parse(await low.Content.ReadAsStringAsync(cancellationToken));
+        await Assert.That(problem.GetProperty("minimum").GetDecimal()).IsEqualTo(15_500m);
+        await Assert.That(enough.StatusCode).IsEqualTo(HttpStatusCode.Created);
     }
 }

@@ -10,24 +10,24 @@ namespace HomeBuild.Domain.Tests;
 /// </summary>
 public sealed class ExpiryCheckTests
 {
-    [Fact]
-    public void Reservation_held_until_just_after_now_is_not_expired()
+    [Test]
+    public async Task Reservation_held_until_just_after_now_is_not_expired()
     {
         var clock = new FakeTimeProvider(Now);
         var reservation = AReservation().ReservedAt(clock.GetUtcNow() - HoldPeriod + TimeSpan.FromMilliseconds(2)).Build();
 
-        Assert.False(reservation.IsExpiredAt(clock.GetUtcNow()));
+        await Assert.That(reservation.IsExpiredAt(clock.GetUtcNow())).IsFalse();
 
         clock.Advance(TimeSpan.FromMilliseconds(2));
-        Assert.True(reservation.IsExpiredAt(clock.GetUtcNow()));
+        await Assert.That(reservation.IsExpiredAt(clock.GetUtcNow())).IsTrue();
     }
 
-    [Fact]
-    public void Reservations_within_their_hold_are_not_expired()
+    [Test]
+    public async Task Reservations_within_their_hold_are_not_expired()
     {
         var clock = new FakeTimeProvider(Now);
         Reservation[] reservations = [AReservation().ReservedAt(clock.GetUtcNow()).Build(), AReservation().ReservedAt(clock.GetUtcNow().AddDays(-6)).Build()];
 
-        Assert.DoesNotContain(reservations, r => r.IsExpiredAt(clock.GetUtcNow()));
+        await Assert.That(reservations).DoesNotContain(r => r.IsExpiredAt(clock.GetUtcNow()));
     }
 }

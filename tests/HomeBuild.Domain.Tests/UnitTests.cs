@@ -2,50 +2,56 @@ namespace HomeBuild.Domain.Tests;
 
 public sealed class UnitTests
 {
-    [Fact]
-    public void Unit_rejects_zero_price() =>
-        Assert.ThrowsAny<ArgumentException>(() => AUnit().PricedAt(0m).Build());
+    [Test]
+    public async Task Unit_rejects_zero_price()
+    {
+        await Assert.That(() => AUnit().PricedAt(0m).Build()).Throws<ArgumentException>();
+    }
 
-    [Fact]
-    public void Unit_rejects_default_id() =>
-        Assert.ThrowsAny<ArgumentException>(() => AUnit().WithId(default).Build());
+    [Test]
+    public async Task Unit_rejects_default_id()
+    {
+        await Assert.That(() => AUnit().WithId(default).Build()).Throws<ArgumentException>();
+    }
 
-    [Fact]
-    public void Reserving_available_unit_creates_reservation_and_marks_unit_reserved()
+    [Test]
+    public async Task Reserving_available_unit_creates_reservation_and_marks_unit_reserved()
     {
         var unit = AUnit().Build();
         var buyer = BuyerId.New();
 
-        var reservation = Assert.IsType<Reserved>(unit.Reserve(buyer, Pounds(1_000m), MinimumDeposit, HoldPeriod, Now).Value).Reservation;
+        var reservation = (await Assert.That(unit.Reserve(buyer, Pounds(1_000m), MinimumDeposit, HoldPeriod, Now).Value).IsTypeOf<Reserved>())!.Reservation;
 
-        Assert.Equal(UnitStatus.Reserved, unit.Status);
-        Assert.Equal(unit.Id, reservation.UnitId);
-        Assert.Equal(buyer, reservation.BuyerId);
+        await Assert.That(unit.Status).IsEqualTo(UnitStatus.Reserved);
+        await Assert.That(reservation.UnitId).IsEqualTo(unit.Id);
+        await Assert.That(reservation.BuyerId).IsEqualTo(buyer);
     }
 
-    [Fact]
-    public void Reserving_reserved_unit_fails()
+    [Test]
+    public async Task Reserving_reserved_unit_fails()
     {
         var unit = AUnit().Reserved().Build();
 
         var result = unit.Reserve(BuyerId.New(), Pounds(1_000m), MinimumDeposit, HoldPeriod, Now);
 
-        Assert.IsType<UnitUnavailable>(result.Value);
+        await Assert.That(result.Value).IsTypeOf<UnitUnavailable>();
     }
 
-    [Theory]
-    [InlineData(499)]
-    [InlineData(250_001)]
-    public void Deposit_below_minimum_or_above_price_is_rejected(int deposit) =>
-        Assert.IsType<DepositRejected>(AUnit().PricedAt(250_000m).Build().Reserve(BuyerId.New(), Pounds(deposit), MinimumDeposit, HoldPeriod, Now).Value);
+    [Test]
+    [Arguments(499)]
+    [Arguments(250_001)]
+    public async Task Deposit_below_minimum_or_above_price_is_rejected(int deposit)
+    {
+        await Assert.That(AUnit().PricedAt(250_000m).Build().Reserve(BuyerId.New(), Pounds(deposit), MinimumDeposit, HoldPeriod, Now).Value).IsTypeOf<DepositRejected>();
+    }
 
-    [Fact]
-    public void Deposit_in_other_currency_is_rejected()
+    [Test]
+    public async Task Deposit_in_other_currency_is_rejected()
     {
         // "Other" relative to the unit's price, not a fixed currency: the test holds whatever the builders' default is.
         var unit = AUnit().Build();
         var other = unit.Price.Currency == "EUR" ? "USD" : "EUR";
 
-        Assert.ThrowsAny<ArgumentException>(() => unit.Reserve(BuyerId.New(), new Money(1_000m, other), MinimumDeposit, HoldPeriod, Now));
+        await Assert.That(() => unit.Reserve(BuyerId.New(), new Money(1_000m, other), MinimumDeposit, HoldPeriod, Now)).Throws<ArgumentException>();
     }
 }

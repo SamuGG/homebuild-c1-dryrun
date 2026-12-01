@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 1: module and slice boundaries, checked by reflection (C6 replaces these with compiler-enforced ones).</summary>
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ModuleTests(PostgresFixture postgres)
 {
     private const string ModulesNamespace = "HomeBuild.Api.Modules.";
@@ -27,7 +28,7 @@ public sealed class ModuleTests(PostgresFixture postgres)
     static IEnumerable<Type> Unwrap(Type t) =>
         t.IsGenericType ? t.GetGenericArguments().SelectMany(Unwrap).Prepend(t) : [t];
 
-    [Fact]
+    [Test]
     public async Task Program_maps_only_module_entry_points()
     {
         using var factory = await postgres.NewApiAsync();
@@ -37,13 +38,15 @@ public sealed class ModuleTests(PostgresFixture postgres)
                 || !(route.StartsWith("/openapi/", StringComparison.Ordinal) || route.StartsWith("/scalar", StringComparison.Ordinal) || route == "/me"))
             .ToList();
 
-        Assert.NotEmpty(endpoints);
-        Assert.All(endpoints, e => Assert.Contains(
-            e.Metadata.GetMetadata<ITagsMetadata>()?.Tags ?? [], tag => Modules.Contains(tag)));
+        await Assert.That(endpoints).IsNotEmpty();
+        foreach (var endpoint in endpoints)
+        {
+            await Assert.That(endpoint.Metadata.GetMetadata<ITagsMetadata>()?.Tags ?? []).Contains(tag => Modules.Contains(tag));
+        }
     }
 
-    [Fact]
-    public void Adding_a_slice_changes_one_folder()
+    [Test]
+    public async Task Adding_a_slice_changes_one_folder()
     {
         var violations =
             from type in ApiTypes
@@ -54,11 +57,11 @@ public sealed class ModuleTests(PostgresFixture postgres)
             where usedSlice is not null && usedSlice != slice
             select $"{type.FullName} ({slice}) uses {used.FullName} ({usedSlice})";
 
-        Assert.Empty(violations.Distinct());
+        await Assert.That(violations.Distinct()).IsEmpty();
     }
 
-    [Fact]
-    public void Sales_does_not_reference_Catalogue_internals()
+    [Test]
+    public async Task Sales_does_not_reference_Catalogue_internals()
     {
         var violations =
             from type in ApiTypes
@@ -67,7 +70,7 @@ public sealed class ModuleTests(PostgresFixture postgres)
             where used.Namespace?.StartsWith(ModulesNamespace + "Catalogue", StringComparison.Ordinal) == true && !used.IsVisible
             select $"{type.FullName} uses {used.FullName}";
 
-        Assert.Empty(violations.Distinct());
+        await Assert.That(violations.Distinct()).IsEmpty();
     }
 
     private static string? SliceOf(Type type)

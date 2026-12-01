@@ -25,33 +25,47 @@ public sealed class ReservationStateTableTests
         [nameof(Cancelled)] = b => b.Cancelled(),
     };
 
-    // (state, action, the state it moves to, or null when the transition is refused)
-    public static TheoryData<string, string, string?> Table =>
-    [
-        Row(nameof(Held), "expire early", null),
-        Row(nameof(Held), "expire due", nameof(Expired)),
-        Row(nameof(Held), "confirm", nameof(Confirmed)),
-        Row(nameof(Held), "cancel", nameof(Cancelled)),
-        Row(nameof(Expired), "expire early", null),
-        Row(nameof(Expired), "expire due", null),
-        Row(nameof(Expired), "confirm", null),
-        Row(nameof(Expired), "cancel", null),
-        Row(nameof(Confirmed), "expire early", null),
-        Row(nameof(Confirmed), "expire due", null),
-        Row(nameof(Confirmed), "confirm", null),
-        Row(nameof(Confirmed), "cancel", nameof(Cancelled)), // C4 Lab 4: staff cancel after the deposit
-        Row(nameof(Cancelled), "expire early", null),
-        Row(nameof(Cancelled), "expire due", null),
-        Row(nameof(Cancelled), "confirm", null),
-        Row(nameof(Cancelled), "cancel", null),
-    ];
+    // The expected result of every (state, action) pair: the state it moves to, or null when the transition is refused.
+    private static readonly Dictionary<(string State, string Action), string?> Expected = new()
+    {
+        [(nameof(Held), "expire early")] = null,
+        [(nameof(Held), "expire due")] = nameof(Expired),
+        [(nameof(Held), "confirm")] = nameof(Confirmed),
+        [(nameof(Held), "cancel")] = nameof(Cancelled),
+        [(nameof(Expired), "expire early")] = null,
+        [(nameof(Expired), "expire due")] = null,
+        [(nameof(Expired), "confirm")] = null,
+        [(nameof(Expired), "cancel")] = null,
+        [(nameof(Confirmed), "expire early")] = null,
+        [(nameof(Confirmed), "expire due")] = null,
+        [(nameof(Confirmed), "confirm")] = null,
+        [(nameof(Confirmed), "cancel")] = nameof(Cancelled), // C4 Lab 4: staff cancel after the deposit
+        [(nameof(Cancelled), "expire early")] = null,
+        [(nameof(Cancelled), "expire due")] = null,
+        [(nameof(Cancelled), "confirm")] = null,
+        [(nameof(Cancelled), "cancel")] = null,
+    };
 
-    private static TheoryDataRow<string, string, string?> Row(string state, string action, string? to) =>
-        new TheoryDataRow<string, string, string?>(state, action, to).WithTestDisplayName($"{state} → {action} → {to ?? "refused"}");
+    private static IEnumerable<string> StateNames() =>
+        typeof(ReservationState).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(ReservationState))).Select(t => t.Name).Order(StringComparer.Ordinal);
 
-    [Theory]
-    [MemberData(nameof(Table))]
-    public void Transition(string state, string action, string? to)
+    // A row for every (state, action) pair, from reflection and the actions table; a pair missing from Expected throws, so a
+    // new state or action fails until it has an expected result.
+    public static IEnumerable<TestDataRow<(string State, string Action, string? To)>> Table()
+    {
+        foreach (var state in StateNames())
+        {
+            foreach (var action in Actions.Keys)
+            {
+                var to = Expected[(state, action)];
+                yield return new((state, action, to), DisplayName: $"{state} → {action} → {to ?? "refused"}");
+            }
+        }
+    }
+
+    [Test]
+    [MethodDataSource(nameof(Table))]
+    public async Task Transition(string state, string action, string? to)
     {
         var reservation = States[state](AReservation()).Build();
 
@@ -59,25 +73,27 @@ public sealed class ReservationStateTableTests
 
         if (to is null)
         {
-            Assert.IsType<InvalidTransition>(result.Value);
-            Assert.Equal(state, reservation.State.GetType().Name); // a refused transition changes nothing
+            await Assert.That(result.Value).IsTypeOf<InvalidTransition>();
+            await Assert.That(reservation.State.GetType().Name).IsEqualTo(state); // a refused transition changes nothing
         }
         else
         {
-            Assert.Equal(to, Assert.IsType<Transitioned>(result.Value).To.GetType().Name);
-            Assert.Equal(to, reservation.State.GetType().Name);
+            await Assert.That((await Assert.That(result.Value).IsTypeOf<Transitioned>())!.To.GetType().Name).IsEqualTo(to);
+            await Assert.That(reservation.State.GetType().Name).IsEqualTo(to);
         }
     }
 
-    [Fact]
-    public void Table_covers_every_state_and_action()
+    [Test]
+    public async Task Table_covers_every_state_and_action()
     {
-        var states = typeof(ReservationState).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(ReservationState))).Select(t => t.Name).ToHashSet();
-        var methods = typeof(Reservation).GetMethods().Where(m => m.ReturnType == typeof(TransitionResult)).Select(m => m.Name.ToLowerInvariant()).ToHashSet();
-        var rows = Table.Select(r => ((ITheoryDataRow)r).GetData()).Select(d => ((string)d[0]!, (string)d[1]!)).ToHashSet();
+        var states = StateNames().ToList();
+        var methods = typeof(Reservation).GetMethods().Where(m => m.ReturnType == typeof(TransitionResult)).Select(m => m.Name.ToLowerInvariant()).Order(StringComparer.Ordinal).ToList();
 
-        Assert.Equal(states, States.Keys.ToHashSet());
-        Assert.Equal(methods, Actions.Keys.Select(a => a.Split(' ')[0]).ToHashSet());
-        Assert.All(from s in states from a in Actions.Keys select (s, a), pair => Assert.Contains(pair, rows));
+        await Assert.That(States.Keys.Order(StringComparer.Ordinal)).IsEquivalentTo(states);
+        await Assert.That(Actions.Keys.Select(a => a.Split(' ')[0]).Distinct().Order(StringComparer.Ordinal)).IsEquivalentTo(methods);
+        foreach (var pair in from s in states from a in Actions.Keys select (s, a))
+        {
+            await Assert.That(Expected.ContainsKey(pair)).IsTrue().Because($"no expected result for {pair}");
+        }
     }
 }

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 4 acceptance tests.</summary>
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ProblemDetailsTests(PostgresFixture postgres)
 {
     private const string Plot2 = "/v1/units/0199a4f0-0000-7000-8001-000000000002/reservations";
@@ -18,8 +19,8 @@ public sealed class ProblemDetailsTests(PostgresFixture postgres)
 
     private static async Task<JsonElement> ProblemOf(HttpResponseMessage response)
     {
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        return JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        await Assert.That(response.Content.Headers.ContentType?.MediaType).IsEqualTo("application/problem+json");
+        return JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current!.Execution.CancellationToken));
     }
 
     // A test-only endpoint that throws, inside the API's real pipeline (after its exception handler).
@@ -35,53 +36,53 @@ public sealed class ProblemDetailsTests(PostgresFixture postgres)
         };
     }
 
-    [Fact]
-    public async Task Invalid_reserve_request_returns_400_with_field_errors()
+    [Test]
+    public async Task Invalid_reserve_request_returns_400_with_field_errors(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync(Plot2, Body(deposit: -1m, currency: "pounds"), TestContext.Current.CancellationToken);
+        using var response = await client.PostAsJsonAsync(Plot2, Body(deposit: -1m, currency: "pounds"), cancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
         var errors = (await ProblemOf(response)).GetProperty("errors");
-        Assert.True(errors.TryGetProperty("Deposit", out _));
-        Assert.True(errors.TryGetProperty("Currency", out _));
+        await Assert.That(errors.TryGetProperty("Deposit", out _)).IsTrue();
+        await Assert.That(errors.TryGetProperty("Currency", out _)).IsTrue();
     }
 
-    [Fact]
-    public async Task Unit_unavailable_returns_problem_with_type_uri()
+    [Test]
+    public async Task Unit_unavailable_returns_problem_with_type_uri(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
-        using var first = await client.PostAsJsonAsync(Plot2, Body(), TestContext.Current.CancellationToken);
+        using var first = await client.PostAsJsonAsync(Plot2, Body(), cancellationToken);
 
-        using var second = await client.PostAsJsonAsync(Plot2, Body(), TestContext.Current.CancellationToken);
+        using var second = await client.PostAsJsonAsync(Plot2, Body(), cancellationToken);
 
-        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
-        Assert.Equal("https://homebuild.dev/problems/unit-unavailable", (await ProblemOf(second)).GetProperty("type").GetString());
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
+        await Assert.That((await ProblemOf(second)).GetProperty("type").GetString()).IsEqualTo("https://homebuild.dev/problems/unit-unavailable");
     }
 
-    [Fact]
-    public async Task Unhandled_exception_returns_500_problem_without_details()
+    [Test]
+    public async Task Unhandled_exception_returns_500_problem_without_details(CancellationToken cancellationToken)
     {
         using var factory = await WithThrowingEndpoint();
         using var client = factory.CreateClient();
 
-        using var response = await client.GetAsync("/test/throw", TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync("/test/throw", cancellationToken);
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.InternalServerError);
         var body = (await ProblemOf(response)).ToString();
-        Assert.DoesNotContain("secret detail", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("InvalidOperationException", body, StringComparison.Ordinal);
+        await Assert.That(body).DoesNotContain("secret detail");
+        await Assert.That(body).DoesNotContain("InvalidOperationException");
     }
 
-    [Fact]
-    public async Task Every_problem_has_traceId()
+    [Test]
+    public async Task Every_problem_has_traceId(CancellationToken cancellationToken)
     {
         using var factory = await WithThrowingEndpoint();
         using var client = factory.CreateClient();
-        var ct = TestContext.Current.CancellationToken;
+        var ct = cancellationToken;
 
         using var invalid = await client.PostAsJsonAsync(Plot2, Body(deposit: -1m), ct);
         using var created = await client.PostAsJsonAsync(Plot2, Body(), ct);
@@ -94,9 +95,9 @@ public sealed class ProblemDetailsTests(PostgresFixture postgres)
         foreach (var response in new[] { invalid, conflict, rejected, notFound, failed, emptyId })
         {
             var problem = await ProblemOf(response);
-            Assert.True(problem.TryGetProperty("traceId", out var traceId) && traceId.GetString() is { Length: > 0 }, $"{(int)response.StatusCode}: {problem}");
+            await Assert.That(problem.TryGetProperty("traceId", out var traceId) && traceId.GetString() is { Length: > 0 }).IsTrue().Because($"{(int)response.StatusCode}: {problem}");
         }
 
-        Assert.Equal(HttpStatusCode.BadRequest, emptyId.StatusCode);
+        await Assert.That(emptyId.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 }

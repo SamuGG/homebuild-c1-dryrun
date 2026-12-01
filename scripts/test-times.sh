@@ -12,7 +12,8 @@ table="| Project | Tests | Passed | Skipped | Seconds |\n| --- | --- | --- | ---
 for project in tests/*Tests/*.csproj; do
   name=$(basename "$project" .csproj)
   start=$(date +%s.%N 2>/dev/null || python3 -c 'import time;print(time.time())')
-  out=$(dotnet test --project "$project" -c "$CONFIG" "${EXTRA[@]}" 2>&1 | sed -E $'s/\x1b\\[[0-9;]*[A-Za-z]//g') || status=1
+  # ${EXTRA[@]+…}: macOS's bash 3.2 treats an empty array as unbound under set -u.
+  out=$(dotnet test --project "$project" -c "$CONFIG" ${EXTRA[@]+"${EXTRA[@]}"} 2>&1 | sed -E $'s/\x1b\\[[0-9;]*[A-Za-z]//g') || status=1
   end=$(date +%s.%N 2>/dev/null || python3 -c 'import time;print(time.time())')
   total=$(grep -E '^\s*total:' <<<"$out" | tail -1 | grep -oE '[0-9]+')
   passed=$(grep -E '^\s*succeeded:' <<<"$out" | tail -1 | grep -oE '[0-9]+')
@@ -24,7 +25,6 @@ for project in tests/*Tests/*.csproj; do
     failures+="$(grep -E -A3 '^failed ' <<<"$out" | grep -vE '^\s+from ')\n"
   fi
 done
-[[ -n "${HOMEBUILD_TEST_SEED:-}" ]] && table+="\nTest order seed: ${HOMEBUILD_TEST_SEED} (replay with HOMEBUILD_TEST_SEED=${HOMEBUILD_TEST_SEED})\n"
 printf "%b" "$table"
 [[ -n "$failures" ]] && printf "\nFailures:\n%b" "$failures"
 [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && printf "### Test time per project\n\n%b" "$table" >> "$GITHUB_STEP_SUMMARY"

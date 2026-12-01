@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 4 acceptance tests.</summary>
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class PerformanceTests(PostgresFixture postgres)
 {
     private const string Riverside = "0199a4f0-0000-7000-8000-000000000001";
@@ -23,22 +24,22 @@ public sealed class PerformanceTests(PostgresFixture postgres)
         return (factory, counter);
     }
 
-    [Fact]
-    public async Task Development_page_issues_at_most_three_queries()
+    [Test]
+    public async Task Development_page_issues_at_most_three_queries(CancellationToken cancellationToken)
     {
         var (factory, counter) = await CountingApiAsync();
         using var _ = factory;
         using var client = factory.CreateClient();
         counter.Reset();
 
-        using var response = await client.GetAsync($"/v1/developments/{Riverside}/page", TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync($"/v1/developments/{Riverside}/page", cancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.True(counter.Count <= 3, $"{counter.Count} queries:\n{string.Join("\n---\n", counter.Commands)}");
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(counter.Count <= 3).IsTrue().Because($"{counter.Count} queries:\n{string.Join("\n---\n", counter.Commands)}");
     }
 
-    [Fact]
-    public async Task Expiry_updates_in_one_statement()
+    [Test]
+    public async Task Expiry_updates_in_one_statement(CancellationToken cancellationToken)
     {
         var (factory, counter) = await CountingApiAsync();
         using var _ = factory;
@@ -47,26 +48,26 @@ public sealed class PerformanceTests(PostgresFixture postgres)
         foreach (var plot in new[] { "1", "2" })
         {
             using var created = await client.PostAsJsonAsync($"/v1/units/0199a4f0-0000-7000-8001-00000000000{plot}/reservations",
-                new { buyerId = Guid.CreateVersion7(), deposit = 1_000m, currency = "GBP" }, TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+                new { buyerId = Guid.CreateVersion7(), deposit = 1_000m, currency = "GBP" }, cancellationToken);
+            await Assert.That(created.StatusCode).IsEqualTo(HttpStatusCode.Created);
         }
 
         await using (var connection = new NpgsqlConnection(factory.ConnectionString))
         {
-            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await connection.OpenAsync(cancellationToken);
             await using var stale = new NpgsqlCommand("UPDATE sales.reservations SET expires_at = now() - interval '2 days'", connection);
-            await stale.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+            await stale.ExecuteNonQueryAsync(cancellationToken);
         }
 
         counter.Reset();
         using var scope = factory.Services.CreateScope();
         // C3 Lab 7: outside a request nothing sets the tenant, and row-level security then shows no rows; a job runs per tenant.
         scope.ServiceProvider.GetRequiredService<HomeBuild.Api.Tenancy.TenantContext>().TenantId = HomeBuild.Api.Tenancy.Tenants.Demo;
-        var (reservations, units) = await scope.ServiceProvider.GetRequiredService<ReservationExpiry>().ExpireStaleAsync(DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
+        var (reservations, units) = await scope.ServiceProvider.GetRequiredService<ReservationExpiry>().ExpireStaleAsync(DateTimeOffset.UtcNow, cancellationToken);
 
-        Assert.Equal((2, 2), (reservations, units));
-        Assert.Single(counter.Commands, c => c.Contains("UPDATE sales.reservations", StringComparison.Ordinal));
-        Assert.Single(counter.Commands, c => c.Contains("UPDATE sales.units", StringComparison.Ordinal));
-        Assert.Equal(2, counter.Count);
+        await Assert.That((reservations, units)).IsEqualTo((2, 2));
+        await Assert.That(counter.Commands.Where(c => c.Contains("UPDATE sales.reservations", StringComparison.Ordinal))).HasSingleItem();
+        await Assert.That(counter.Commands.Where(c => c.Contains("UPDATE sales.units", StringComparison.Ordinal))).HasSingleItem();
+        await Assert.That(counter.Count).IsEqualTo(2);
     }
 }

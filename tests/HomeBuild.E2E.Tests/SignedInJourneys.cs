@@ -1,24 +1,27 @@
+using HomeBuild.Testing;
 using Microsoft.Playwright;
+using TUnit.Playwright;
 
 namespace HomeBuild.E2E.Tests;
 
 /// <summary>C6 Lab 5: the buyer and staff journeys, from the storage state scripts/e2e-users.sh saved.</summary>
-public sealed class SignedInJourneys : Journey
+[OptIn(E2E.OptInVariable, E2E.OptInReason)]
+public sealed class SignedInJourneys : BrowserTest
 {
     private async Task<IPage> SignedInPageAsync(string role)
     {
         var state = SignIn.StatePath(role);
-        Assert.SkipUnless(File.Exists(state), $"No saved sign-in for {role}: run scripts/e2e-users.sh.");
+        Skip.Unless(File.Exists(state), $"No saved sign-in for {role}: run scripts/e2e-users.sh.");
         var context = await Browser.NewContextAsync(new() { StorageStatePath = state });
         return await context.NewPageAsync();
     }
 
-    [Fact]
+    [Test]
     public async Task Buyer_reserves_a_unit_and_sees_it_in_My_Home()
     {
         await JourneyData.ResetAsync();
         var page = await SignedInPageAsync("buyer");
-        await page.GotoAsync($"{WebUrl}/units/{JourneyData.JourneyUnit}");
+        await page.GotoAsync($"{E2E.WebUrl}/units/{JourneyData.JourneyUnit}");
         await Keyboard.AssertEverythingReachableWithVisibleFocusAsync(page);
 
         await page.GetByLabel("Deposit (GBP)").FillAsync("2000");
@@ -31,11 +34,11 @@ public sealed class SignedInJourneys : Journey
         await Keyboard.AssertEverythingReachableWithVisibleFocusAsync(page);
     }
 
-    [Fact]
+    [Test]
     public async Task Staff_filters_the_milestone_board()
     {
         var page = await SignedInPageAsync("site-manager");
-        await page.GotoAsync($"{WebUrl}/staff/developments/0199a4f0-0000-7000-8000-000000000001/board");
+        await page.GotoAsync($"{E2E.WebUrl}/staff/developments/0199a4f0-0000-7000-8000-000000000001/board");
         // Wait for the island to be interactive (never a fixed delay): before that, a change wouldn't reach the circuit.
         await Assertions.Expect(page.GetByTestId("board")).ToHaveAttributeAsync("data-interactive", "true");
         await Keyboard.AssertEverythingReachableWithVisibleFocusAsync(page);
@@ -51,17 +54,17 @@ public sealed class SignedInJourneys : Journey
         }
     }
 
-    [Fact]
+    [Test]
     public async Task Escape_closes_the_gallery_dialog()
     {
         var page = await Browser.NewPageAsync();
-        await page.GotoAsync($"{WebUrl}/dev/components");
+        await page.GotoAsync($"{E2E.WebUrl}/dev/components");
         await Assertions.Expect(page.GetByTestId("gallery")).ToHaveAttributeAsync("data-interactive", "true");
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Open dialog" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
         await page.Keyboard.PressAsync("Tab");
-        Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('dialog').contains(document.activeElement)"), "Tab left the open dialog.");
+        await Assert.That(await page.EvaluateAsync<bool>("() => document.querySelector('dialog').contains(document.activeElement)")).IsTrue().Because("Tab left the open dialog.");
         await page.Keyboard.PressAsync("Escape");
 
         await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToBeHiddenAsync();

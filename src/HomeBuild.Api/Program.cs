@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Diagnostics;
 using System.Reflection;
 using System.Threading.RateLimiting;
@@ -46,8 +47,10 @@ builder.Services.AddApiVersioning(o =>
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Per signed-in user (the token's sub), else per IP. Behind the BFF every call comes from the web server's address,
+    // so a per-IP limit alone would be one limit shared by every buyer.
     o.AddPolicy("reservations", http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        http.User.FindFirstValue("sub") is { } sub ? $"user:{sub}" : $"ip:{http.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
     // Tell the client when to try again; the body uses the response's status, not a hard-coded 429.
     o.OnRejected = async (context, cancellationToken) =>
@@ -84,8 +87,8 @@ var app = builder.Build();
 app.UseExceptionHandler();   // first, so it catches exceptions from everything after it and answers ProblemDetails
 app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from routing, 405) still gets a ProblemDetails body
 // then everything that depends on routing (authentication and authorisation join here in C4)
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();     // after authentication, so the reservations policy can partition by user
 app.UseAuthorization();
 app.UseMiddleware<TenantMiddleware>(); // C3 Lab 7: X-Tenant-Id into ITenantContext; 400 without it        // reads the endpoint's limiter policy, before the handler runs
 

@@ -19,23 +19,25 @@ public sealed class DepositPaymentTests
         }
     }
 
-    [Fact]
-    public async Task Deposit_is_paid_once()
+    [Test]
+    public async Task Deposit_is_paid_once(CancellationToken cancellationToken)
     {
         var gateway = new FakeGateway();
         var payments = DepositPayments.Create(gateway, PaymentsInfrastructure.CreateLedger(), new FakeTimeProvider());
         var command = new PayDeposit(ReservationId.New(), new Money(1_000m, "GBP"), "key-1");
 
-        var first = await payments.PayAsync(command, TestContext.Current.CancellationToken);
-        var second = await payments.PayAsync(command with { IdempotencyKey = "key-2" }, TestContext.Current.CancellationToken);
+        var first = await payments.PayAsync(command, cancellationToken);
+        var second = await payments.PayAsync(command with { IdempotencyKey = "key-2" }, cancellationToken);
 
-        Assert.IsType<Paid>(first);
-        Assert.IsType<AlreadyPaid>(second);
-        Assert.Equal(1, gateway.Charges);
+        await Assert.That(first).IsTypeOf<Paid>();
+        await Assert.That(second).IsTypeOf<AlreadyPaid>();
+        await Assert.That(gateway.Charges).IsEqualTo(1);
     }
 
-    [Fact]
-    public void Payment_references_start_with_pay() =>
+    [Test]
+    public async Task Payment_references_start_with_pay()
+    {
         // An internal helper: visible here only through InternalsVisibleTo for this test project.
-        Assert.True(PaymentReferences.LooksValid("pay_1"));
+        await Assert.That(PaymentReferences.LooksValid("pay_1")).IsTrue();
+    }
 }

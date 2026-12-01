@@ -16,17 +16,17 @@ namespace HomeBuild.Web.Tests;
 /// <summary>C5 Lab 4 acceptance tests that need no Cognito (CI runs these; the Playwright test is opt-in).</summary>
 public sealed class BffTests
 {
-    [Fact]
-    public async Task Signed_out_user_is_redirected_to_login_for_my_home()
+    [Test]
+    public async Task Signed_out_user_is_redirected_to_login_for_my_home(CancellationToken cancellationToken)
     {
         await using var web = new WebFactory(new FakeCatalogue());
         using var client = web.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        using var response = await client.GetAsync("/my-home", TestContext.Current.CancellationToken);
+        using var response = await client.GetAsync("/my-home", cancellationToken);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/login", response.Headers.Location!.AbsolutePath);
-        Assert.Contains("ReturnUrl=%2Fmy-home", response.Headers.Location.Query, StringComparison.Ordinal);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Redirect);
+        await Assert.That(response.Headers.Location!.AbsolutePath).IsEqualTo("/login");
+        await Assert.That(response.Headers.Location.Query).Contains("ReturnUrl=%2Fmy-home");
     }
 
     private sealed class SignedIn(string sessionId) : AuthenticationStateProvider
@@ -43,8 +43,8 @@ public sealed class BffTests
         {
             Interlocked.Increment(ref Calls);
             var form = await request.Content!.ReadAsStringAsync(cancellationToken);
-            Assert.Contains("grant_type=refresh_token", form, StringComparison.Ordinal);
-            Assert.Equal("Basic", request.Headers.Authorization?.Scheme); // confidential client
+            await Assert.That(form).Contains("grant_type=refresh_token");
+            await Assert.That(request.Headers.Authorization?.Scheme).IsEqualTo("Basic"); // confidential client
             await Task.Delay(50, cancellationToken); // long enough for the second caller to queue behind the first
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -58,12 +58,12 @@ public sealed class BffTests
         public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
     }
 
-    [Fact]
-    public async Task Expired_access_token_is_refreshed_once()
+    [Test]
+    public async Task Expired_access_token_is_refreshed_once(CancellationToken cancellationToken)
     {
         var clock = new FakeTimeProvider(DateTimeOffset.Parse("2026-11-30T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
         var store = new TokenStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
-        await store.SetAsync("s1", new SessionTokens("old-access", "refresh-1", clock.GetUtcNow().AddMinutes(-1)), TestContext.Current.CancellationToken);
+        await store.SetAsync("s1", new SessionTokens("old-access", "refresh-1", clock.GetUtcNow().AddMinutes(-1)), cancellationToken);
         var oidc = new OpenIdConnectOptions
         {
             ClientId = "web",
@@ -77,10 +77,10 @@ public sealed class BffTests
 
         var tokens = await Task.WhenAll(first.GetAccessTokenAsync(CancellationToken.None), second.GetAccessTokenAsync(CancellationToken.None));
 
-        Assert.Equal(["new-access", "new-access"], tokens);
-        Assert.Equal(1, endpoint.Calls);
-        var stored = await store.GetAsync("s1", TestContext.Current.CancellationToken);
-        Assert.Equal(("new-access", "refresh-1"), (stored!.AccessToken, stored.RefreshToken));
+        await Assert.That(string.Join(",", tokens)).IsEqualTo("new-access,new-access");
+        await Assert.That(endpoint.Calls).IsEqualTo(1);
+        var stored = await store.GetAsync("s1", cancellationToken);
+        await Assert.That((stored!.AccessToken, stored.RefreshToken)).IsEqualTo(("new-access", "refresh-1"));
     }
 
     private sealed class StaticMonitor(OpenIdConnectOptions options) : IOptionsMonitor<OpenIdConnectOptions>

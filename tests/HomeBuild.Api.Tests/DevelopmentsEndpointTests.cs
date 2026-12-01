@@ -3,19 +3,20 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HomeBuild.Api.Tests;
 
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class DevelopmentsEndpointTests(PostgresFixture postgres)
 {
-    [Fact]
-    public async Task Developments_endpoint_returns_two_developments()
+    [Test]
+    public async Task Developments_endpoint_returns_two_developments(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
-        var page = await client.GetFromJsonAsync<DevelopmentPage>("/v1/developments", TestContext.Current.CancellationToken);
+        var page = await client.GetFromJsonAsync<DevelopmentPage>("/v1/developments", cancellationToken);
 
-        Assert.NotNull(page);
-        Assert.Equal(2, page.Items.Length);
-        Assert.Equal("Riverside Gardens", page.Items[0].Name);
+        await Assert.That(page).IsNotNull();
+        await Assert.That(page.Items.Length).IsEqualTo(2);
+        await Assert.That(page.Items[0].Name).IsEqualTo("Riverside Gardens");
     }
 
     private sealed record Development(Guid Id, string Name);

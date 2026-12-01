@@ -6,72 +6,73 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C2 Lab 2 acceptance tests. A new factory per test: units and reservations live in singletons.</summary>
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ReservationEndpointsTests(PostgresFixture postgres)
 {
     private const string Plot2 = "0199a4f0-0000-7000-8001-000000000002";
 
     private static object Body(decimal deposit = 1_000m) => new { buyerId = Guid.CreateVersion7(), deposit, currency = "GBP" };
 
-    [Fact]
-    public async Task Reserve_available_unit_returns_201_with_location()
+    [Test]
+    public async Task Reserve_available_unit_returns_201_with_location(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var response = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), cancellationToken);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.StartsWith("/v1/reservations/", response.Headers.Location?.OriginalString, StringComparison.Ordinal);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
+        await Assert.That(response.Headers.Location?.OriginalString).StartsWith("/v1/reservations/");
     }
 
-    [Fact]
-    public async Task Reserve_reserved_unit_returns_409()
+    [Test]
+    public async Task Reserve_reserved_unit_returns_409(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
-        using var first = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var first = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), cancellationToken);
 
-        using var second = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var second = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), cancellationToken);
 
-        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
     }
 
-    [Fact]
-    public async Task Reserve_with_low_deposit_returns_422()
+    [Test]
+    public async Task Reserve_with_low_deposit_returns_422(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(deposit: 10m), TestContext.Current.CancellationToken);
+        using var response = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(deposit: 10m), cancellationToken);
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        var problem = JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(1000m, problem.GetProperty("minimum").GetDecimal());
-        Assert.Equal(265_000m, problem.GetProperty("maximum").GetDecimal());
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        var problem = JsonElement.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        await Assert.That(problem.GetProperty("minimum").GetDecimal()).IsEqualTo(1000m);
+        await Assert.That(problem.GetProperty("maximum").GetDecimal()).IsEqualTo(265_000m);
     }
 
-    [Fact]
-    public async Task Cancel_is_idempotent_and_returns_204_twice()
+    [Test]
+    public async Task Cancel_is_idempotent_and_returns_204_twice(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
-        using var created = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var created = await client.PostAsJsonAsync($"/v1/units/{Plot2}/reservations", Body(), cancellationToken);
 
-        using var first = await client.DeleteAsync(created.Headers.Location, TestContext.Current.CancellationToken);
-        using var second = await client.DeleteAsync(created.Headers.Location, TestContext.Current.CancellationToken);
+        using var first = await client.DeleteAsync(created.Headers.Location, cancellationToken);
+        using var second = await client.DeleteAsync(created.Headers.Location, cancellationToken);
 
-        Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
+        await Assert.That(first.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That(second.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
     }
 
-    [Fact]
-    public async Task Default_unit_id_is_rejected_with_400()
+    [Test]
+    public async Task Default_unit_id_is_rejected_with_400(CancellationToken cancellationToken)
     {
         using var factory = await postgres.NewApiAsync();
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync($"/v1/units/{Guid.Empty}/reservations", Body(), TestContext.Current.CancellationToken);
+        using var response = await client.PostAsJsonAsync($"/v1/units/{Guid.Empty}/reservations", Body(), cancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
     }
 }

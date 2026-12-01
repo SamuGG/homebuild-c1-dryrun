@@ -2,12 +2,12 @@ namespace HomeBuild.Domain.Tests;
 
 public sealed class UnitIdTests
 {
-    [Fact]
-    public void UnitId_round_trips_through_ToString_and_TryParse()
+    [Test]
+    public async Task UnitId_round_trips_through_ToString_and_TryParse()
     {
         var id = UnitId.New();
 
-        Assert.True(UnitId.TryParse(id.ToString(), out var parsed));
-        Assert.Equal(id, parsed);
+        await Assert.That(UnitId.TryParse(id.ToString(), out var parsed)).IsTrue();
+        await Assert.That(parsed).IsEqualTo(id);
     }
 }
