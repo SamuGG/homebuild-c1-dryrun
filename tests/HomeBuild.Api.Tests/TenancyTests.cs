@@ -9,7 +9,7 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 7 acceptance tests: query filters (layer 1) and row-level security (layer 2).</summary>
-public sealed class TenancyTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class TenancyTests(PostgresFixture postgres)
 {
     private static readonly Guid TenantB = Guid.Parse("0199a4f0-0000-7000-8004-0000000000bb");
     private static readonly Guid DevelopmentB = Guid.Parse("0199a4f0-0000-7000-8000-0000000000bb");

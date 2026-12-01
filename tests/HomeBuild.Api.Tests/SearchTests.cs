@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 5 acceptance tests: full-text search over the migrated fixed units.</summary>
-public sealed class SearchTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class SearchTests(PostgresFixture postgres)
 {
     private sealed record Hit(Guid Id, int PlotNumber, string Name, string Description);
 

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Testing;
 
 namespace HomeBuild.Api.Tests;
 
-public sealed class ReservationLogTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class ReservationLogTests(PostgresFixture postgres)
 {
     private const string Url = "/v1/units/0199a4f0-0000-7000-8001-000000000001/reservations";
 

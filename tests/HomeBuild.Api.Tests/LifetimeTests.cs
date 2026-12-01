@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Tests;
 
-public sealed class LifetimeTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class LifetimeTests(PostgresFixture postgres)
 {
     // A singleton that captures a scoped service: the bug scope validation exists to catch.
     private sealed class CaptiveHolder(IOptionsSnapshot<ReservationOptions> options)

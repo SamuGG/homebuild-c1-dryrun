@@ -5,7 +5,7 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 5 follow-up acceptance tests: keyset paging on v2 of a development's units.</summary>
-public sealed class KeysetPagingTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class KeysetPagingTests(PostgresFixture postgres)
 {
     private const string Riverside = "0199a4f0-0000-7000-8000-000000000001";
 

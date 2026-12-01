@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>C3 Lab 1 acceptance tests.</summary>
-public sealed class DataMappingTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class DataMappingTests(PostgresFixture postgres)
 {
     private static readonly DevelopmentId Riverside = new(Guid.Parse("0199a4f0-0000-7000-8000-000000000001"));
 

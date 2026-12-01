@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HomeBuild.Api.Tests;
 
-public sealed class DevelopmentsEndpointTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed class DevelopmentsEndpointTests(PostgresFixture postgres)
 {
     [Fact]
     public async Task Developments_endpoint_returns_two_developments()

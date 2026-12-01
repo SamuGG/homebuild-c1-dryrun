@@ -50,3 +50,11 @@ Rows in `MoneyRuleTests`: minus one penny; zero; one penny; lower-case, two-lett
 
 ## API contract (C6 Lab 2)
 The build writes the OpenAPI documents to `contracts/` (`openapi.json`, `openapi_v2.json`), which are committed. CI builds, then runs `git diff --exit-code contracts/`: any change to the API's shape has to arrive as a reviewed diff in the PR.
+
+## Integration tests (C6 Lab 3)
+
+- **One PostgreSQL container per test run** (an xUnit assembly fixture, `max_connections=500`). Migrations run once, into a template database.
+- Tests that need a database of their own get a copy of the template (`CREATE DATABASE … TEMPLATE`, about 13 ms). Tests in the `SharedDatabase` collection share one database, one at a time; `ResetSharedAsync` truncates every module's tables as the owner and copies the fixed seed back (about 4 ms median).
+- **Users in one attribute:** `[AsBuyer(Tenant = "A")]`, `[AsStaff("sales-agent")]`. `TestAuthHandler` builds the same claims as C4's access token plus the tenant claim. Tests without an attribute go through real JWT validation (`TokenValidationTests`).
+- **Random order:** `SeededOrderer` shuffles collections, classes, methods and cases. CI sets the seed to the run ID and prints it; replay with `HOMEBUILD_TEST_SEED=<seed>`.
+- **Never fake the database:** with EF Core's in-memory provider the race test fails before it starts. It can't map `Money` (`KeyNotFoundException: The given key 'Property: Unit.Price#Money.Amount (decimal) Required' was not present in the dictionary`), and it has no `xmin` row version, no partial unique index, no transactions and no row-level security, which the race and tenancy tests depend on.
