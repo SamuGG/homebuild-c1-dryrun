@@ -56,11 +56,19 @@ public sealed class BrowserStorageTests : PageTest
         await Assert.That(string.Join(";", storage)).DoesNotContain("homebuild");
 
         // Local development over http uses "homebuild-dev" without Secure (Safari won't keep a Secure cookie on http);
-        // over https it's "__Host-homebuild" and Secure.
+        // over https it's "__Host-homebuild" and Secure. With SaveTokens the tokens are in the cookie, so it is chunked
+        // ("<name>" holds "chunks-N", then "<name>C1"…): every chunk must be HttpOnly.
         var https = baseUrl.StartsWith("https:", StringComparison.Ordinal);
-        var cookie = (await page.Context.CookiesAsync()).Single(c => c.Name == (https ? "__Host-homebuild" : "homebuild-dev"));
-        await Assert.That(cookie.HttpOnly).IsTrue();
-        await Assert.That(cookie.Secure).IsEqualTo(https);
-        await Assert.That(cookie.SameSite).IsEqualTo(SameSiteAttribute.Lax);
+        var name = https ? "__Host-homebuild" : "homebuild-dev";
+        var chunks = (await page.Context.CookiesAsync()).Where(c => c.Name == name || c.Name.StartsWith(name + "C", StringComparison.Ordinal)).ToList();
+        await Assert.That(chunks).IsNotEmpty();
+        foreach (var cookie in chunks)
+        {
+            await Assert.That(cookie.HttpOnly).IsTrue().Because($"{cookie.Name} must be HttpOnly");
+            await Assert.That(cookie.Secure).IsEqualTo(https);
+            await Assert.That(cookie.SameSite).IsEqualTo(SameSiteAttribute.Lax);
+        }
+
+        TestContext.Current!.Output.WriteLine($"auth cookie: {chunks.Count} cookies, {chunks.Sum(c => c.Name.Length + c.Value.Length)} bytes (names + values)");
     }
 }

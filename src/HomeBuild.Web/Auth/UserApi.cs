@@ -5,7 +5,7 @@ namespace HomeBuild.Web.Auth;
 /// or the circuit). IHttpClientFactory builds AddHttpMessageHandler handlers in a scope of its own, where the component's
 /// AuthenticationStateProvider isn't set ("Do not call GetAuthenticationStateAsync outside of the DI scope for a Razor component").
 /// </summary>
-public sealed class UserApi(TokenService tokens, IHttpMessageHandlerFactory handlers, IConfiguration configuration)
+public sealed class UserApi(UserTokens tokens, IHttpMessageHandlerFactory handlers, IConfiguration configuration)
 {
     public HttpClient CreateClient() =>
         // The factory's pooled handler is shared, so it isn't disposed with this client.

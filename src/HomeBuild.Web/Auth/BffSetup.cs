@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -12,10 +11,11 @@ public static class BffSetup
 
     public static IServiceCollection AddBff(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
-        services.AddDistributedMemoryCache();
         services.AddHttpContextAccessor();
-        services.AddSingleton<TokenStore>();
-        services.AddScoped<TokenService>();
+        services.AddSingleton<TokenRefresher>();
+        services.AddScoped<CircuitTokens>();
+        services.AddScoped<UserTokens>();
+        services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler, TokenCircuitHandler>();
         services.AddSingleton(TimeProvider.System);
         services.AddHttpClient("token-endpoint");
         services.AddCascadingAuthenticationState();
@@ -37,25 +37,8 @@ public static class BffSetup
                 o.Cookie.SecurePolicy = plainHttpDev ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
                 o.Cookie.SameSite = SameSiteMode.Lax;
                 o.ExpireTimeSpan = TimeSpan.FromHours(8);
-                // A session whose tokens are gone (store restarted or expired) is no session: sign in again, rather than
-                // looking signed in while every API call goes out without a token.
-                o.Events.OnValidatePrincipal = async context =>
-                {
-                    var store = context.HttpContext.RequestServices.GetRequiredService<TokenStore>();
-                    if (context.Principal?.FindFirst(TokenStore.SessionClaim)?.Value is not { } sid
-                        || await store.GetAsync(sid, context.HttpContext.RequestAborted) is null)
-                    {
-                        context.RejectPrincipal();
-                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                    }
-                };
-                o.Events.OnSigningOut = async context =>
-                {
-                    if (context.HttpContext.User.FindFirst(TokenStore.SessionClaim)?.Value is { } sid)
-                    {
-                        await context.HttpContext.RequestServices.GetRequiredService<TokenStore>().RemoveAsync(sid, context.HttpContext.RequestAborted);
-                    }
-                };
+                // SaveTokens keeps the tokens in this (encrypted) cookie; refresh them here before they expire.
+                o.Events.OnValidatePrincipal = CookieTokenRefresh.ValidateAsync;
             })
             .AddOpenIdConnect(o =>
             {
@@ -64,7 +47,7 @@ public static class BffSetup
                 o.ClientSecret = configuration["Cognito:ClientSecret"];
                 o.ResponseType = "code";
                 o.UsePkce = true;
-                o.SaveTokens = false; // tokens go to the server-side store, not into the cookie
+                o.SaveTokens = true; // the tokens go into the encrypted, HttpOnly cookie: only this server can read them
                 o.MapInboundClaims = false;
                 o.Scope.Clear();
                 foreach (var scope in Scopes)
@@ -75,16 +58,6 @@ public static class BffSetup
                 o.TokenValidationParameters.NameClaimType = "email";
                 o.TokenValidationParameters.RoleClaimType = "cognito:groups";
 
-                o.Events.OnTokenValidated = async context =>
-                {
-                    var response = context.TokenEndpointResponse!;
-                    var sessionId = Guid.NewGuid().ToString("N");
-                    var expiresIn = int.TryParse(response.ExpiresIn, out var seconds) ? seconds : 3600;
-                    var clock = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
-                    await context.HttpContext.RequestServices.GetRequiredService<TokenStore>().SetAsync(sessionId,
-                        new SessionTokens(response.AccessToken, response.RefreshToken, clock.GetUtcNow().AddSeconds(expiresIn)), context.HttpContext.RequestAborted);
-                    ((ClaimsIdentity)context.Principal!.Identity!).AddClaim(new Claim(TokenStore.SessionClaim, sessionId));
-                };
 
                 // Cognito's discovery document has no end_session_endpoint: build its /logout URL.
                 o.Events.OnRedirectToIdentityProviderForSignOut = context =>

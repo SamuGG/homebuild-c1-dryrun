@@ -70,8 +70,11 @@ public sealed class TestSignIn(
         }
 
         var identity = new System.Security.Claims.ClaimsIdentity(
-            [new("email", role + "@example.com"), new("cognito:groups", role), new(HomeBuild.Web.Auth.TokenStore.SessionClaim, "test-session")], SchemeName, "email", "cognito:groups");
+            [new("email", role + "@example.com"), new("cognito:groups", role)], SchemeName, "email", "cognito:groups");
+        // As SaveTokens would: the tokens travel in the ticket's properties.
+        var properties = new Microsoft.AspNetCore.Authentication.AuthenticationProperties();
+        properties.StoreTokens([new() { Name = "access_token", Value = "test-access" }]);
         return Microsoft.AspNetCore.Authentication.AuthenticateResult.Success(
-            new Microsoft.AspNetCore.Authentication.AuthenticationTicket(new System.Security.Claims.ClaimsPrincipal(identity), SchemeName));
+            new Microsoft.AspNetCore.Authentication.AuthenticationTicket(new System.Security.Claims.ClaimsPrincipal(identity), properties, SchemeName));
     }
 }
