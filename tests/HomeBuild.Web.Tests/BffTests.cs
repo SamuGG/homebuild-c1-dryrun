@@ -1,11 +1,11 @@
 using System.Net;
 using System.Security.Claims;
 using HomeBuild.Web.Auth;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.IdentityModel.Protocols;
@@ -29,12 +29,6 @@ public sealed class BffTests
         await Assert.That(response.Headers.Location.Query).Contains("ReturnUrl=%2Fmy-home");
     }
 
-    private sealed class SignedIn(string sessionId) : AuthenticationStateProvider
-    {
-        public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-            Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity([new Claim(TokenStore.SessionClaim, sessionId)], "test"))));
-    }
-
     private sealed class TokenEndpoint : HttpMessageHandler
     {
         public int Calls;
@@ -45,8 +39,7 @@ public sealed class BffTests
             var form = await request.Content!.ReadAsStringAsync(cancellationToken);
             await Assert.That(form).Contains("grant_type=refresh_token");
             await Assert.That(request.Headers.Authorization?.Scheme).IsEqualTo("Basic"); // confidential client
-            await Task.Delay(50, cancellationToken); // long enough for the second caller to queue behind the first
-            return new HttpResponseMessage(HttpStatusCode.OK)
+                        return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""{"access_token":"new-access","id_token":"x","expires_in":3600,"token_type":"Bearer"}"""),
             };
@@ -58,29 +51,109 @@ public sealed class BffTests
         public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
     }
 
+    private static (CookieValidatePrincipalContext Context, DefaultHttpContext Http) Validating(AuthenticationProperties properties, IServiceProvider services)
+    {
+        var http = new DefaultHttpContext { RequestServices = services };
+        var scheme = new AuthenticationScheme(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
+        var ticket = new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim("email", "buyer@example.com")], "test")), properties, scheme.Name);
+        return (new CookieValidatePrincipalContext(http, scheme, new CookieAuthenticationOptions(), ticket), http);
+    }
+
     [Test]
     public async Task Expired_access_token_is_refreshed_once(CancellationToken cancellationToken)
     {
         var clock = new FakeTimeProvider(DateTimeOffset.Parse("2026-11-30T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
-        var store = new TokenStore(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
-        await store.SetAsync("s1", new SessionTokens("old-access", "refresh-1", clock.GetUtcNow().AddMinutes(-1)), cancellationToken);
         var oidc = new OpenIdConnectOptions
         {
             ClientId = "web",
             ClientSecret = "test-secret",
             ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(new OpenIdConnectConfiguration { TokenEndpoint = "https://idp.test/oauth2/token" }),
         };
-        var monitor = new StaticMonitor(oidc);
         var endpoint = new TokenEndpoint();
-        using var first = new TokenService(new SignedIn("s1"), store, monitor, new Factory(endpoint), clock, NullLogger<TokenService>.Instance);
-        using var second = new TokenService(new SignedIn("s1"), store, monitor, new Factory(endpoint), clock, NullLogger<TokenService>.Instance);
+        await using var services = new ServiceCollection()
+            .AddSingleton<TimeProvider>(clock)
+            .AddSingleton<IHttpClientFactory>(new Factory(endpoint))
+            .AddSingleton<IOptionsMonitor<OpenIdConnectOptions>>(new StaticMonitor(oidc))
+            .AddSingleton<TokenRefresher>()
+            .AddLogging()
+            .BuildServiceProvider();
+        // The cookie as SaveTokens wrote it: the access token expires in 30 s, inside the one-minute window.
+        var properties = new AuthenticationProperties();
+        properties.StoreTokens(
+        [
+            new() { Name = "access_token", Value = "old-access" },
+            new() { Name = "refresh_token", Value = "refresh-1" },
+            new() { Name = "expires_at", Value = clock.GetUtcNow().AddSeconds(30).ToString("o", System.Globalization.CultureInfo.InvariantCulture) },
+        ]);
 
-        var tokens = await Task.WhenAll(first.GetAccessTokenAsync(CancellationToken.None), second.GetAccessTokenAsync(CancellationToken.None));
+        var (first, _) = Validating(properties, services);
+        await CookieTokenRefresh.ValidateAsync(first);
+        // The next request carries the renewed cookie: its token is fresh, so no second refresh.
+        var (second, _) = Validating(first.Properties, services);
+        await CookieTokenRefresh.ValidateAsync(second);
 
-        await Assert.That(string.Join(",", tokens)).IsEqualTo("new-access,new-access");
         await Assert.That(endpoint.Calls).IsEqualTo(1);
-        var stored = await store.GetAsync("s1", cancellationToken);
-        await Assert.That((stored!.AccessToken, stored.RefreshToken)).IsEqualTo(("new-access", "refresh-1"));
+        await Assert.That(first.ShouldRenew).IsTrue();
+        await Assert.That(second.ShouldRenew).IsFalse();
+        await Assert.That(second.Principal).IsNotNull();
+        await Assert.That((first.Properties.GetTokenValue("access_token"), first.Properties.GetTokenValue("refresh_token"))).IsEqualTo(("new-access", "refresh-1"));
+        await Assert.That(first.Properties.GetTokenValue("expires_at")).IsEqualTo(clock.GetUtcNow().AddHours(1).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private sealed class Rejecting : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("""{"error":"invalid_grant"}""") });
+    }
+
+    private sealed class SignOutRecorder : IAuthenticationService
+    {
+        public string? SignedOut;
+
+        public Task SignOutAsync(HttpContext context, string? scheme, AuthenticationProperties? properties)
+        {
+            SignedOut = scheme;
+            return Task.CompletedTask;
+        }
+
+        public Task<AuthenticateResult> AuthenticateAsync(HttpContext context, string? scheme) => throw new NotSupportedException();
+        public Task ChallengeAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => throw new NotSupportedException();
+        public Task ForbidAsync(HttpContext context, string? scheme, AuthenticationProperties? properties) => throw new NotSupportedException();
+        public Task SignInAsync(HttpContext context, string? scheme, ClaimsPrincipal principal, AuthenticationProperties? properties) => throw new NotSupportedException();
+    }
+
+    [Test]
+    public async Task Failed_refresh_signs_the_user_out(CancellationToken cancellationToken)
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.Parse("2026-11-30T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
+        var oidc = new OpenIdConnectOptions
+        {
+            ClientId = "web",
+            ClientSecret = "test-secret",
+            ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(new OpenIdConnectConfiguration { TokenEndpoint = "https://idp.test/oauth2/token" }),
+        };
+        var auth = new SignOutRecorder();
+        await using var services = new ServiceCollection()
+            .AddSingleton<TimeProvider>(clock)
+            .AddSingleton<IHttpClientFactory>(new Factory(new Rejecting()))
+            .AddSingleton<IOptionsMonitor<OpenIdConnectOptions>>(new StaticMonitor(oidc))
+            .AddSingleton<TokenRefresher>()
+            .AddSingleton<IAuthenticationService>(auth)
+            .AddLogging()
+            .BuildServiceProvider();
+        var properties = new AuthenticationProperties();
+        properties.StoreTokens(
+        [
+            new() { Name = "access_token", Value = "old-access" },
+            new() { Name = "refresh_token", Value = "revoked" },
+            new() { Name = "expires_at", Value = clock.GetUtcNow().AddMinutes(-5).ToString("o", System.Globalization.CultureInfo.InvariantCulture) },
+        ]);
+
+        var (context, _) = Validating(properties, services);
+        await CookieTokenRefresh.ValidateAsync(context);
+
+        await Assert.That(context.Principal).IsNull();
+        await Assert.That(auth.SignedOut).IsEqualTo(CookieAuthenticationDefaults.AuthenticationScheme);
     }
 
     private sealed class StaticMonitor(OpenIdConnectOptions options) : IOptionsMonitor<OpenIdConnectOptions>

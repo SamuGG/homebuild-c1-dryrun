@@ -1,5 +1,4 @@
 using System.Net;
-using HomeBuild.Web.Auth;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,7 +6,7 @@ namespace HomeBuild.Web.Tests;
 
 /// <summary>
 /// C5 Lab 5 regression: a form post reaches the API with the signed-in user's access token, through the real
-/// ReservationsClient, UserApi, AccessTokenHandler and TokenStore (only the API's HTTP endpoint is faked).
+/// ReservationsClient, UserApi, AccessTokenHandler and the request's saved tokens (only the API's HTTP endpoint is faked).
 /// </summary>
 public sealed class ApiTokenTests
 {
@@ -32,8 +31,6 @@ public sealed class ApiTokenTests
         await using var web = new WebFactory(new FakeCatalogue());
         await using var withApi = web.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
             s.AddHttpClient("api").ConfigurePrimaryHttpMessageHandler(() => api)));
-        var store = withApi.Services.GetRequiredService<TokenStore>();
-        await store.SetAsync("test-session", new SessionTokens("test-access", "test-refresh", DateTimeOffset.UtcNow.AddHours(1)), cancellationToken);
         using var client = withApi.CreateClient(new() { AllowAutoRedirect = false });
         client.DefaultRequestHeaders.Add("X-Test-Role", "buyer");
 
