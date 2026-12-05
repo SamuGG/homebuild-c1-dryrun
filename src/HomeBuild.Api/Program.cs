@@ -103,6 +103,12 @@ builder.Services.AddDbContext<HomeBuild.Api.Idempotency.IdempotencyDbContext>((s
 builder.Services.TryAddSingleton(TimeProvider.System);
 
 var app = builder.Build();
+// C8 Lab 6: `-- reconcile --from … --to …` runs the reconciliation report and exits instead of serving requests.
+if (args is ["reconcile", ..])
+{
+    return await HomeBuild.Api.Modules.Payments.Reconciliation.ReconcileCommand.RunAsync(app.Services, args[1..]);
+}
+
 
 // Pipeline order, outermost first:
 app.UseExceptionHandler();   // first, so it catches exceptions from everything after it and answers ProblemDetails
@@ -132,3 +138,4 @@ versioned.MapPaymentsModule();
 app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
 
 app.Run();
+return 0;

@@ -44,6 +44,8 @@ internal static class PaymentsModule
         // C8 Lab 2: the webhook's records and the EF Core deposit ledger (replaces C6's in-memory one).
         services.AddScoped<DepositRecords>();
         services.AddScoped<RefundNotices>();
+        services.AddScoped<LedgerReads>(); // C8 Lab 6
+        services.AddSingleton<Reconciliation.Reconciler>();
         services.AddScoped<ILatePaymentNotices, RefundLatePaymentNotices>();
         services.AddScoped(sp => PaymentsInfrastructure.CreateLedger(sp.GetRequiredService<PaymentsDbContext>()));
         services.AddScoped(sp => StagePayments.CreatePayer(sp.GetRequiredService<IPaymentGateway>(), sp.GetRequiredService<IPaymentStore>(), sp.GetRequiredService<TimeProvider>()));
