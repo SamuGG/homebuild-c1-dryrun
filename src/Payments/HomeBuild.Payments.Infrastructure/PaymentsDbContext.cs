@@ -35,6 +35,8 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
 
     internal DbSet<ProcessedWebhookEventRow> ProcessedWebhookEvents => Set<ProcessedWebhookEventRow>();
 
+    internal DbSet<RefundRow> Refunds => Set<RefundRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -63,6 +65,21 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
             d.HasIndex(x => x.ReservationId);
             d.Property(x => x.Currency).HasMaxLength(3);
             d.Property(x => x.Status).HasMaxLength(16);
+            d.Property(x => x.PaymentIntentId).HasMaxLength(255);
+        });
+        modelBuilder.Entity<RefundRow>(r =>
+        {
+            r.ToTable("refunds");
+            r.HasKey(x => x.SessionId);
+            r.Property(x => x.SessionId).HasMaxLength(255);
+            r.Property<Guid>("TenantId").HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+            r.HasIndex("TenantId");
+            r.HasIndex(x => x.ReservationId);
+            r.Property(x => x.PaymentIntentId).HasMaxLength(255);
+            r.Property(x => x.Currency).HasMaxLength(3);
+            r.Property(x => x.Reason).HasMaxLength(32);
+            r.Property(x => x.Status).HasMaxLength(16);
+            r.Property(x => x.StripeRefundId).HasMaxLength(255);
         });
         modelBuilder.Entity<ProcessedWebhookEventRow>(e =>
         {

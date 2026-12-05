@@ -23,6 +23,11 @@ else
     {
         <Card Title="@($"Plot {h.PlotNumber}")">
             <p data-testid="reservation-@h.ReservationId"><Badge Tone="BadgeTone.Success">@h.ReservationState</Badge></p>
+            @if (h.PaymentNotice is { } notice)
+            {
+                @* C8 Lab 5: a late deposit that was refunded, and why. *@
+                <p class="mt-2 rounded bg-brand-50 p-2" role="status" data-testid="payment-notice-@h.ReservationId">@notice</p>
+            }
             @if (h.ReservationState == "Held")
             {
                 <PayDepositForm ReservationId="h.ReservationId" />

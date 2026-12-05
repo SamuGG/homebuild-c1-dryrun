@@ -22,6 +22,16 @@ public closed record class ReservationState
         Held => new Transitioned(new Confirmed(depositPaidAt)),
         Expired or Confirmed or Cancelled => new InvalidTransition(this, "Only a held reservation can be confirmed."),
     };
+
+    /// <summary>
+    /// C8 Lab 5: a deposit paid after the hold ran out. Allowed only from Expired; the caller must re-hold the unit first
+    /// (<see cref="Unit.Rehold"/>), because an expired reservation no longer holds it.
+    /// </summary>
+    public TransitionResult ConfirmLate(DateTimeOffset depositPaidAt) => this switch
+    {
+        Expired => new Transitioned(new Confirmed(depositPaidAt)),
+        Held or Confirmed or Cancelled => new InvalidTransition(this, "Only an expired reservation can be confirmed late."),
+    };
 }
 
 public sealed record Held(DateTimeOffset ExpiresAt) : ReservationState;

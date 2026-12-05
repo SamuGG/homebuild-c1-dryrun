@@ -1,6 +1,7 @@
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
+using HomeBuild.Payments;
 using HomeBuild.Payments.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -31,7 +32,7 @@ internal static partial class StripeWebhookEndpoint
 
     static async Task<IResult> Receive(HttpRequest request, IOptions<PaymentsOptions> options, ILogger<WebhookLog> logger,
         TenantContext tenant, PaymentsDbContext db, DepositRecords deposits, IReservationConfirmations confirmations,
-        TimeProvider clock, CancellationToken cancellationToken)
+        IPaymentGateway gateway, TimeProvider clock, CancellationToken cancellationToken)
     {
         // Without the header, EventUtility.ConstructEvent throws NullReferenceException, not StripeException.
         if (!request.Headers.TryGetValue(SignatureHeader, out var signature) || string.IsNullOrEmpty(signature))
@@ -69,36 +70,92 @@ internal static partial class StripeWebhookEndpoint
         var reservationId = new ReservationId(reservationGuid);
         var now = clock.GetUtcNow();
 
-        // The minimum, in one transaction: the event ID, the deposit and Sales' confirmation commit together or not at all.
+        // The minimum, in one transaction: the event ID, the deposit and Sales' decision commit together or not at all.
         // C8 Lab 4: under the execution strategy, so a transient failure (even at commit) replays the whole unit of work.
         var strategy = db.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(async ct =>
+        var handled = await strategy.ExecuteAsync(async ct =>
         {
             db.ChangeTracker.Clear(); // each attempt starts clean: a failed attempt's entities must not leak into the retry
             await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(ct);
             if (!await deposits.TryClaimEventAsync(stripeEvent.Id, stripeEvent.Type, now, ct))
             {
+                // C8 Lab 5: a redelivery is also how a refund whose call failed gets finished, after this.
                 LogDuplicate(logger, stripeEvent.Id);
-                return Results.Ok();
+                return false;
             }
 
             if (stripeEvent.Type == EventTypes.CheckoutSessionExpired)
             {
                 // An abandoned session: record that this payment did not happen. The reservation's own hold is Sales' business.
-                var outcome = await deposits.RecordAsync(session.Id, reservationId, session.AmountTotal ?? 0, session.Currency ?? "",
-                    DepositStatus.Expired, now, ct);
+                var expired = await deposits.RecordAsync(session.Id, reservationId, session.AmountTotal ?? 0, session.Currency ?? "",
+                    DepositStatus.Expired, null, now, ct);
                 await transaction.CommitAsync(ct);
-                LogSessionExpired(logger, session.Id, outcome);
-                return Results.Ok();
+                LogSessionExpired(logger, session.Id, expired.Status);
+                return true;
             }
 
-            await deposits.RecordAsync(session.Id, reservationId, session.AmountTotal ?? 0, session.Currency ?? "", DepositStatus.Paid, now, ct);
+            var deposit = await deposits.RecordAsync(session.Id, reservationId, session.AmountTotal ?? 0, session.Currency ?? "",
+                DepositStatus.Paid, session.PaymentIntentId, now, ct);
+            if (!deposit.Recorded)
+            {
+                // Another event for this session (another instance, scenario D) already recorded it and decided.
+                await transaction.CommitAsync(ct);
+                LogSessionAlreadyRecorded(logger, session.Id, stripeEvent.Id);
+                return true;
+            }
+
             var confirmation = await confirmations.ConfirmAsync(reservationId, now, transaction.GetDbTransaction(), ct);
+            if (confirmation is not (ConfirmationOutcome.Confirmed or ConfirmationOutcome.Reinstated))
+            {
+                // C8 Lab 5: the money arrived but there is no hold to put it against. Record the intent with the decision;
+                // Stripe is called after the commit, never inside the transaction (Lab 4).
+                await deposits.RecordRefundAsync(session.Id, reservationId, session.PaymentIntentId ?? "", session.AmountTotal ?? 0,
+                    session.Currency ?? "", confirmation.ToString(), now, ct);
+            }
+
             await transaction.CommitAsync(ct);
             LogDepositPaid(logger, session.Id, reservationGuid, confirmation);
-            return Results.Ok();
+            return true;
         }, cancellationToken);
+
+        return await FinishRefundAsync(session.Id, deposits, gateway, logger, clock, cancellationToken) ? Results.Ok() : Results.StatusCode(StatusCodes.Status500InternalServerError);
     }
+
+    /// <summary>
+    /// C8 Lab 5: makes a refund the transaction recorded, or one an earlier delivery left pending. False if Stripe failed:
+    /// the 500 makes Stripe redeliver the event, and the redelivery comes back here. The key <c>refund:{sessionId}</c> makes a
+    /// repeated call (two instances, a call that succeeded but timed out) return the first refund.
+    /// </summary>
+    static async Task<bool> FinishRefundAsync(string sessionId, DepositRecords deposits, IPaymentGateway gateway, ILogger logger,
+        TimeProvider clock, CancellationToken cancellationToken)
+    {
+        if (await deposits.PendingRefundAsync(sessionId, cancellationToken) is not { } pending)
+        {
+            return true;
+        }
+
+        try
+        {
+            var refundId = await gateway.RefundAsync(new RefundRequest(pending.SessionId, pending.PaymentIntentId, pending.AmountMinor), cancellationToken);
+            await deposits.MarkRefundedAsync(sessionId, refundId, clock.GetUtcNow(), cancellationToken);
+            LogRefunded(logger, sessionId, refundId);
+            return true;
+        }
+        catch (StripeException e)
+        {
+            LogRefundFailed(logger, e, sessionId);
+            return false;
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Checkout Session {SessionId} already recorded (event {EventId}): acknowledged")]
+    static partial void LogSessionAlreadyRecorded(ILogger logger, string sessionId, string eventId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Late deposit for session {SessionId} refunded: {RefundId}")]
+    static partial void LogRefunded(ILogger logger, string sessionId, string refundId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Refund for session {SessionId} failed; left pending for the redelivery")]
+    static partial void LogRefundFailed(ILogger logger, Exception exception, string sessionId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stripe event {EventType} {EventId} is not a HomeBuild deposit session: ignored")]
     static partial void LogIgnored(ILogger logger, string eventType, string eventId);

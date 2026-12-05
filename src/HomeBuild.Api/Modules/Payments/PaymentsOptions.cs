@@ -8,4 +8,10 @@ internal sealed class PaymentsOptions
     public string? WebhookSecret { get; set; }
 
     public Uri? WebBaseUrl { get; set; }
+
+    /// <summary>
+    /// C8 Lab 5: where Stripe calls go; blank means Stripe itself. The race script's instances point it at a local address so
+    /// a scenario never calls Stripe (stripe-mock would go here too).
+    /// </summary>
+    public Uri? ApiBase { get; set; }
 }

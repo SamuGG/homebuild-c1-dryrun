@@ -21,7 +21,7 @@ public sealed class ProgressTests(PostgresFixture postgres)
         var home = (await Assert.That(json.RootElement.EnumerateArray()).HasSingleItem());
         var names = home.EnumerateObject().Select(p => p.Name).ToHashSet();
 
-        await Assert.That(names).IsEquivalentTo(["reservationId", "plotNumber", "reservationState", "holdExpiresAt", "progress", "percentComplete", "documents"]);
+        await Assert.That(names).IsEquivalentTo(["reservationId", "plotNumber", "reservationState", "holdExpiresAt", "progress", "percentComplete", "documents", "paymentNotice"]);
         string[] internalFields = ["siteNotes", "signedOffBy", "stageIndex", "stage", "salesStatus", "unitId", "buyerId", "tenantId"];
         await Assert.That(names).DoesNotContain(internalFields.Contains);
         await Assert.That(home.ToString()).DoesNotContain("Inspection passed");

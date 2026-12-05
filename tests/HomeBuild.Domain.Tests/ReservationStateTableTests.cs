@@ -15,6 +15,7 @@ public sealed class ReservationStateTableTests
         ["expire due"] = r => r.Expire(r.ExpiresAt),
         ["confirm"] = r => r.Confirm(r.ReservedAt.AddHours(2)),
         ["cancel"] = r => r.Cancel(r.ReservedAt.AddHours(2)),
+        ["confirmlate"] = r => r.ConfirmLate(r.ReservedAt.AddDays(8)), // C8 Lab 5
     };
 
     private static readonly Dictionary<string, Func<ReservationBuilder, ReservationBuilder>> States = new()
@@ -31,18 +32,22 @@ public sealed class ReservationStateTableTests
         [(nameof(Held), "expire early")] = null,
         [(nameof(Held), "expire due")] = nameof(Expired),
         [(nameof(Held), "confirm")] = nameof(Confirmed),
+        [(nameof(Held), "confirmlate")] = null,
         [(nameof(Held), "cancel")] = nameof(Cancelled),
         [(nameof(Expired), "expire early")] = null,
         [(nameof(Expired), "expire due")] = null,
         [(nameof(Expired), "confirm")] = null,
+        [(nameof(Expired), "confirmlate")] = nameof(Confirmed),
         [(nameof(Expired), "cancel")] = null,
         [(nameof(Confirmed), "expire early")] = null,
         [(nameof(Confirmed), "expire due")] = null,
         [(nameof(Confirmed), "confirm")] = null,
+        [(nameof(Confirmed), "confirmlate")] = null,
         [(nameof(Confirmed), "cancel")] = nameof(Cancelled), // C4 Lab 4: staff cancel after the deposit
         [(nameof(Cancelled), "expire early")] = null,
         [(nameof(Cancelled), "expire due")] = null,
         [(nameof(Cancelled), "confirm")] = null,
+        [(nameof(Cancelled), "confirmlate")] = null,
         [(nameof(Cancelled), "cancel")] = null,
     };
 

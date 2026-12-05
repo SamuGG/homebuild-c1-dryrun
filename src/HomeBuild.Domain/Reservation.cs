@@ -62,6 +62,8 @@ public sealed class Reservation
 
     public TransitionResult Confirm(DateTimeOffset depositPaidAt) => Apply(State.Confirm(depositPaidAt));
 
+    public TransitionResult ConfirmLate(DateTimeOffset depositPaidAt) => Apply(State.ConfirmLate(depositPaidAt));
+
     public TransitionResult Cancel(DateTimeOffset now) => Apply(State.Cancel(now));
 
     private TransitionResult Apply(TransitionResult result)

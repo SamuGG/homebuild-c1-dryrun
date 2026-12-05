@@ -26,6 +26,18 @@ public interface IPaymentGateway
 
     /// <summary>C8 Lab 1: a hosted payment page for a deposit. The outcome arrives later by webhook (Lab 2).</summary>
     Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken);
+
+    /// <summary>C8 Lab 5: refunds a payment (a late deposit). Returns the provider's refund ID.</summary>
+    Task<string> RefundAsync(RefundRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// C8 Lab 5: a refund of one Checkout Session's payment. The key is per session, so a retried call (a redelivered event, a
+/// second instance) returns the first refund instead of making another.
+/// </summary>
+public sealed record RefundRequest(string SessionId, string PaymentIntentId, long AmountMinor)
+{
+    public string IdempotencyKey => $"refund:{SessionId}";
 }
 
 /// <summary>What a Checkout Session is created from. <paramref name="AmountMinor"/> comes from <see cref="MinorUnits"/>.</summary>

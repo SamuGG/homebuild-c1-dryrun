@@ -18,11 +18,7 @@ internal sealed class StripePaymentGateway(IStripeClient stripe, OpenTransaction
         ArgumentNullException.ThrowIfNull(request);
         // C8 Lab 4: write intent, commit, call out, record the result. A call inside a transaction can't be rolled back,
         // and under the execution strategy every retry would call Stripe again.
-        if (transactions.Any)
-        {
-            throw new InvalidOperationException("Stripe must not be called inside a database transaction: commit first, then call out.");
-        }
-
+        EnsureNoTransaction();
         var options = new SessionCreateOptions
         {
             Mode = "payment",
@@ -52,5 +48,22 @@ internal sealed class StripePaymentGateway(IStripeClient stripe, OpenTransaction
         };
         var session = await new SessionService(stripe).CreateAsync(options, new RequestOptions { IdempotencyKey = request.IdempotencyKey }, cancellationToken);
         return new CheckoutSession(session.Id, new Uri(session.Url));
+    }
+
+    public async Task<string> RefundAsync(RefundRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        EnsureNoTransaction();
+        var options = new RefundCreateOptions { PaymentIntent = request.PaymentIntentId, Amount = request.AmountMinor };
+        var refund = await new RefundService(stripe).CreateAsync(options, new RequestOptions { IdempotencyKey = request.IdempotencyKey }, cancellationToken);
+        return refund.Id;
+    }
+
+    private void EnsureNoTransaction()
+    {
+        if (transactions.Any)
+        {
+            throw new InvalidOperationException("Stripe must not be called inside a database transaction: commit first, then call out.");
+        }
     }
 }
