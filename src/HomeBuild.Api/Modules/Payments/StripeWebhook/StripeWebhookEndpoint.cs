@@ -70,28 +70,34 @@ internal static partial class StripeWebhookEndpoint
         var now = clock.GetUtcNow();
 
         // The minimum, in one transaction: the event ID, the deposit and Sales' confirmation commit together or not at all.
-        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (!await deposits.TryClaimEventAsync(stripeEvent.Id, stripeEvent.Type, now, cancellationToken))
+        // C8 Lab 4: under the execution strategy, so a transient failure (even at commit) replays the whole unit of work.
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async ct =>
         {
-            LogDuplicate(logger, stripeEvent.Id);
-            return Results.Ok();
-        }
+            db.ChangeTracker.Clear(); // each attempt starts clean: a failed attempt's entities must not leak into the retry
+            await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(ct);
+            if (!await deposits.TryClaimEventAsync(stripeEvent.Id, stripeEvent.Type, now, ct))
+            {
+                LogDuplicate(logger, stripeEvent.Id);
+                return Results.Ok();
+            }
 
-        if (stripeEvent.Type == EventTypes.CheckoutSessionExpired)
-        {
-            // An abandoned session: record that this payment did not happen. The reservation's own hold is Sales' business.
-            var outcome = await deposits.RecordAsync(session.Id, reservationId, session.AmountTotal ?? 0, session.Currency ?? "",
-                DepositStatus.Expired, now, cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            LogSessionExpired(logger, session.Id, outcome);
-            return Results.Ok();
-        }
+            if (stripeEvent.Type == EventTypes.CheckoutSessionExpired)
+            {
+                // An abandoned session: record that this payment did not happen. The reservation's own hold is Sales' business.
+                var outcome = await deposits.RecordAsync(session.Id, reservationId, session.AmountTotal ?? 0, session.Currency ?? "",
+                    DepositStatus.Expired, now, ct);
+                await transaction.CommitAsync(ct);
+                LogSessionExpired(logger, session.Id, outcome);
+                return Results.Ok();
+            }
 
-        await deposits.RecordAsync(session.Id, reservationId, session.AmountTotal ?? 0, session.Currency ?? "", DepositStatus.Paid, now, cancellationToken);
-        var confirmation = await confirmations.ConfirmAsync(reservationId, now, transaction.GetDbTransaction(), cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        LogDepositPaid(logger, session.Id, reservationGuid, confirmation);
-        return Results.Ok();
+            await deposits.RecordAsync(session.Id, reservationId, session.AmountTotal ?? 0, session.Currency ?? "", DepositStatus.Paid, now, ct);
+            var confirmation = await confirmations.ConfirmAsync(reservationId, now, transaction.GetDbTransaction(), ct);
+            await transaction.CommitAsync(ct);
+            LogDepositPaid(logger, session.Id, reservationGuid, confirmation);
+            return Results.Ok();
+        }, cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stripe event {EventType} {EventId} is not a HomeBuild deposit session: ignored")]

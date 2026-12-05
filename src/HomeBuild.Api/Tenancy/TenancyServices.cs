@@ -14,7 +14,7 @@ internal static class TenancyServices
         services.AddScoped<TenantCommandInterceptor>();
         // C4 Lab 5: memberships, read as the app role (the table has no RLS: it's how the tenant is found).
         services.AddDbContext<TenancyDbContext>(o => o
-            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "tenancy"))
+            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "tenancy"))
             .UseSnakeCaseNamingConvention());
         // Scoped: caches the lookup for one request.
         services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, TenantClaimsTransformation>();

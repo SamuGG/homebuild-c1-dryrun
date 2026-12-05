@@ -23,9 +23,9 @@ internal static class PaymentsModule
     {
         services.AddDbContext<PaymentsDbContext>((sp, o) => o
             // C7 Lab 6: the context is the Infrastructure adapter's; its migrations stay in the host.
-            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "payments").MigrationsAssembly("HomeBuild.Api"))
+            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "payments").MigrationsAssembly("HomeBuild.Api"))
             .UseSnakeCaseNamingConvention()
-            .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(), sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         services.AddScoped<IUnitPricing, CatalogueUnitPricing>();
         services.AddScoped<IStageSchedules, KeyedStageSchedules>();
         services.AddScoped(sp => PaymentsInfrastructure.CreateStore(sp.GetRequiredService<PaymentsDbContext>()));
@@ -36,7 +36,7 @@ internal static class PaymentsModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<Stripe.IStripeClient>(sp => new Stripe.StripeClient(
             sp.GetRequiredService<IOptions<PaymentsOptions>>().Value.SecretKey is { Length: > 0 } key ? key : "sk_test_not_configured"));
-        services.AddScoped(sp => PaymentsInfrastructure.CreateStripeGateway(sp.GetRequiredService<Stripe.IStripeClient>()));
+        services.AddScoped(sp => PaymentsInfrastructure.CreateStripeGateway(sp.GetRequiredService<Stripe.IStripeClient>(), sp.GetRequiredService<OpenTransactions>()));
         // C8 Lab 2: the webhook's records and the EF Core deposit ledger (replaces C6's in-memory one).
         services.AddScoped<DepositRecords>();
         services.AddScoped(sp => PaymentsInfrastructure.CreateLedger(sp.GetRequiredService<PaymentsDbContext>()));

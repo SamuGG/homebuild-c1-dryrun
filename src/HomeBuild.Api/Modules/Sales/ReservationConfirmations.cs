@@ -27,6 +27,8 @@ internal sealed class ReservationConfirmations(SalesDbContext db) : IReservation
     public async Task<ConfirmationOutcome> ConfirmAsync(ReservationId id, DateTimeOffset paidAt, DbTransaction transaction, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(transaction);
+        // C8 Lab 4: the caller may be a retry; a reservation tracked by a failed attempt would look Confirmed already.
+        db.ChangeTracker.Clear();
         db.Database.SetDbConnection(transaction.Connection, contextOwnsConnection: false);
         await db.Database.UseTransactionAsync(transaction, cancellationToken);
         var reservation = await db.Reservations.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);

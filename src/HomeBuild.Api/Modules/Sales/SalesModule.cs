@@ -16,10 +16,10 @@ internal static class SalesModule
     {
         // Scoped (AddDbContext's default): a DbContext is a unit of work per request and isn't thread-safe.
         services.AddDbContext<SalesDbContext>((sp, o) => o
-            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "sales"))
+            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "sales"))
             .UseSnakeCaseNamingConvention()
             // C3 Lab 7: app.tenant_id for row-level security, in the transaction each command uses.
-            .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(), sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         // Scoped: it reads through the scoped SalesDbContext.
         services.AddScoped<IUnitAvailability, UnitAvailability>();
         services.AddScoped<IReservationQueries, ReservationQueries>();

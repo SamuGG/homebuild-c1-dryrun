@@ -44,11 +44,15 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         {
             scope.ServiceProvider.GetRequiredService<TenantContext>().TenantId = Tenants.Demo;
             var db = scope.ServiceProvider.GetRequiredService<ConstructionDbContext>();
-            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            var progress = await db.BuildProgress.SingleAsync(b => b.UnitId == new UnitId(Guid.Parse(Plot2)), cancellationToken);
-            await Assert.That(progress.Complete(Milestone.Roof, TestTokens.SiteManagerA, DateTimeOffset.UtcNow).Value).IsTypeOf<MilestoneChanged>();
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.RollbackAsync(cancellationToken);
+            // C8 Lab 4: a user transaction runs under the execution strategy.
+            await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
+            {
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                var progress = await db.BuildProgress.SingleAsync(b => b.UnitId == new UnitId(Guid.Parse(Plot2)), ct);
+                await Assert.That(progress.Complete(Milestone.Roof, TestTokens.SiteManagerA, DateTimeOffset.UtcNow).Value).IsTypeOf<MilestoneChanged>();
+                await db.SaveChangesAsync(ct);
+                await transaction.RollbackAsync(ct);
+            }, cancellationToken);
         }
 
         await Assert.That(await StagePaymentsAsync(api.ConnectionString, cancellationToken)).IsEmpty();
