@@ -678,10 +678,34 @@
         }
       }
     },
-    "/v2/developments/{developmentId}/board": {
+    "/v2/me/progress": {
       "get": {
         "tags": [
           "Sales"
+        ],
+        "summary": "The signed-in buyer's reservations and simplified build progress",
+        "operationId": "GetMyProgressV2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerHome"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/developments/{developmentId}/board": {
+      "get": {
+        "tags": [
+          "Construction"
         ],
         "summary": "The milestone board: units by stage, with site notes (staff only)",
         "operationId": "GetBoardV2",
@@ -702,30 +726,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BoardResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v2/me/progress": {
-      "get": {
-        "tags": [
-          "Sales"
-        ],
-        "summary": "The signed-in buyer's reservations and simplified build progress",
-        "operationId": "GetMyProgressV2",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/BuyerHome"
-                  }
                 }
               }
             }
@@ -1504,6 +1504,9 @@
   "tags": [
     {
       "name": "Catalogue"
+    },
+    {
+      "name": "Construction"
     },
     {
       "name": "Identity"

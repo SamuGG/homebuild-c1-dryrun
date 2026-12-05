@@ -7,6 +7,7 @@ using HomeBuild.Api;
 using HomeBuild.Api.Auth;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
+using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Tenancy;
 using Scalar.AspNetCore;
 
@@ -81,6 +82,7 @@ builder.Services.AddHomeBuildAuthentication(builder.Configuration);
 builder.Services.AddTenancy(builder.Configuration);
 builder.Services.AddCatalogueModule(builder.Configuration);
 builder.Services.AddSalesModule(builder.Configuration);
+builder.Services.AddConstructionModule(builder.Configuration);
 var app = builder.Build();
 
 // Pipeline order, outermost first:
@@ -105,5 +107,6 @@ app.MapMe();
 var versioned = app.NewVersionedApi().MapGroup("/v{version:apiVersion}").HasApiVersion(1).HasApiVersion(2);
 versioned.MapCatalogueModule();
 versioned.MapSalesModule();
+versioned.MapConstructionModule();
 
 app.Run();

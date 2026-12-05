@@ -64,7 +64,7 @@ jobs:
         run: |
           dotnet tool restore
           mkdir -p artifacts
-          for ctx in Catalogue Sales Tenancy; do
+          for ctx in Catalogue Sales Tenancy Construction; do
             dotnet ef migrations bundle --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
               --self-contained --target-runtime linux-arm64 -o artifacts/${ctx,,}-bundle --force
             dotnet ef migrations script --idempotent --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
@@ -73,7 +73,7 @@ jobs:
           ls -la artifacts
       - name: Apply each bundle twice
         run: |
-          for ctx in catalogue sales tenancy; do
+          for ctx in catalogue sales tenancy construction; do
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
           done

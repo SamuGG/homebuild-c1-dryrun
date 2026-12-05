@@ -3,7 +3,6 @@ using HomeBuild.Api.Modules.Sales.CancelReservation;
 using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Sales.GetReservation;
 using HomeBuild.Api.Modules.Sales.GetDeposit;
-using HomeBuild.Api.Modules.Sales.GetBoard;
 using HomeBuild.Api.Modules.Sales.GetMyProgress;
 using HomeBuild.Api.Modules.Sales.ReserveUnit;
 
@@ -24,8 +23,6 @@ internal static class SalesModule
         services.AddScoped<IReservationQueries, ReservationQueries>();
         // Scoped: works through the scoped SalesDbContext.
         services.AddScoped<ReservationExpiry>();
-        // Singleton: a seeded, read-only milestone model (C5 Lab 6; C7 replaces it).
-        services.AddSingleton<MilestoneReadModel>();
         // Keyed singletons: stateless strategies, chosen per development by its DepositStrategy key.
         services.AddKeyedSingleton<IMinimumDepositStrategy, FixedMinimumDeposit>("fixed");
         services.AddKeyedSingleton<IMinimumDepositStrategy, PercentageMinimumDeposit>("percentage");
@@ -39,7 +36,6 @@ internal static class SalesModule
         sales.MapGetReservation();
         sales.MapCancelReservation();
         sales.MapGetDeposit();
-        sales.MapGetBoard();
         sales.MapGetMyProgress();
         return app;
     }
