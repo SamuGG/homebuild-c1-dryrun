@@ -111,7 +111,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         await Assert.That(plot.GetProperty("signedOffBy").GetString()).IsEqualTo(TestTokens.SiteManagerA);
         // The buyer's DTO carries none of the staff fields, nor the payment detail behind them.
         var names = mine.EnumerateObject().Select(p => p.Name).ToList();
-        await Assert.That(names).IsEquivalentTo(["reservationId", "plotNumber", "reservationState", "holdExpiresAt", "progress", "percentComplete", "documents"]);
+        await Assert.That(names).IsEquivalentTo(["reservationId", "plotNumber", "reservationState", "holdExpiresAt", "progress", "percentComplete", "documents", "paymentNotice"]);
         foreach (var internalField in new[] { "siteNotes", "signedOffBy", "completedBy", "stageIndex", "plannedOn", "amount", "site-manager" })
         {
             await Assert.That(buyerJson).DoesNotContain(internalField);

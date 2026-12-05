@@ -6,7 +6,8 @@ public sealed record BoardView(IReadOnlyList<string> Stages, IReadOnlyList<Board
 
 public sealed record BoardUnit(Guid UnitId, int PlotNumber, string SalesStatus, int StageIndex, string Stage, string SiteNotes, string? SignedOffBy);
 
-public sealed record BuyerHome(Guid ReservationId, int PlotNumber, string ReservationState, DateTimeOffset HoldExpiresAt, string Progress, int PercentComplete, IReadOnlyList<string> Documents);
+public sealed record BuyerHome(Guid ReservationId, int PlotNumber, string ReservationState, DateTimeOffset HoldExpiresAt, string Progress, int PercentComplete, IReadOnlyList<string> Documents,
+    string? PaymentNotice = null);
 
 /// <summary>C5 Lab 6: the staff board and the buyer's progress, from their separate API endpoints and DTOs.</summary>
 public interface IProgressClient

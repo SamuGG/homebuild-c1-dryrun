@@ -1342,6 +1342,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "paymentNotice": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -34,11 +34,17 @@ internal static class PaymentsModule
         // replaces IStripeClient with one over a stub HTTP handler, so no test calls Stripe unless it opts in.
         services.Configure<PaymentsOptions>(configuration.GetSection("Payments"));
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<Stripe.IStripeClient>(sp => new Stripe.StripeClient(
-            sp.GetRequiredService<IOptions<PaymentsOptions>>().Value.SecretKey is { Length: > 0 } key ? key : "sk_test_not_configured"));
+        services.AddSingleton<Stripe.IStripeClient>(sp =>
+        {
+            var payments = sp.GetRequiredService<IOptions<PaymentsOptions>>().Value;
+            return new Stripe.StripeClient(payments.SecretKey is { Length: > 0 } key ? key : "sk_test_not_configured",
+                apiBase: payments.ApiBase?.ToString().TrimEnd('/'));
+        });
         services.AddScoped(sp => PaymentsInfrastructure.CreateStripeGateway(sp.GetRequiredService<Stripe.IStripeClient>(), sp.GetRequiredService<OpenTransactions>()));
         // C8 Lab 2: the webhook's records and the EF Core deposit ledger (replaces C6's in-memory one).
         services.AddScoped<DepositRecords>();
+        services.AddScoped<RefundNotices>();
+        services.AddScoped<ILatePaymentNotices, RefundLatePaymentNotices>();
         services.AddScoped(sp => PaymentsInfrastructure.CreateLedger(sp.GetRequiredService<PaymentsDbContext>()));
         services.AddScoped(sp => StagePayments.CreatePayer(sp.GetRequiredService<IPaymentGateway>(), sp.GetRequiredService<IPaymentStore>(), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IDomainEventHandler<MilestoneCompleted>, RecordStagePaymentOnMilestoneCompleted>();

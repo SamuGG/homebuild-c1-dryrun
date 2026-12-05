@@ -55,6 +55,21 @@ public sealed class Unit
         Status = UnitStatus.Available;
     }
 
+    /// <summary>
+    /// C8 Lab 5: takes the unit back for a reservation whose hold ran out but whose deposit then arrived. False if the unit
+    /// is no longer available (another buyer holds it, or it was sold): the late deposit is refunded instead.
+    /// </summary>
+    public bool Rehold()
+    {
+        if (Status != UnitStatus.Available)
+        {
+            return false;
+        }
+
+        Status = UnitStatus.Reserved;
+        return true;
+    }
+
     public ReserveResult Reserve(BuyerId buyerId, Money deposit, ReservationPolicy policy, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(policy);

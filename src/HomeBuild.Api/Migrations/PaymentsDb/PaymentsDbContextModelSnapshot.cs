@@ -16,7 +16,7 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205192040_DepositsAndWebhookEvents";
+    public override string LastMigrationId => "20261205205736_LatePaymentRefunds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -44,6 +44,11 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(3)
                     .HasColumnType("character varying(3)")
                     .HasColumnName("currency");
+
+                b.Property<string>("PaymentIntentId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("payment_intent_id");
 
                 b.Property<DateTimeOffset>("RecordedAt")
                     .HasColumnType("timestamp with time zone")
@@ -98,6 +103,76 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_processed_webhook_events");
 
                 b.ToTable("processed_webhook_events", "payments");
+            });
+
+        modelBuilder.Entity("HomeBuild.Payments.Infrastructure.RefundRow", b =>
+            {
+                b.Property<string>("SessionId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("session_id");
+
+                b.Property<long>("AmountMinor")
+                    .HasColumnType("bigint")
+                    .HasColumnName("amount_minor");
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<string>("PaymentIntentId")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("payment_intent_id");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<Guid>("ReservationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reservation_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("status");
+
+                b.Property<string>("StripeRefundId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("stripe_refund_id");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id")
+                    .HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+
+                b.HasKey("SessionId")
+                    .HasName("pk_refunds");
+
+                b.HasIndex("ReservationId")
+                    .HasDatabaseName("ix_refunds_reservation_id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_refunds_tenant_id");
+
+                b.ToTable("refunds", "payments");
             });
 
         modelBuilder.Entity("HomeBuild.Payments.Infrastructure.StagePaymentRow", b =>

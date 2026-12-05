@@ -20,6 +20,8 @@ public sealed class DepositPaymentTests
 
         public Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<string> RefundAsync(RefundRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     [Test]

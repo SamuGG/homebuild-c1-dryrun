@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using HomeBuild.Api.Modules.Construction;
+using HomeBuild.Api.Modules.Payments;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,7 +19,8 @@ internal static class GetMyProgressEndpoint
         return app;
     }
 
-    static async Task<Ok<List<BuyerHome>>> GetMyProgress(ClaimsPrincipal user, SalesDbContext db, IBuildProgressQueries construction, CancellationToken cancellationToken)
+    static async Task<Ok<List<BuyerHome>>> GetMyProgress(ClaimsPrincipal user, SalesDbContext db, IBuildProgressQueries construction,
+        ILatePaymentNotices payments, CancellationToken cancellationToken)
     {
         if (ReservationOperations.BuyerOf(user) is not { } buyer)
         {
@@ -30,9 +32,12 @@ internal static class GetMyProgressEndpoint
         var plots = await db.Units.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.PlotNumber, cancellationToken);
         // C7 Lab 1: progress comes from Construction (it replaced C5's read model).
         var stages = await construction.StagesAsync(unitIds, cancellationToken);
+        // C8 Lab 5: a refunded late deposit is explained on the reservation it was paid for.
+        var notices = await payments.ForReservationsAsync(reservations.Select(r => r.Id.Value).ToList(), cancellationToken);
         return TypedResults.Ok(reservations.Select(r => new BuyerHome(
             r.Id.Value, plots.GetValueOrDefault(r.UnitId), r.State.GetType().Name, r.ExpiresAt,
-            BuyerWords.Summary(stages.GetValueOrDefault(r.UnitId)), BuyerWords.Percent(stages.GetValueOrDefault(r.UnitId)), [])).ToList());
+            BuyerWords.Summary(stages.GetValueOrDefault(r.UnitId)), BuyerWords.Percent(stages.GetValueOrDefault(r.UnitId)), [],
+            notices.GetValueOrDefault(r.Id.Value))).ToList());
     }
 }
 
@@ -49,4 +54,5 @@ internal static class BuyerWords
 }
 
 /// <summary>What a buyer sees: their reservation, a plain-words stage and a rough percentage, and their documents.</summary>
-internal sealed record BuyerHome(Guid ReservationId, int PlotNumber, string ReservationState, DateTimeOffset HoldExpiresAt, string Progress, int PercentComplete, IReadOnlyList<string> Documents);
+internal sealed record BuyerHome(Guid ReservationId, int PlotNumber, string ReservationState, DateTimeOffset HoldExpiresAt, string Progress, int PercentComplete, IReadOnlyList<string> Documents,
+    string? PaymentNotice = null);

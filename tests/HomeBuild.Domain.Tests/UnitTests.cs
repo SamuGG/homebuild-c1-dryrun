@@ -54,4 +54,15 @@ public sealed class UnitTests
 
         await Assert.That(() => unit.Reserve(BuyerId.New(), new Money(1_000m, other), MinimumDeposit, HoldPeriod, Now)).Throws<ArgumentException>();
     }
+
+    [Test]
+    public async Task Rehold_takes_an_available_unit_and_refuses_a_reserved_one()
+    {
+        // C8 Lab 5: a late deposit can re-hold the unit only while nobody else has it.
+        var unit = new Unit(UnitId.New(), DevelopmentId.New(), 1, new Money(250_000m, "GBP"));
+
+        await Assert.That(unit.Rehold()).IsTrue();
+        await Assert.That(unit.Status).IsEqualTo(UnitStatus.Reserved);
+        await Assert.That(unit.Rehold()).IsFalse();
+    }
 }

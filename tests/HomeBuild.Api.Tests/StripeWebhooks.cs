@@ -36,6 +36,7 @@ public static class StripeWebhooks
                     ["id"] = sessionId, ["object"] = "checkout.session", ["client_reference_id"] = reservationId?.ToString(),
                     ["metadata"] = metadata, ["amount_total"] = amountMinor, ["currency"] = "gbp", ["mode"] = "payment",
                     ["payment_status"] = paid ? "paid" : "unpaid", ["status"] = paid ? "complete" : "expired",
+                    ["payment_intent"] = paid ? $"pi_{sessionId}" : null,
                 },
             },
         }.ToJsonString();
