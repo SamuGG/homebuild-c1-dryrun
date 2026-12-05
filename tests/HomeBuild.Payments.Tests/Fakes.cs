@@ -14,6 +14,14 @@ public sealed class FakePaymentGateway(string? declineReason = null) : IPaymentG
         Charges++;
         return Task.FromResult(declineReason is null ? new GatewayCharge(true, $"pay_{Charges}", null) : new GatewayCharge(false, "", declineReason));
     }
+
+    public List<CheckoutSessionRequest> Sessions { get; } = [];
+
+    public Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken)
+    {
+        Sessions.Add(request);
+        return Task.FromResult(new CheckoutSession($"cs_test_{Sessions.Count}", new Uri($"https://checkout.stripe.test/{Sessions.Count}")));
+    }
 }
 
 /// <summary>An in-memory <see cref="IPaymentStore"/>: the core's tests need no database.</summary>

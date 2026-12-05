@@ -26,4 +26,7 @@ public static class PaymentsInfrastructure
 
     /// <summary>C7 Lab 6: the EF Core store over the host's <see cref="PaymentsDbContext"/>.</summary>
     public static IPaymentStore CreateStore(PaymentsDbContext db) => new EfPaymentStore(db);
+
+    /// <summary>C8 Lab 1: the Stripe adapter. Tests pass a <c>StripeClient</c> over a stub HTTP handler.</summary>
+    public static IPaymentGateway CreateStripeGateway(Stripe.IStripeClient stripe) => new StripePaymentGateway(stripe);
 }

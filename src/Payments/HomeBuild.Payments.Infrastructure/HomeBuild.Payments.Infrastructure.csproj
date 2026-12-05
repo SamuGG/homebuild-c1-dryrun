@@ -5,5 +5,7 @@
   <ItemGroup>
     <!-- C7 Lab 6: the EF Core adapter lives here, so the core stays free of it. -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- C8 Lab 1: the Stripe adapter. The core never sees Stripe types. -->
+    <PackageReference Include="Stripe.net" />
   </ItemGroup>
 </Project>

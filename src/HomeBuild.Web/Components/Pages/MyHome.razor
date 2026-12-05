@@ -1,6 +1,7 @@
 @page "/my-home"
 @attribute [Authorize]
 @using HomeBuild.Web.Api
+@using HomeBuild.Web.Components.Forms
 @inject IProgressClient Progress
 
 @* C5 Lab 6: static SSR. The buyer's DTO only: no site notes, no internal stage codes. *@
@@ -22,6 +23,10 @@ else
     {
         <Card Title="@($"Plot {h.PlotNumber}")">
             <p data-testid="reservation-@h.ReservationId"><Badge Tone="BadgeTone.Success">@h.ReservationState</Badge></p>
+            @if (h.ReservationState == "Held")
+            {
+                <PayDepositForm ReservationId="h.ReservationId" />
+            }
             <p class="mt-2">@h.Progress</p>
             <div class="mt-2 h-2 w-full rounded bg-brand-100" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@h.PercentComplete" aria-label="Build progress">
                 <div class="h-2 rounded bg-brand-600" style="width: @(h.PercentComplete)%"></div>

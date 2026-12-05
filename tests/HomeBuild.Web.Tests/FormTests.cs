@@ -16,6 +16,11 @@ public sealed partial class FormTests
             Interlocked.Increment(ref Calls);
             return Task.FromResult(result);
         }
+
+        public Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<string?> GetStateAsync(Guid reservationId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]

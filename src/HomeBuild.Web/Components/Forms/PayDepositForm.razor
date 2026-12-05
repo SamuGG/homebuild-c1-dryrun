@@ -1,0 +1,33 @@
+@using HomeBuild.Web.Api
+@inject IReservationsClient Reservations
+@inject NavigationManager Navigation
+
+@* C8 Lab 1: one small form per held reservation; the API creates the Checkout Session and the browser goes to Stripe. *@
+<form method="post" @formname="@FormName" @onsubmit="PayAsync" class="mt-4">
+    <AntiforgeryToken />
+    <input type="hidden" name="ReservationId" value="@ReservationId" />
+    @if (error is not null)
+    {
+        <p role="alert" class="mb-2 rounded-card bg-red-100 p-3 text-red-900">@error</p>
+    }
+    <Button Type="submit">Pay deposit</Button>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public Guid ReservationId { get; set; }
+
+    private string FormName => $"pay-{ReservationId:N}";
+    private string? error;
+
+    private async Task PayAsync()
+    {
+        var (url, problem) = await Reservations.StartDepositPaymentAsync(ReservationId, CancellationToken.None);
+        if (url is not null)
+        {
+            Navigation.NavigateTo(url.ToString());
+            return;
+        }
+
+        error = problem?.Detail ?? problem?.Title ?? "The payment page could not be opened.";
+    }
+}

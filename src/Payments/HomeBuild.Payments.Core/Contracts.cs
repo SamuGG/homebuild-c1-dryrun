@@ -23,7 +23,24 @@ public sealed record PaymentDeclined(string Reason) : PayDepositResult;
 public interface IPaymentGateway
 {
     Task<GatewayCharge> ChargeAsync(Money amount, string idempotencyKey, CancellationToken cancellationToken);
+
+    /// <summary>C8 Lab 1: a hosted payment page for a deposit. The outcome arrives later by webhook (Lab 2).</summary>
+    Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken);
 }
+
+/// <summary>What a Checkout Session is created from. <paramref name="AmountMinor"/> comes from <see cref="MinorUnits"/>.</summary>
+public sealed record CheckoutSessionRequest(
+    ReservationId ReservationId,
+    Guid TenantId,
+    UnitId UnitId,
+    long AmountMinor,
+    string Currency,
+    string Description,
+    Uri SuccessUrl,
+    Uri CancelUrl,
+    DateTimeOffset ExpiresAt);
+
+public sealed record CheckoutSession(string Id, Uri Url);
 
 public sealed record GatewayCharge(bool Succeeded, string Reference, string? DeclineReason);
 

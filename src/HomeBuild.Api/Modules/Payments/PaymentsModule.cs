@@ -1,10 +1,13 @@
 using HomeBuild.Api.Events;
+using HomeBuild.Api.Modules.Payments.CreateDepositSession;
 using HomeBuild.Api.Modules.Payments.ListOverdue;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain.Construction;
 using HomeBuild.Payments;
 using HomeBuild.Payments.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Modules.Payments;
 
@@ -27,7 +30,14 @@ internal static class PaymentsModule
         services.AddScoped<IStageSchedules, KeyedStageSchedules>();
         services.AddScoped(sp => PaymentsInfrastructure.CreateStore(sp.GetRequiredService<PaymentsDbContext>()));
         services.AddScoped(sp => StagePayments.Create(sp.GetRequiredService<IUnitPricing>(), sp.GetRequiredService<IStageSchedules>(), sp.GetRequiredService<IPaymentStore>()));
-        // MarkPaid (IStagePaymentPayer) needs IPaymentGateway: C8 registers it with the Stripe adapter.
+        // C8 Lab 1: Stripe behind the gateway port. The key comes from user-secrets; the test host clears Payments:* and
+        // replaces IStripeClient with one over a stub HTTP handler, so no test calls Stripe unless it opts in.
+        services.Configure<PaymentsOptions>(configuration.GetSection("Payments"));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<Stripe.IStripeClient>(sp => new Stripe.StripeClient(
+            sp.GetRequiredService<IOptions<PaymentsOptions>>().Value.SecretKey is { Length: > 0 } key ? key : "sk_test_not_configured"));
+        services.AddScoped(sp => PaymentsInfrastructure.CreateStripeGateway(sp.GetRequiredService<Stripe.IStripeClient>()));
+        services.AddScoped(sp => StagePayments.CreatePayer(sp.GetRequiredService<IPaymentGateway>(), sp.GetRequiredService<IPaymentStore>(), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IDomainEventHandler<MilestoneCompleted>, RecordStagePaymentOnMilestoneCompleted>();
         services.AddScoped(sp => StagePayments.CreateOverdue(sp.GetRequiredService<IPaymentStore>()));
         return services;
@@ -37,6 +47,7 @@ internal static class PaymentsModule
     {
         var payments = app.MapGroup("").WithTags(Name);
         payments.MapListOverdue();
+        payments.MapCreateDepositSession();
         return app;
     }
 }
