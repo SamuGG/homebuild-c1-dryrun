@@ -16,9 +16,9 @@ internal static class ConstructionModule
     public static IServiceCollection AddConstructionModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDbContext<ConstructionDbContext>((sp, o) => o
-            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "construction"))
+            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "construction"))
             .UseSnakeCaseNamingConvention()
-            .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>(),
+            .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(), sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>(),
                 // C7 Lab 5: MilestoneCompleted goes to other modules' handlers after the transaction commits.
                 sp.GetRequiredService<HomeBuild.Api.Events.DomainEventDispatcher>()));
         services.AddScoped<HomeBuild.Api.Events.DomainEventDispatcher>();

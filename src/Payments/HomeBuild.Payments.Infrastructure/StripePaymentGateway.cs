@@ -6,7 +6,7 @@ using Stripe.Checkout;
 namespace HomeBuild.Payments.Infrastructure;
 
 /// <summary>C8 Lab 1: the Stripe adapter for <see cref="IPaymentGateway"/>. Stripe types stay in this project.</summary>
-internal sealed class StripePaymentGateway(IStripeClient stripe) : IPaymentGateway
+internal sealed class StripePaymentGateway(IStripeClient stripe, OpenTransactions transactions) : IPaymentGateway
 {
     public Task<GatewayCharge> ChargeAsync(Money amount, string idempotencyKey, CancellationToken cancellationToken) =>
         // Charging a saved card off-session (stage payments) needs a Stripe customer and a saved payment method, which no
@@ -16,6 +16,13 @@ internal sealed class StripePaymentGateway(IStripeClient stripe) : IPaymentGatew
     public async Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        // C8 Lab 4: write intent, commit, call out, record the result. A call inside a transaction can't be rolled back,
+        // and under the execution strategy every retry would call Stripe again.
+        if (transactions.Any)
+        {
+            throw new InvalidOperationException("Stripe must not be called inside a database transaction: commit first, then call out.");
+        }
+
         var options = new SessionCreateOptions
         {
             Mode = "payment",

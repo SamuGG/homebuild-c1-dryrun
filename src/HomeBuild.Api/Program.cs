@@ -93,9 +93,13 @@ builder.Services.AddPaymentsModule(builder.Configuration);
 builder.Services.AddExtrasModule();
 builder.Services.AddNotificationsModule();
 // C8 Lab 3: the shared idempotency table (its own schema); claims live in the database, so two API instances agree.
-builder.Services.AddDbContext<HomeBuild.Api.Idempotency.IdempotencyDbContext>(o => o
-    .UseNpgsql(builder.Configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "idempotency"))
-    .UseSnakeCaseNamingConvention());
+// C8 Lab 4: every context reports the transactions it opens, so external calls can refuse to run inside one.
+builder.Services.AddScoped<HomeBuild.Payments.Infrastructure.OpenTransactions>();
+builder.Services.AddScoped<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>();
+builder.Services.AddDbContext<HomeBuild.Api.Idempotency.IdempotencyDbContext>((sp, o) => o
+    .UseNpgsql(builder.Configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "idempotency"))
+    .UseSnakeCaseNamingConvention()
+    .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>()));
 builder.Services.TryAddSingleton(TimeProvider.System);
 
 var app = builder.Build();
