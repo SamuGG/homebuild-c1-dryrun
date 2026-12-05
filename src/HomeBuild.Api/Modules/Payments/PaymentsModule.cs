@@ -37,6 +37,9 @@ internal static class PaymentsModule
         services.AddSingleton<Stripe.IStripeClient>(sp => new Stripe.StripeClient(
             sp.GetRequiredService<IOptions<PaymentsOptions>>().Value.SecretKey is { Length: > 0 } key ? key : "sk_test_not_configured"));
         services.AddScoped(sp => PaymentsInfrastructure.CreateStripeGateway(sp.GetRequiredService<Stripe.IStripeClient>()));
+        // C8 Lab 2: the webhook's records and the EF Core deposit ledger (replaces C6's in-memory one).
+        services.AddScoped<DepositRecords>();
+        services.AddScoped(sp => PaymentsInfrastructure.CreateLedger(sp.GetRequiredService<PaymentsDbContext>()));
         services.AddScoped(sp => StagePayments.CreatePayer(sp.GetRequiredService<IPaymentGateway>(), sp.GetRequiredService<IPaymentStore>(), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IDomainEventHandler<MilestoneCompleted>, RecordStagePaymentOnMilestoneCompleted>();
         services.AddScoped(sp => StagePayments.CreateOverdue(sp.GetRequiredService<IPaymentStore>()));

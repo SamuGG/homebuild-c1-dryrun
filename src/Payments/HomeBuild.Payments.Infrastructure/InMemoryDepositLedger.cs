@@ -24,6 +24,9 @@ public static class PaymentsInfrastructure
 {
     public static IDepositLedger CreateLedger() => new InMemoryDepositLedger();
 
+    /// <summary>C8 Lab 2: the EF Core ledger over the host's <see cref="PaymentsDbContext"/>.</summary>
+    public static IDepositLedger CreateLedger(PaymentsDbContext db) => new EfDepositLedger(db);
+
     /// <summary>C7 Lab 6: the EF Core store over the host's <see cref="PaymentsDbContext"/>.</summary>
     public static IPaymentStore CreateStore(PaymentsDbContext db) => new EfPaymentStore(db);
 

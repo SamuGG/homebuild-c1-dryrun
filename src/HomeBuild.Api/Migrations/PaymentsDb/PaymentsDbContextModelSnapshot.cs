@@ -16,7 +16,7 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205173403_StagePaymentPaid";
+    public override string LastMigrationId => "20261205192040_DepositsAndWebhookEvents";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,78 @@ partial class PaymentsDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("HomeBuild.Payments.Infrastructure.DepositRow", b =>
+            {
+                b.Property<string>("SessionId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("session_id");
+
+                b.Property<long>("AmountMinor")
+                    .HasColumnType("bigint")
+                    .HasColumnName("amount_minor");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<DateTimeOffset>("RecordedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("recorded_at");
+
+                b.Property<Guid>("ReservationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reservation_id");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id")
+                    .HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+
+                b.HasKey("SessionId")
+                    .HasName("pk_deposits");
+
+                b.HasIndex("ReservationId")
+                    .HasDatabaseName("ix_deposits_reservation_id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_deposits_tenant_id");
+
+                b.ToTable("deposits", "payments");
+            });
+
+        modelBuilder.Entity("HomeBuild.Payments.Infrastructure.ProcessedWebhookEventRow", b =>
+            {
+                b.Property<string>("EventId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("event_id");
+
+                b.Property<DateTimeOffset>("ProcessedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("processed_at");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("type");
+
+                b.HasKey("EventId")
+                    .HasName("pk_processed_webhook_events");
+
+                b.ToTable("processed_webhook_events", "payments");
+            });
 
         modelBuilder.Entity("HomeBuild.Payments.Infrastructure.StagePaymentRow", b =>
             {

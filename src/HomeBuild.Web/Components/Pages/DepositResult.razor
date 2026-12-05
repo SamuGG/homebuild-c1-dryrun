@@ -10,7 +10,7 @@
 <p data-testid="deposit-state">Your reservation is <strong>@(state ?? "not available")</strong>.</p>
 @if (Outcome == "paid" && state == "Held")
 {
-    <p class="mt-2 text-ink-muted">We are waiting for the payment confirmation. Refresh in a moment.</p>
+    <p class="mt-2 text-ink-muted">We are waiting for Stripe to confirm the payment. Reload this page in a few seconds to see the update.</p>
 }
 <p class="mt-4"><a href="my-home" class="text-brand-700 underline">Back to My Home</a></p>
 
