@@ -6,6 +6,9 @@ namespace HomeBuild.Api.Modules.Sales;
 /// <summary>A reservation as other modules see it.</summary>
 public sealed record ReservationSummary(Guid Id, string State, DateTimeOffset ReservedAt, DateTimeOffset ExpiresAt);
 
+/// <summary>C8 Lab 1: what Payments needs to take a reservation's deposit.</summary>
+public sealed record ReservationForPayment(ReservationId Id, UnitId UnitId, BuyerId BuyerId, Money Deposit, bool IsHeld, DateTimeOffset ExpiresAt);
+
 /// <summary>What other modules may ask Sales about reservations.</summary>
 public interface IReservationQueries
 {
@@ -13,6 +16,9 @@ public interface IReservationQueries
 
     /// <summary>C3 Lab 4: the latest reservation of each unit, in one query.</summary>
     Task<IReadOnlyDictionary<UnitId, ReservationSummary>> LatestReservationsAsync(IReadOnlyCollection<UnitId> unitIds, CancellationToken cancellationToken);
+
+    /// <summary>C8 Lab 1: one reservation in the caller's tenant, or null.</summary>
+    Task<ReservationForPayment?> FindForPaymentAsync(ReservationId id, CancellationToken cancellationToken);
 }
 
 internal sealed class ReservationQueries(SalesDbContext db) : IReservationQueries
@@ -32,6 +38,11 @@ internal sealed class ReservationQueries(SalesDbContext db) : IReservationQuerie
             .ToListAsync(cancellationToken);
         return latest.ToDictionary(r => r.UnitId, Summary);
     }
+
+    public async Task<ReservationForPayment?> FindForPaymentAsync(ReservationId id, CancellationToken cancellationToken) =>
+        await db.Reservations.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, cancellationToken) is { } r
+            ? new ReservationForPayment(r.Id, r.UnitId, r.BuyerId, r.Deposit, r.State is Held, r.ExpiresAt)
+            : null;
 
     private static ReservationSummary Summary(Reservation r) => new(r.Id.Value, r.State.GetType().Name, r.ReservedAt, r.ExpiresAt);
 }

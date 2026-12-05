@@ -17,6 +17,9 @@ public sealed class DepositPaymentTests
             Charges++;
             return Task.FromResult(new GatewayCharge(true, $"pay_{Charges}", null));
         }
+
+        public Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     [Test]

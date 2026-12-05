@@ -14,6 +14,12 @@ public sealed record ReservationResult(Guid? ReservationId, ApiProblem? Problem)
 public interface IReservationsClient
 {
     Task<ReservationResult> ReserveAsync(Guid unitId, decimal deposit, string currency, CancellationToken cancellationToken);
+
+    /// <summary>C8 Lab 1: a Stripe Checkout URL for the reservation's deposit, or the problem.</summary>
+    Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, CancellationToken cancellationToken);
+
+    /// <summary>C8 Lab 1: the reservation's state (Held, Confirmed, ...), or null when the caller can't see it.</summary>
+    Task<string?> GetStateAsync(Guid reservationId, CancellationToken cancellationToken);
 }
 
 internal sealed class ReservationsClient(HomeBuild.Web.Auth.UserApi api) : IReservationsClient
@@ -29,6 +35,32 @@ internal sealed class ReservationsClient(HomeBuild.Web.Auth.UserApi api) : IRese
         }
 
         return new(null, await ProblemReader.ReadAsync(response, cancellationToken));
+    }
+
+    public async Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, CancellationToken cancellationToken)
+    {
+        using var http = api.CreateClient();
+        using var response = await http.PostAsync($"v2/reservations/{reservationId}/deposit-session", null, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Created)
+        {
+            using var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            return (new Uri(created.RootElement.GetProperty("url").GetString()!), null);
+        }
+
+        return (null, await ProblemReader.ReadAsync(response, cancellationToken));
+    }
+
+    public async Task<string?> GetStateAsync(Guid reservationId, CancellationToken cancellationToken)
+    {
+        using var http = api.CreateClient();
+        using var response = await http.GetAsync($"v2/reservations/{reservationId}", cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        return body.RootElement.GetProperty("state").GetString();
     }
 }
 

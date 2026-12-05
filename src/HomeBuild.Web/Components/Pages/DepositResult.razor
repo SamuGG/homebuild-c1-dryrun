@@ -1,0 +1,24 @@
+@page "/my-home/deposit/{ReservationId:guid}/{Outcome}"
+@attribute [Authorize]
+@using HomeBuild.Web.Api
+@inject IReservationsClient Reservations
+
+@* C8 Lab 1: Stripe's success and cancel pages. They only show the reservation's state: the webhook (Lab 2) decides. *@
+<PageTitle>Deposit</PageTitle>
+
+<h1 class="mb-4 text-2xl font-semibold">@(Outcome == "paid" ? "Thank you" : "Payment cancelled")</h1>
+<p data-testid="deposit-state">Your reservation is <strong>@(state ?? "not available")</strong>.</p>
+@if (Outcome == "paid" && state == "Held")
+{
+    <p class="mt-2 text-ink-muted">We are waiting for the payment confirmation. Refresh in a moment.</p>
+}
+<p class="mt-4"><a href="my-home" class="text-brand-700 underline">Back to My Home</a></p>
+
+@code {
+    [Parameter] public Guid ReservationId { get; set; }
+    [Parameter] public string Outcome { get; set; } = "";
+
+    private string? state;
+
+    protected override async Task OnInitializedAsync() => state = await Reservations.GetStateAsync(ReservationId, CancellationToken.None);
+}

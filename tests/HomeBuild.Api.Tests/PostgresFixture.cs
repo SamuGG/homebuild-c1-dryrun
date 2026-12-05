@@ -130,6 +130,11 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
         {
             ["ConnectionStrings:HomeBuild"] = AppConnectionString,
             ["Cognito:AllowedClientIds:0"] = TestTokens.ClientId,
+            // C8 Lab 1: no test sees a real Stripe key; IStripeClient is replaced by StubStripe where a test needs it.
+            ["Payments:SecretKey"] = "",
+            ["Payments:PublishableKey"] = "",
+            ["Payments:WebhookSecret"] = "",
+            ["Payments:WebBaseUrl"] = "https://web.homebuild.test/",
         }));
         // C4 Lab 3: validate tokens from the test issuer instead of Cognito's (no metadata download).
         builder.ConfigureTestServices(services => services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
