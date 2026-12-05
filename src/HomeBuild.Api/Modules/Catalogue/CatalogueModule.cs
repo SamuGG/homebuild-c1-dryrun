@@ -15,6 +15,8 @@ namespace HomeBuild.Api.Modules.Catalogue;
 
 internal static class CatalogueModule
 {
+    public const string Name = "Catalogue";
+
     public static IServiceCollection AddCatalogueModule(this IServiceCollection services, IConfiguration configuration)
     {
         // Scoped (AddDbContext's default): a DbContext is a unit of work per request and isn't thread-safe.
@@ -36,7 +38,7 @@ internal static class CatalogueModule
 
     public static IEndpointRouteBuilder MapCatalogueModule(this IEndpointRouteBuilder app)
     {
-        var catalogue = app.MapGroup("").WithTags("Catalogue");
+        var catalogue = app.MapGroup("").WithTags(Name);
         catalogue.MapListDevelopments();
         catalogue.MapGetDevelopment();
         catalogue.MapListUnits();

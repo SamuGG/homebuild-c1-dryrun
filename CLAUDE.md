@@ -11,3 +11,6 @@
 ## Build and test
 - `dotnet build`
 - `dotnet test`
+
+## Architecture
+The API is a modular monolith: each module is `HomeBuild.Api.Modules.{Name}` with a `{Name}Module` class and a `public const string Name`, and has a box with that ID in `docs/architecture/components.md` (`ModuleDiagramTests` fails otherwise, both ways). Catalogue, Sales and Construction are vertical slices on their own `DbContext` and schema; Payments is ports and adapters: `HomeBuild.Payments.Core` references only `HomeBuild.Domain` (no EF Core, no ASP.NET), adapters live in `HomeBuild.Payments.Infrastructure`, and the API is the composition root (`ReferenceTests` pins every project reference). A module reaches another only through its public interfaces (`ICatalogueQueries`, `IUnitAvailability`, `IBuildProgressQueries`) or by handling its domain events after commit (`IDomainEventHandler<T>`, idempotent, see `docs/architecture/events.md`); never use another module's internal types or tables. Every tenant table gets `tenant_id`, `homebuild_app` grants and the `tenant_isolation` RLS policy in its migration; take a resource's tenant, development or owner from the stored row, never from the request. Record significant decisions as ADRs in `docs/adr/` and index them in its README.
