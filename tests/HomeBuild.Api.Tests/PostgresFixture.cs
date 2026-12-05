@@ -71,8 +71,8 @@ public sealed class PostgresFixture : IAsyncInitializer, IAsyncDisposable
         await using var construction = new HomeBuild.Api.Modules.Construction.ConstructionDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Construction.ConstructionDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "construction")).UseSnakeCaseNamingConvention().Options);
         await construction.Database.MigrateAsync();
-        await using var payments = new HomeBuild.Api.Modules.Payments.PaymentsDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Payments.PaymentsDbContext>()
-            .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "payments")).UseSnakeCaseNamingConvention().Options);
+        await using var payments = new HomeBuild.Payments.Infrastructure.PaymentsDbContext(new DbContextOptionsBuilder<HomeBuild.Payments.Infrastructure.PaymentsDbContext>()
+            .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "payments").MigrationsAssembly("HomeBuild.Api")).UseSnakeCaseNamingConvention().Options);
         await payments.Database.MigrateAsync();
         // C4 Lab 5: the test users' memberships, all in the demo tenant.
         tenancy.Memberships.AddRange(TestTokens.Members.Select(sub => new HomeBuild.Api.Tenancy.TenantMembership { Sub = sub, TenantId = HomeBuild.Api.Tenancy.Tenants.Demo }));

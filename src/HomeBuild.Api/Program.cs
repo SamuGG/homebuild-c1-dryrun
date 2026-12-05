@@ -114,5 +114,6 @@ var versioned = app.NewVersionedApi().MapGroup("/v{version:apiVersion}").HasApiV
 versioned.MapCatalogueModule();
 versioned.MapSalesModule();
 versioned.MapConstructionModule();
+versioned.MapPaymentsModule();
 
 app.Run();

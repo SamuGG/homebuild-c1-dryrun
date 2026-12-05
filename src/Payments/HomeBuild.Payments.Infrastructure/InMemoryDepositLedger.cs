@@ -23,4 +23,7 @@ internal sealed class InMemoryDepositLedger : IDepositLedger
 public static class PaymentsInfrastructure
 {
     public static IDepositLedger CreateLedger() => new InMemoryDepositLedger();
+
+    /// <summary>C7 Lab 6: the EF Core store over the host's <see cref="PaymentsDbContext"/>.</summary>
+    public static IPaymentStore CreateStore(PaymentsDbContext db) => new EfPaymentStore(db);
 }

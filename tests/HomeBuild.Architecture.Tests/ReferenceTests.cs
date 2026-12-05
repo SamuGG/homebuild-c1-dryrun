@@ -15,7 +15,8 @@ public sealed class ReferenceTests
         ["HomeBuild.Domain"] = [],
         ["HomeBuild.Payments.Core"] = ["HomeBuild.Domain"],
         ["HomeBuild.Payments.Infrastructure"] = ["HomeBuild.Payments.Core"],
-        ["HomeBuild.Api"] = ["HomeBuild.Domain", "HomeBuild.Payments.Core"],
+        // C7 Lab 6: the API hosts Payments, so as composition root it references the adapters too.
+        ["HomeBuild.Api"] = ["HomeBuild.Domain", "HomeBuild.Payments.Core", "HomeBuild.Payments.Infrastructure"],
         ["HomeBuild.Web"] = [],
     };
 
@@ -68,6 +69,7 @@ public sealed class ReferenceTests
         var others = typeof(HomeBuild.Payments.PayDeposit).Assembly.GetReferencedAssemblies().Select(a => a.Name!)
             .Where(n => n != "HomeBuild.Domain" && n != "System.Runtime" && !n.StartsWith("System.", StringComparison.Ordinal) && n != "netstandard")
             .ToList();
-        await Assert.That(others).IsEmpty();
+        await Assert.That(others).IsEmpty()
+            .Because("the dependency rule: HomeBuild.Payments.Core references only HomeBuild.Domain and the base library; EF Core and other adapters belong in HomeBuild.Payments.Infrastructure");
     }
 }

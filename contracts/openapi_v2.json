@@ -381,6 +381,40 @@
         }
       }
     },
+    "/v2/developments/{developmentId}/price-changes": {
+      "get": {
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Units with price changes, most recent first (admin)",
+        "operationId": "ListUnitPriceChanges",
+        "parameters": [
+          {
+            "name": "developmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PriceChangeResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/units/{unitId}/floor-plan/upload": {
       "post": {
         "tags": [
@@ -1079,6 +1113,30 @@
         }
       }
     },
+    "/v2/payments/overdue": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Stage payments unpaid past their terms (admin)",
+        "operationId": "ListOverdueStagePayments",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OverdueResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -1549,6 +1607,49 @@
           }
         }
       },
+      "OverdueResponse": {
+        "required": [
+          "unitId",
+          "milestone",
+          "amount",
+          "currency",
+          "dueFrom",
+          "daysOverdue"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "milestone": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "dueFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "daysOverdue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PagedListOfDevelopmentResponse": {
         "required": [
           "items",
@@ -1649,6 +1750,54 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "PriceChangeResponse": {
+        "required": [
+          "unitId",
+          "plotNumber",
+          "currentPrice",
+          "currency",
+          "changes",
+          "lastChangedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "plotNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "currentPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "changes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lastChangedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -2030,6 +2179,9 @@
     },
     {
       "name": "Identity"
+    },
+    {
+      "name": "Payments"
     },
     {
       "name": "Sales"

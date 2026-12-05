@@ -446,6 +446,7 @@
           "EFCore.NamingConventions": "[11.0.0, )",
           "HomeBuild.Domain": "[1.0.0, )",
           "HomeBuild.Payments.Core": "[1.0.0, )",
+          "HomeBuild.Payments.Infrastructure": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
           "Microsoft.EntityFrameworkCore.Relational": "[11.0.0, )",
@@ -465,7 +466,8 @@
       "homebuild.payments.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "HomeBuild.Payments.Core": "[1.0.0, )"
+          "HomeBuild.Payments.Core": "[1.0.0, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
       },
       "homebuild.web": {
