@@ -18,7 +18,10 @@ internal static class ConstructionModule
         services.AddDbContext<ConstructionDbContext>((sp, o) => o
             .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "construction"))
             .UseSnakeCaseNamingConvention()
-            .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
+            .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>(),
+                // C7 Lab 5: MilestoneCompleted goes to other modules' handlers after the transaction commits.
+                sp.GetRequiredService<HomeBuild.Api.Events.DomainEventDispatcher>()));
+        services.AddScoped<HomeBuild.Api.Events.DomainEventDispatcher>();
         services.AddScoped<IBuildProgressQueries, BuildProgressQueries>();
         services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, SiteAccessHandler>();
         services.AddSingleton<HomeBuild.Api.Storage.UploadSigner>();

@@ -8,6 +8,9 @@ using HomeBuild.Api.Auth;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Modules.Construction;
+using HomeBuild.Api.Modules.Payments;
+using HomeBuild.Api.Modules.Extras;
+using HomeBuild.Api.Modules.Notifications;
 using HomeBuild.Api.Tenancy;
 using Scalar.AspNetCore;
 
@@ -83,6 +86,9 @@ builder.Services.AddTenancy(builder.Configuration);
 builder.Services.AddCatalogueModule(builder.Configuration);
 builder.Services.AddSalesModule(builder.Configuration);
 builder.Services.AddConstructionModule(builder.Configuration);
+builder.Services.AddPaymentsModule(builder.Configuration);
+builder.Services.AddExtrasModule();
+builder.Services.AddNotificationsModule();
 var app = builder.Build();
 
 // Pipeline order, outermost first:

@@ -15,3 +15,6 @@ public sealed record CompletedBeforePrevious(Milestone Milestone, DateTimeOffset
 public sealed record CorrectionRefused(Milestone Milestone, string Reason);
 
 public union MilestoneResult(MilestoneChanged, MilestoneStateRefused, OutOfOrder, CompletedBeforePrevious, CorrectionRefused);
+
+/// <summary>C7 Lab 5: recorded by <see cref="BuildProgress"/> when a milestone completes.</summary>
+public sealed record MilestoneCompleted(UnitId UnitId, Milestone Milestone, DateTimeOffset CompletedAt) : IDomainEvent;

@@ -56,6 +56,7 @@ internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbConte
             b.Property(x => x.UnitId).HasConversion(id => id.Value, value => new UnitId(value));
             b.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
             b.HasIndex(x => x.DevelopmentId);
+            b.Ignore(x => x.DomainEvents);
             // The milestones live in the aggregate's row as jsonb, so one xmin versions the whole aggregate.
             // C7 Lab 3: mapped on the public property, so specifications can query it; EF Core fills the private list.
             b.ComplexCollection(x => x.Milestones, m =>
