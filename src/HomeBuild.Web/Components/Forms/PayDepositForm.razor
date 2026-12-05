@@ -6,6 +6,8 @@
 <form method="post" @formname="@FormName" @onsubmit="PayAsync" class="mt-4">
     <AntiforgeryToken />
     <input type="hidden" name="ReservationId" value="@ReservationId" />
+    @* C8 Lab 3: one key per rendered form; a new one after an error. *@
+    <input type="hidden" name="IdempotencyKey" value="@key" />
     @if (error is not null)
     {
         <p role="alert" class="mb-2 rounded-card bg-red-100 p-3 text-red-900">@error</p>
@@ -17,11 +19,19 @@
     [Parameter, EditorRequired] public Guid ReservationId { get; set; }
 
     private string FormName => $"pay-{ReservationId:N}";
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
     private string? error;
+    private Guid key = Guid.CreateVersion7();
 
     private async Task PayAsync()
     {
-        var (url, problem) = await Reservations.StartDepositPaymentAsync(ReservationId, CancellationToken.None);
+        if (Guid.TryParse(Http?.Request.Form["IdempotencyKey"], out var posted))
+        {
+            key = posted;
+        }
+
+        var (url, problem) = await Reservations.StartDepositPaymentAsync(ReservationId, key, CancellationToken.None);
         if (url is not null)
         {
             Navigation.NavigateTo(url.ToString());
@@ -29,5 +39,6 @@
         }
 
         error = problem?.Detail ?? problem?.Title ?? "The payment page could not be opened.";
+        key = Guid.CreateVersion7();
     }
 }

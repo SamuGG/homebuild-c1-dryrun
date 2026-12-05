@@ -74,6 +74,9 @@ public sealed class PostgresFixture : IAsyncInitializer, IAsyncDisposable
         await using var payments = new HomeBuild.Payments.Infrastructure.PaymentsDbContext(new DbContextOptionsBuilder<HomeBuild.Payments.Infrastructure.PaymentsDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "payments").MigrationsAssembly("HomeBuild.Api")).UseSnakeCaseNamingConvention().Options);
         await payments.Database.MigrateAsync();
+        await using var idempotency = new HomeBuild.Api.Idempotency.IdempotencyDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Idempotency.IdempotencyDbContext>()
+            .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "idempotency")).UseSnakeCaseNamingConvention().Options);
+        await idempotency.Database.MigrateAsync();
         // C4 Lab 5: the test users' memberships, all in the demo tenant.
         tenancy.Memberships.AddRange(TestTokens.Members.Select(sub => new HomeBuild.Api.Tenancy.TenantMembership { Sub = sub, TenantId = HomeBuild.Api.Tenancy.Tenants.Demo }));
         await tenancy.SaveChangesAsync();
@@ -161,11 +164,38 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
         configure?.Invoke(builder);
     }
 
+    /// <summary>C8 Lab 3: like a well-behaved client, every POST gets a fresh Idempotency-Key unless the test sets one (or opts out).</summary>
+
+    public new HttpClient CreateClient() => CreateClient(ClientOptions);
+
+    public new HttpClient CreateClient(WebApplicationFactoryClientOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        // CreateDefaultClient still runs ConfigureClient below (tenant header, default token).
+        return CreateDefaultClient(options.BaseAddress, new IdempotencyKeys());
+    }
+
     protected override void ConfigureClient(HttpClient client)
     {
         base.ConfigureClient(client);
         client.DefaultRequestHeaders.Add("X-Tenant-Id", HomeBuild.Api.Tenancy.Tenants.Demo.ToString());
         // C4 Lab 3: clients are signed in as a sales agent unless a test sets its own Authorization header.
         client.DefaultRequestHeaders.Authorization = new("Bearer", TestTokens.Access("sales-agent"));
+    }
+}
+
+/// <summary>C8 Lab 3: adds a fresh Idempotency-Key to each POST that has none, unless <see cref="Omit"/> is set on the request.</summary>
+public sealed class IdempotencyKeys : DelegatingHandler
+{
+    public static readonly HttpRequestOptionsKey<bool> Omit = new("omit-idempotency-key");
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.Method == HttpMethod.Post && !request.Headers.Contains("Idempotency-Key") && !request.Options.TryGetValue(Omit, out _))
+        {
+            request.Headers.Add("Idempotency-Key", Guid.CreateVersion7().ToString());
+        }
+
+        return base.SendAsync(request, cancellationToken);
     }
 }

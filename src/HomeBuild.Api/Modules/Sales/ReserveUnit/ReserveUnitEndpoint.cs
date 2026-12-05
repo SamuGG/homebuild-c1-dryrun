@@ -1,3 +1,4 @@
+using HomeBuild.Api.Idempotency;
 using System.ComponentModel.DataAnnotations;
 using Asp.Versioning;
 using HomeBuild.Api.Modules.Catalogue;
@@ -19,7 +20,8 @@ internal static class ReserveUnitEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .RequireRateLimiting("reservations")
-            .RequireAuthorization(Policies.CanReserve);
+            .RequireAuthorization(Policies.CanReserve)
+            .RequireIdempotencyKey(); // C8 Lab 3
         return app;
     }
 

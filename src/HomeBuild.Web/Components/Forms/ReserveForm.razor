@@ -6,6 +6,8 @@
 @* C5 Lab 5: static SSR form; enhanced form handling posts it without a full page load. *@
 <EditForm EditContext="editContext" FormName="reserve" OnValidSubmit="SubmitAsync" Enhance class="mt-6 space-y-4">
     <DataAnnotationsValidator />
+    @* C8 Lab 3: generated when the form renders, so a double click posts the same key; replaced after an error. *@
+    <input type="hidden" name="Model.IdempotencyKey" value="@Model!.IdempotencyKey" />
     @if (summary is not null)
     {
         <p role="alert" data-testid="form-summary" class="rounded-card bg-red-100 p-3 text-red-900">@summary</p>
@@ -45,7 +47,7 @@
 
     private async Task SubmitAsync()
     {
-        var result = await Reservations.ReserveAsync(UnitId, Model!.Deposit!.Value, "GBP", CancellationToken.None);
+        var result = await Reservations.ReserveAsync(UnitId, Model!.Deposit!.Value, "GBP", Model.IdempotencyKey, CancellationToken.None);
         if (result.ReservationId is { } id)
         {
             // Post-redirect-get: the reservation in My Home.
@@ -59,6 +61,8 @@
     // The API is the authority: its field errors go next to the fields, everything else into the summary.
     private void Show(ApiProblem problem)
     {
+        // A corrected body under the old key would be a 422: the next submit is a new request.
+        Model!.IdempotencyKey = Guid.CreateVersion7();
         messages.Clear();
         summary = null;
         if (problem.Status == 422 && problem.Type?.EndsWith("/deposit-rejected", StringComparison.Ordinal) == true)
@@ -100,5 +104,7 @@
 
         [Range(typeof(bool), "true", "true", ErrorMessage = "Accept the terms to reserve.")]
         public bool AcceptTerms { get; set; }
+
+        public Guid IdempotencyKey { get; set; } = Guid.CreateVersion7();
     }
 }

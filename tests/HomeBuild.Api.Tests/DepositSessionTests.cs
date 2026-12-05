@@ -113,7 +113,8 @@ public sealed class DepositSessionTests(PostgresFixture postgres)
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
         var sent = DateTimeOffset.FromUnixTimeSeconds(long.Parse(stripe.Requests.Single().Form["expires_at"], System.Globalization.CultureInfo.InvariantCulture));
-        var expected = capped ? before.AddHours(24) : holdEnds;
+        var cap = before.UtcDateTime.AddHours(24);
+        var expected = capped ? new DateTimeOffset(cap.Year, cap.Month, cap.Day, cap.Hour, 0, 0, TimeSpan.Zero) : holdEnds; // Lab 3: hourly grid
         await Assert.That(Math.Abs((sent - expected).TotalSeconds)).IsLessThan(5);
     }
 
@@ -129,5 +130,27 @@ public sealed class DepositSessionTests(PostgresFixture postgres)
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Conflict);
         await Assert.That(stripe.Requests.IsEmpty).IsTrue();
+    }
+
+    [Test]
+    public async Task Retried_stripe_call_creates_one_session(CancellationToken cancellationToken)
+    {
+        // The client lost the first answer and retried with a new Idempotency-Key: HomeBuild's own key can't help, Stripe's must.
+        var (factory, stripe) = await NewApiAsync(postgres);
+        using var _ = factory;
+        using var buyer = Buyer(factory);
+        var (id, _) = await ReserveAsync(buyer, 1_000m, cancellationToken);
+
+        using var first = await buyer.PostAsync($"/v2/reservations/{id}/deposit-session", null, cancellationToken);
+        using var retry = await buyer.PostAsync($"/v2/reservations/{id}/deposit-session", null, cancellationToken);
+
+        var a = JsonElement.Parse(await first.Content.ReadAsStringAsync(cancellationToken)).GetProperty("sessionId").GetString();
+        var b = JsonElement.Parse(await retry.Content.ReadAsStringAsync(cancellationToken)).GetProperty("sessionId").GetString();
+        var keys = stripe.Requests.Select(r => r.IdempotencyKey).ToList();
+        await Assert.That(stripe.Requests.Count).IsEqualTo(2);
+        await Assert.That(keys.Distinct().Count()).IsEqualTo(1);
+        await Assert.That(keys[0]).StartsWith($"deposit-session:{id}:");
+        await Assert.That(stripe.SessionsCreated).IsEqualTo(1);
+        await Assert.That(b).IsEqualTo(a);
     }
 }

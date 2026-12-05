@@ -11,17 +11,23 @@ public sealed partial class FormTests
     {
         public int Calls;
 
-        public Task<ReservationResult> ReserveAsync(Guid unitId, decimal deposit, string currency, CancellationToken cancellationToken)
+        public System.Collections.Concurrent.ConcurrentQueue<Guid> Keys { get; } = new();
+
+        public Task<ReservationResult> ReserveAsync(Guid unitId, decimal deposit, string currency, Guid idempotencyKey, CancellationToken cancellationToken)
         {
             Interlocked.Increment(ref Calls);
+            Keys.Enqueue(idempotencyKey);
             return Task.FromResult(result);
         }
 
-        public Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, CancellationToken cancellationToken) =>
+        public Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, Guid idempotencyKey, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<string?> GetStateAsync(Guid reservationId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
+
+    [GeneratedRegex("name=\"Model.IdempotencyKey\" value=\"([^\"]+)\"")]
+    private static partial Regex IdempotencyKeyField();
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
     private static partial Regex AntiforgeryField();
@@ -109,5 +115,32 @@ public sealed partial class FormTests
         // .NET 11: NavigateTo after a form post is a plain 302.
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Redirect);
         await Assert.That(response.Headers.Location!.OriginalString.Replace("http://localhost", "", StringComparison.Ordinal)).IsEqualTo($"/my-home?reservation={id}");
+    }
+
+    [Test]
+    public async Task Same_rendered_form_posted_twice_sends_one_key_twice(CancellationToken cancellationToken)
+    {
+        // C8 Lab 3: a double submit of one rendered form. The key was generated when the form rendered.
+        var reservations = new FakeReservations(new(null, Problem(409, "https://homebuild.dev/problems/unit-unavailable", "Unit unavailable", "The unit is Reserved.")));
+        await using var web = new WebFactory(new FakeCatalogue(), reservations);
+        using var client = Buyer(web);
+        var page = await client.GetStringAsync($"/units/{FakeCatalogue.Plot1}", cancellationToken);
+        var rendered = IdempotencyKeyField().Match(page).Groups[1].Value;
+        var fields = new Dictionary<string, string>
+        {
+            ["_handler"] = "reserve",
+            ["Model.Deposit"] = "20000",
+            ["Model.AcceptTerms"] = "true",
+            ["Model.IdempotencyKey"] = rendered,
+            ["__RequestVerificationToken"] = WebUtility.HtmlDecode(AntiforgeryField().Match(page).Groups[1].Value),
+        };
+
+        using var first = await client.PostAsync($"/units/{FakeCatalogue.Plot1}", new FormUrlEncodedContent(fields), cancellationToken);
+        using var second = await client.PostAsync($"/units/{FakeCatalogue.Plot1}", new FormUrlEncodedContent(fields), cancellationToken);
+        var afterError = IdempotencyKeyField().Match(await second.Content.ReadAsStringAsync(cancellationToken)).Groups[1].Value;
+
+        await Assert.That(Guid.TryParse(rendered, out _)).IsTrue();
+        await Assert.That(reservations.Keys.ToArray()).IsEquivalentTo([Guid.Parse(rendered), Guid.Parse(rendered)]);
+        await Assert.That(afterError).IsNotEqualTo(rendered); // the API answered an error: the next submit is a new request
     }
 }

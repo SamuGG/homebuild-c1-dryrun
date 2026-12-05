@@ -1,3 +1,4 @@
+using HomeBuild.Api.Idempotency;
 using System.Security.Claims;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
@@ -22,7 +23,8 @@ internal static class CreateDepositSessionEndpoint
             .WithName("CreateDepositSession")
             .WithSummary("Start paying a held reservation's deposit on Stripe's hosted page")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .RequireAuthorization(p => p.RequireRole(Roles.Buyer));
+            .RequireAuthorization(p => p.RequireRole(Roles.Buyer))
+            .RequireIdempotencyKey(); // C8 Lab 3
         return app;
     }
 
@@ -51,7 +53,10 @@ internal static class CreateDepositSessionEndpoint
             return TypedResults.UnprocessableEntity(new ProblemDetails { Title = "The deposit can't be charged exactly in its currency" });
         }
 
-        var expiresAt = r.ExpiresAt < now + MaximumSession ? r.ExpiresAt : now + MaximumSession;
+        // C8 Lab 3: the 24-hour cap sits on an hourly grid, so a retry within the hour sends the same expires_at (and key).
+        var cap = now + MaximumSession;
+        cap = new DateTimeOffset(cap.Year, cap.Month, cap.Day, cap.Hour, 0, 0, TimeSpan.Zero);
+        var expiresAt = r.ExpiresAt < cap ? r.ExpiresAt : cap;
         var web = options.Value.WebBaseUrl ?? throw new InvalidOperationException("Payments:WebBaseUrl is not set.");
         var session = await gateway.CreateCheckoutSessionAsync(new CheckoutSessionRequest(
             r.Id, tenant.TenantId!.Value, r.UnitId, minor, r.Deposit.Currency, "Reservation deposit",

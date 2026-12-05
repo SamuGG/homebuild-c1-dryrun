@@ -38,7 +38,14 @@ public sealed record CheckoutSessionRequest(
     string Description,
     Uri SuccessUrl,
     Uri CancelUrl,
-    DateTimeOffset ExpiresAt);
+    DateTimeOffset ExpiresAt)
+{
+    /// <summary>
+    /// C8 Lab 3: passed to Stripe so a retried call returns the first session. Stripe refuses a key reused with different
+    /// parameters, so the key covers everything that can change: the reservation and <see cref="ExpiresAt"/>.
+    /// </summary>
+    public string IdempotencyKey => $"deposit-session:{ReservationId.Value}:{ExpiresAt.ToUnixTimeSeconds()}";
+}
 
 public sealed record CheckoutSession(string Id, Uri Url);
 
