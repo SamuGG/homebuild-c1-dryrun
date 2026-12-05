@@ -1,4 +1,5 @@
 using HomeBuild.Domain;
+using HomeBuild.Domain.Construction;
 
 namespace HomeBuild.Testing;
 
@@ -22,6 +23,8 @@ public static class TestData
     public static UnitBuilder AUnit() => new();
 
     public static ReservationBuilder AReservation() => new();
+
+    public static BuildProgressBuilder ABuildProgress() => new();
 }
 
 public sealed class UnitBuilder
@@ -120,5 +123,46 @@ public sealed class ReservationBuilder
             _ = reservation.Cancel(reservedAt.AddHours(1));
         }
         return (reservation, built);
+    }
+}
+
+/// <summary>C7 Lab 1: a unit's build progress, planned a month apart from <see cref="TestData.Now"/>; nothing started.</summary>
+public sealed class BuildProgressBuilder
+{
+    private UnitId unit = UnitId.New();
+    private DevelopmentId development = DevelopmentId.New();
+    private readonly List<(Milestone Milestone, MilestoneStatus Status)> states = [];
+
+    public BuildProgressBuilder ForUnit(UnitId value) { unit = value; return this; }
+
+    public BuildProgressBuilder InDevelopment(DevelopmentId value) { development = value; return this; }
+
+    /// <summary>Every milestone before <paramref name="milestone"/> completed, a day apart, by "site-manager".</summary>
+    public BuildProgressBuilder CompletedUpTo(Milestone milestone)
+    {
+        foreach (var m in Enum.GetValues<Milestone>().Where(m => m < milestone))
+        {
+            states.Add((m, MilestoneStatus.Completed));
+        }
+
+        return this;
+    }
+
+    public BuildProgressBuilder Started(Milestone milestone) { states.Add((milestone, MilestoneStatus.InProgress)); return this; }
+
+    public BuildProgress Build()
+    {
+        var day = DateOnly.FromDateTime(TestData.Now.UtcDateTime);
+        var progress = BuildProgress.Plan(unit, development, Enum.GetValues<Milestone>().ToDictionary(m => m, m => day.AddMonths((int)m)));
+        foreach (var (m, status) in states)
+        {
+            progress.Start(m);
+            if (status == MilestoneStatus.Completed)
+            {
+                progress.Complete(m, "site-manager", TestData.Now.AddDays((int)m));
+            }
+        }
+
+        return progress;
     }
 }

@@ -35,3 +35,10 @@ internal sealed class TenancyDbContextFactory : IDesignTimeDbContextFactory<Home
         .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "tenancy"))
         .UseSnakeCaseNamingConvention().Options);
 }
+
+internal sealed class ConstructionDbContextFactory : IDesignTimeDbContextFactory<HomeBuild.Api.Modules.Construction.ConstructionDbContext>
+{
+    public HomeBuild.Api.Modules.Construction.ConstructionDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Construction.ConstructionDbContext>()
+        .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "construction"))
+        .UseSnakeCaseNamingConvention().Options);
+}

@@ -68,6 +68,9 @@ public sealed class PostgresFixture : IAsyncInitializer, IAsyncDisposable
         await using var tenancy = new HomeBuild.Api.Tenancy.TenancyDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Tenancy.TenancyDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "tenancy")).UseSnakeCaseNamingConvention().Options);
         await tenancy.Database.MigrateAsync();
+        await using var construction = new HomeBuild.Api.Modules.Construction.ConstructionDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Construction.ConstructionDbContext>()
+            .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "construction")).UseSnakeCaseNamingConvention().Options);
+        await construction.Database.MigrateAsync();
         // C4 Lab 5: the test users' memberships, all in the demo tenant.
         tenancy.Memberships.AddRange(TestTokens.Members.Select(sub => new HomeBuild.Api.Tenancy.TenantMembership { Sub = sub, TenantId = HomeBuild.Api.Tenancy.Tenants.Demo }));
         await tenancy.SaveChangesAsync();
