@@ -423,6 +423,13 @@
           "HomeBuild.Domain": "[1.0.0, )"
         }
       },
+      "homebuild.payments.infrastructure": {
+        "type": "Project",
+        "dependencies": {
+          "HomeBuild.Payments.Core": "[1.0.0, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
+        }
+      },
       "Npgsql": {
         "type": "CentralTransitive",
         "requested": "[11.0.0, )",

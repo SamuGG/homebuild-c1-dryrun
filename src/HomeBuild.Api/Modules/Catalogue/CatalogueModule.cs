@@ -3,6 +3,7 @@ using HomeBuild.Api.Modules.Catalogue.GetDevelopment;
 using HomeBuild.Api.Modules.Catalogue.GetDevelopmentPage;
 using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Catalogue.EditUnit;
+using HomeBuild.Api.Modules.Catalogue.ListPriceChanges;
 using HomeBuild.Api.Modules.Catalogue.FloorPlans;
 using HomeBuild.Api.Modules.Catalogue.GetUnit;
 using HomeBuild.Api.Modules.Catalogue.ListDevelopments;
@@ -44,6 +45,7 @@ internal static class CatalogueModule
         catalogue.MapGetDevelopmentPage();
         catalogue.MapManageDevelopments();
         catalogue.MapEditUnit();
+        catalogue.MapListPriceChanges();
         catalogue.MapFloorPlans();
         return app;
     }

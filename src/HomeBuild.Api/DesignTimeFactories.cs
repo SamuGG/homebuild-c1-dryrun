@@ -43,10 +43,10 @@ internal sealed class ConstructionDbContextFactory : IDesignTimeDbContextFactory
         .UseSnakeCaseNamingConvention().Options);
 }
 
-internal sealed class PaymentsDbContextFactory : IDesignTimeDbContextFactory<HomeBuild.Api.Modules.Payments.PaymentsDbContext>
+internal sealed class PaymentsDbContextFactory : IDesignTimeDbContextFactory<HomeBuild.Payments.Infrastructure.PaymentsDbContext>
 {
-    public HomeBuild.Api.Modules.Payments.PaymentsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Payments.PaymentsDbContext>()
-        .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "payments"))
+    public HomeBuild.Payments.Infrastructure.PaymentsDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<HomeBuild.Payments.Infrastructure.PaymentsDbContext>()
+        .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "payments").MigrationsAssembly("HomeBuild.Api"))
         .UseSnakeCaseNamingConvention()
         .Options);
 }

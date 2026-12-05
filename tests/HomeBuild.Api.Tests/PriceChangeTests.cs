@@ -1,0 +1,30 @@
+using System.Net;
+using System.Net.Http.Json;
+
+namespace HomeBuild.Api.Tests;
+
+/// <summary>C7 Lab 6 comparison feature, as a vertical slice: the edit records history, the slice lists it.</summary>
+[ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
+public sealed class PriceChangeTests(PostgresFixture postgres)
+{
+    private const string Riverside = "0199a4f0-0000-7000-8000-000000000001";
+    private const string Plot1 = "0199a4f0-0000-7000-8001-000000000001";
+
+    private sealed record PriceChange(Guid UnitId, int PlotNumber, decimal CurrentPrice, string Currency, int Changes);
+
+    [Test]
+    [AsStaff("admin")]
+    public async Task Price_edits_are_listed_as_price_changes(CancellationToken cancellationToken)
+    {
+        using var api = await postgres.NewApiAsync();
+        using var client = api.CreateClient();
+
+        using var first = await client.PutAsJsonAsync($"/v2/units/{Plot1}", new { price = 251_000m, description = "Corner plot." }, cancellationToken);
+        using var second = await client.PutAsJsonAsync($"/v2/units/{Plot1}", new { price = 249_500m, description = "Corner plot." }, cancellationToken);
+        using var sameAgain = await client.PutAsJsonAsync($"/v2/units/{Plot1}", new { price = 249_500m, description = "Corner plot, south facing." }, cancellationToken);
+        var changes = await client.GetFromJsonAsync<PriceChange[]>($"/v2/developments/{Riverside}/price-changes", cancellationToken);
+
+        await Assert.That(new[] { first.StatusCode, second.StatusCode, sameAgain.StatusCode }).All().Satisfy(s => s.IsEqualTo(HttpStatusCode.NoContent));
+        await Assert.That(changes!.Select(c => (c.PlotNumber, c.CurrentPrice, c.Changes))).IsEquivalentTo([(1, 249_500m, 2)]);
+    }
+}

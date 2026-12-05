@@ -19,12 +19,28 @@ internal static class EditUnitEndpoint
         return app;
     }
 
-    static async Task<Results<NoContent, NotFound>> EditUnit(UnitId unitId, EditUnitRequest request, CatalogueDbContext db, CancellationToken cancellationToken)
+    static async Task<Results<NoContent, NotFound>> EditUnit(UnitId unitId, EditUnitRequest request, CatalogueDbContext db, TimeProvider clock,
+        CancellationToken cancellationToken)
     {
+        // C7 Lab 6: record the price history (C3's unit_prices) when the price changes, in the same transaction as the edit.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var current = await db.Units.Where(u => u.Id == unitId).Select(u => u.Price).SingleOrDefaultAsync(cancellationToken);
+        if (current is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (current.Amount != request.Price)
+        {
+            db.UnitPrices.Add(new UnitPrice(Guid.CreateVersion7(), unitId, new Money(request.Price, current.Currency), clock.GetUtcNow()));
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         // Catalogue's own copy of the price; Sales keeps its copy for deposits (see the dry-run log: not synchronised in C5).
         var updated = await db.Units.Where(u => u.Id == unitId).ExecuteUpdateAsync(s => s
             .SetProperty(u => u.Price.Amount, request.Price)
             .SetProperty(u => EF.Property<string>(u, "Description"), request.Description), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return updated == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
     }
 }

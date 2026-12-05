@@ -37,11 +37,45 @@ public interface IStageSchedules
     IStagePaymentSchedule Named(string key);
 }
 
-/// <summary>The port to where stage payments are recorded (EF Core in the API's payments schema).</summary>
-public interface IStagePaymentLedger
+/// <summary>C7 Lab 6: mark a due stage payment paid, by charging it through the gateway.</summary>
+public sealed record MarkPaid(UnitId UnitId, Milestone Milestone, string IdempotencyKey);
+
+/// <summary>A stage payment as stored: due, and paid once <see cref="PaidAt"/> is set.</summary>
+public sealed record StagePayment(StagePaymentDue Due, DateTimeOffset? PaidAt = null, string? PaymentReference = null)
+{
+    public bool IsPaid => PaidAt is not null;
+}
+
+public abstract record MarkPaidResult;
+
+public sealed record StagePaid(UnitId UnitId, Milestone Milestone, Money Amount, string PaymentReference, DateTimeOffset PaidAt) : MarkPaidResult;
+
+public sealed record StageAlreadyPaid(UnitId UnitId, Milestone Milestone) : MarkPaidResult;
+
+public sealed record NoStagePaymentDue(UnitId UnitId, Milestone Milestone) : MarkPaidResult;
+
+public sealed record StagePaymentDeclined(string Reason) : MarkPaidResult;
+
+/// <summary>C7 Lab 6: the port to where stage payments are stored (EF Core in HomeBuild.Payments.Infrastructure).</summary>
+public interface IPaymentStore
 {
     /// <summary>False when one is already recorded for the unit and milestone.</summary>
-    Task<bool> TryRecordAsync(StagePaymentDue due, CancellationToken cancellationToken);
+    Task<bool> TryRecordDueAsync(StagePaymentDue due, CancellationToken cancellationToken);
+
+    Task<StagePayment?> FindAsync(UnitId unitId, Milestone milestone, CancellationToken cancellationToken);
+
+    Task MarkPaidAsync(UnitId unitId, Milestone milestone, string paymentReference, DateTimeOffset paidAt, CancellationToken cancellationToken);
+
+    /// <summary>Unpaid stage payments that became due before <paramref name="cutoff"/>, oldest first.</summary>
+    Task<IReadOnlyList<StagePaymentDue>> UnpaidDueBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
+}
+
+/// <summary>C7 Lab 6 comparison feature: a stage payment is overdue once it's unpaid for longer than the payment terms.</summary>
+public sealed record OverdueStagePayment(UnitId UnitId, Milestone Milestone, Money Amount, DateTimeOffset DueFrom, int DaysOverdue);
+
+public interface IOverdueStagePayments
+{
+    Task<IReadOnlyList<OverdueStagePayment>> ListAsync(DateTimeOffset asOf, CancellationToken cancellationToken);
 }
 
 public interface IStagePayments
@@ -49,13 +83,27 @@ public interface IStagePayments
     Task<RecordStagePaymentDueResult> RecordDueAsync(RecordStagePaymentDue command, CancellationToken cancellationToken);
 }
 
-public static class StagePayments
+/// <summary>C7 Lab 6: paying stage payments. Needs the gateway, so the host registers it in C8 with the Stripe adapter.</summary>
+public interface IStagePaymentPayer
 {
-    public static IStagePayments Create(IUnitPricing pricing, IStageSchedules schedules, IStagePaymentLedger ledger) =>
-        new StagePaymentHandler(pricing, schedules, ledger);
+    Task<MarkPaidResult> MarkPaidAsync(MarkPaid command, CancellationToken cancellationToken);
 }
 
-internal sealed class StagePaymentHandler(IUnitPricing pricing, IStageSchedules schedules, IStagePaymentLedger ledger) : IStagePayments
+public static class StagePayments
+{
+    public static IStagePayments Create(IUnitPricing pricing, IStageSchedules schedules, IPaymentStore store) =>
+        new StagePaymentHandler(pricing, schedules, store);
+
+    /// <summary>Payment terms: 28 days from the milestone's completion.</summary>
+    public static readonly TimeSpan PaymentTerms = TimeSpan.FromDays(28);
+
+    public static IOverdueStagePayments CreateOverdue(IPaymentStore store) => new OverdueStagePayments(store);
+
+    public static IStagePaymentPayer CreatePayer(IPaymentGateway gateway, IPaymentStore store, TimeProvider clock) =>
+        new MarkPaidHandler(gateway, store, clock);
+}
+
+internal sealed class StagePaymentHandler(IUnitPricing pricing, IStageSchedules schedules, IPaymentStore store) : IStagePayments
 {
     public async Task<RecordStagePaymentDueResult> RecordDueAsync(RecordStagePaymentDue command, CancellationToken cancellationToken)
     {
@@ -72,8 +120,43 @@ internal sealed class StagePaymentHandler(IUnitPricing pricing, IStageSchedules 
         }
 
         var due = new StagePaymentDue(command.UnitId, command.Milestone, payment.Amount, command.CompletedAt);
-        return await ledger.TryRecordAsync(due, cancellationToken)
+        return await store.TryRecordDueAsync(due, cancellationToken)
             ? new StagePaymentRecorded(due)
             : new StagePaymentAlreadyRecorded(command.UnitId, command.Milestone);
     }
+}
+
+internal sealed class MarkPaidHandler(IPaymentGateway gateway, IPaymentStore store, TimeProvider clock) : IStagePaymentPayer
+{
+    public async Task<MarkPaidResult> MarkPaidAsync(MarkPaid command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (await store.FindAsync(command.UnitId, command.Milestone, cancellationToken) is not { } payment)
+        {
+            return new NoStagePaymentDue(command.UnitId, command.Milestone);
+        }
+
+        if (payment.IsPaid)
+        {
+            return new StageAlreadyPaid(command.UnitId, command.Milestone);
+        }
+
+        // The idempotency key makes a retried charge return the first one's result, not charge twice (C8: Stripe).
+        var charge = await gateway.ChargeAsync(payment.Due.Amount, command.IdempotencyKey, cancellationToken);
+        if (!charge.Succeeded)
+        {
+            return new StagePaymentDeclined(charge.DeclineReason ?? "Declined");
+        }
+
+        var paidAt = clock.GetUtcNow();
+        await store.MarkPaidAsync(command.UnitId, command.Milestone, charge.Reference, paidAt, cancellationToken);
+        return new StagePaid(command.UnitId, command.Milestone, payment.Due.Amount, charge.Reference, paidAt);
+    }
+}
+
+internal sealed class OverdueStagePayments(IPaymentStore store) : IOverdueStagePayments
+{
+    public async Task<IReadOnlyList<OverdueStagePayment>> ListAsync(DateTimeOffset asOf, CancellationToken cancellationToken) =>
+        [.. (await store.UnpaidDueBeforeAsync(asOf - StagePayments.PaymentTerms, cancellationToken))
+            .Select(d => new OverdueStagePayment(d.UnitId, d.Milestone, d.Amount, d.DueFrom, (int)(asOf - d.DueFrom - StagePayments.PaymentTerms).TotalDays))];
 }
