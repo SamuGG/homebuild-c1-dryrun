@@ -65,6 +65,33 @@ public sealed class BuildProgress
         return Replace(current with { Status = MilestoneStatus.Completed, CompletedAt = at, CompletedBy = completedBy });
     }
 
+    /// <summary>
+    /// C7 Lab 4: an admin corrects a completed milestone's date. It must stay between its completed neighbours, and a reason
+    /// is required. Who completed it doesn't change.
+    /// </summary>
+    public MilestoneResult CorrectCompletion(Milestone milestone, DateTimeOffset completedAt, string reason)
+    {
+        var current = this[milestone];
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return new CorrectionRefused(milestone, "A correction needs a reason.");
+        }
+
+        if (current.Status != MilestoneStatus.Completed)
+        {
+            return new CorrectionRefused(milestone, $"Only a completed milestone can be corrected; it is {current.Status}.");
+        }
+
+        var previous = milestones.Take((int)milestone).LastOrDefault(m => m.CompletedAt is not null)?.CompletedAt;
+        var next = milestones.Skip((int)milestone + 1).FirstOrDefault(m => m.CompletedAt is not null)?.CompletedAt;
+        if (completedAt < previous || completedAt > next)
+        {
+            return new CorrectionRefused(milestone, $"The date must stay between {previous:O} and {next:O}.");
+        }
+
+        return Replace(current with { CompletedAt = completedAt });
+    }
+
     private MilestoneResult Apply(Milestone milestone, StateResult result) => result switch
     {
         StateMoved moved => Replace(this[milestone] with { Status = moved.To.Status }),

@@ -750,6 +750,335 @@
         }
       }
     },
+    "/v2/units/{unitId}/milestones/{milestone}/start": {
+      "post": {
+        "tags": [
+          "Construction"
+        ],
+        "summary": "Start a milestone (assigned site manager)",
+        "operationId": "StartMilestone",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "milestone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Milestone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/units/{unitId}/milestones/{milestone}/complete": {
+      "post": {
+        "tags": [
+          "Construction"
+        ],
+        "summary": "Complete a milestone (assigned site manager)",
+        "operationId": "CompleteMilestone",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "milestone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Milestone"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteMilestoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/units/{unitId}/milestones/{milestone}/correction": {
+      "post": {
+        "tags": [
+          "Construction"
+        ],
+        "summary": "Correct a completed milestone's date, with a reason (admin)",
+        "operationId": "CorrectMilestone",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "milestone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Milestone"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectMilestoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/units/{unitId}/diary": {
+      "post": {
+        "tags": [
+          "Construction"
+        ],
+        "summary": "Write a site diary entry (assigned site manager)",
+        "operationId": "WriteDiaryEntry",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteDiaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiaryEntryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Construction"
+        ],
+        "summary": "A unit's site diary (assigned site manager or admin)",
+        "operationId": "ReadDiary",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiaryEntryResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/v2/units/{unitId}/diary/photos": {
+      "post": {
+        "tags": [
+          "Construction"
+        ],
+        "summary": "A pre-signed POST for one diary photo, straight to diary/{tenant}/{unit}/{guid}.jpg",
+        "operationId": "PresignDiaryPhoto",
+        "parameters": [
+          {
+            "name": "unitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUpload"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -894,6 +1223,21 @@
           }
         }
       },
+      "CompleteMilestoneRequest": {
+        "required": [
+          "completedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "ConfirmedUpload": {
         "required": [
           "key"
@@ -913,6 +1257,25 @@
         "properties": {
           "key": {
             "type": "string"
+          }
+        }
+      },
+      "CorrectMilestoneRequest": {
+        "required": [
+          "completedAt",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -993,6 +1356,47 @@
           },
           "depositStrategy": {
             "type": "string"
+          }
+        }
+      },
+      "DiaryEntryResponse": {
+        "required": [
+          "id",
+          "date",
+          "text",
+          "weather",
+          "photoKeys",
+          "writtenBy",
+          "writtenAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "text": {
+            "type": "string"
+          },
+          "weather": {
+            "type": "string"
+          },
+          "photoKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "writtenBy": {
+            "type": "string"
+          },
+          "writtenAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -1107,6 +1511,44 @@
           }
         }
       },
+      "Milestone": {
+        "type": "integer"
+      },
+      "MilestoneResponse": {
+        "required": [
+          "milestone",
+          "status",
+          "plannedOn",
+          "completedAt",
+          "completedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "milestone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "plannedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "completedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PagedListOfDevelopmentResponse": {
         "required": [
           "items",
@@ -1145,6 +1587,37 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "PhotoUpload": {
+        "required": [
+          "url",
+          "fields",
+          "key",
+          "maxBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "key": {
+            "type": "string"
+          },
+          "maxBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },
@@ -1513,6 +1986,36 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "WriteDiaryRequest": {
+        "required": [
+          "date",
+          "text",
+          "weather",
+          "photoKeys"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "text": {
+            "type": "string"
+          },
+          "weather": {
+            "type": "string"
+          },
+          "photoKeys": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       }

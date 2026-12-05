@@ -47,7 +47,9 @@ internal static class AuthSetup
             .AddPolicy(Policies.CanReadDeposits, p => p.RequireRole(Roles.Buyer, Roles.Admin))
             // C5 Lab 6: the staff board and the buyer's progress.
             .AddPolicy(Policies.CanViewBoard, p => p.RequireRole(Roles.SiteManager, Roles.Admin))
-            .AddPolicy(Policies.CanReadOwnProgress, p => p.RequireRole(Roles.Buyer));
+            .AddPolicy(Policies.CanReadOwnProgress, p => p.RequireRole(Roles.Buyer))
+            .AddPolicy(Policies.CanWorkOnSite, p => p.RequireRole(Roles.SiteManager, Roles.Admin))
+            .AddPolicy(Policies.CanCorrectMilestones, p => p.RequireRole(Roles.Admin));
         // Singleton: stateless.
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, Modules.Sales.ReservationAccessHandler>();
         return services;

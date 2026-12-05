@@ -1,0 +1,28 @@
+info:
+  name: "Staff - site manager from another development completes a milestone"
+  type: http
+  seq: 15
+
+# C7 Lab 4: site manager B runs Orchard Fields; Riverside plot 1 belongs to Riverside Gardens.
+http:
+  method: POST
+  url: "{{host}}/v2/units/{{riversidePlot1}}/milestones/Foundations/complete"
+  body:
+    type: json
+    data: |-
+      {}
+  auth:
+    type: bearer
+    token: "{{siteManagerB}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

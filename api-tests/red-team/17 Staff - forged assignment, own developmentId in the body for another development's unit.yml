@@ -1,0 +1,32 @@
+info:
+  name: "Staff - forged assignment, own developmentId in the body for another development's unit"
+  type: http
+  seq: 17
+
+# C7 Lab 4: site manager B names Orchard Fields (which B is assigned to) in the body, for a Riverside unit.
+# The API takes the development from the stored unit, so the body's developmentId changes nothing.
+http:
+  method: POST
+  url: "{{host}}/v2/units/{{riversidePlot1}}/milestones/Foundations/complete"
+  body:
+    type: json
+    data: |-
+      {
+        "developmentId": "{{orchardFields}}",
+        "completedBy": "0199a4f0-0000-7000-8007-0000000000a1"
+      }
+  auth:
+    type: bearer
+    token: "{{siteManagerB}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

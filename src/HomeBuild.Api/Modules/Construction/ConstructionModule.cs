@@ -1,6 +1,8 @@
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+using HomeBuild.Api.Modules.Construction.Diary;
 using HomeBuild.Api.Modules.Construction.GetBoard;
+using HomeBuild.Api.Modules.Construction.Milestones;
 using HomeBuild.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +20,8 @@ internal static class ConstructionModule
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         services.AddScoped<IBuildProgressQueries, BuildProgressQueries>();
+        services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, SiteAccessHandler>();
+        services.AddSingleton<HomeBuild.Api.Storage.UploadSigner>();
 
         // C7 Lab 3: stage payment schedules, chosen per development by its StageSchedule key (as C2 did for deposits).
         services.AddKeyedSingleton<IStagePaymentSchedule>("percentage", new PercentageOfPrice(
@@ -31,6 +35,8 @@ internal static class ConstructionModule
     {
         var construction = app.MapGroup("").WithTags(Name);
         construction.MapGetBoard();
+        construction.MapMilestones();
+        construction.MapDiary();
         return app;
     }
 }

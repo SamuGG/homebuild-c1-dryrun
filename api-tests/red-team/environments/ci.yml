@@ -6,5 +6,11 @@ variables:
     value: 0199a4f0-0000-7000-8003-000000000001
   - name: tenantB
     value: 0199a4f0-0000-7000-8004-000000000001
+  # C7 Lab 4: a Riverside Gardens unit, and Orchard Fields (site manager B's development).
+  - name: riversidePlot1
+    value: 0199a4f0-0000-7000-8001-000000000001
+  - name: orchardFields
+    value: 0199a4f0-0000-7000-8000-000000000002
   # Tokens are passed with --env-var from scripts/red-team-tokens.sh (never stored):
-  # buyerA, buyerC (demo tenant), buyerB (tenant B), idToken (buyer A's ID token), forgedAdmin (buyer A's token, groups edited).
+  # buyerA, buyerC (demo tenant), buyerB (tenant B), idToken (buyer A's ID token), forgedAdmin (buyer A's token, groups edited),
+  # siteManagerB (assigned to Orchard Fields only).
