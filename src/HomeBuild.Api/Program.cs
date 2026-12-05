@@ -1,3 +1,4 @@
+using HomeBuild.Api.Modules.Payments.StripeWebhook;
 using System.Security.Claims;
 using System.Diagnostics;
 using System.Reflection;
@@ -115,5 +116,6 @@ versioned.MapCatalogueModule();
 versioned.MapSalesModule();
 versioned.MapConstructionModule();
 versioned.MapPaymentsModule();
+app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
 
 app.Run();

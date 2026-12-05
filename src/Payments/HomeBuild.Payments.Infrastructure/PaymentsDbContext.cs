@@ -31,6 +31,10 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
 {
     internal DbSet<StagePaymentRow> StagePayments => Set<StagePaymentRow>();
 
+    internal DbSet<DepositRow> Deposits => Set<DepositRow>();
+
+    internal DbSet<ProcessedWebhookEventRow> ProcessedWebhookEvents => Set<ProcessedWebhookEventRow>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -47,6 +51,25 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
             p.Property(x => x.Currency).HasMaxLength(3);
             p.Property(x => x.PaymentReference).HasMaxLength(100);
             p.HasIndex(x => x.PaidAt);
+        });
+        // C8 Lab 2: deposits are tenant data (RLS); processed event IDs are not (a foreign event has no tenant).
+        modelBuilder.Entity<DepositRow>(d =>
+        {
+            d.ToTable("deposits");
+            d.HasKey(x => x.SessionId);
+            d.Property(x => x.SessionId).HasMaxLength(255);
+            d.Property<Guid>("TenantId").HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+            d.HasIndex("TenantId");
+            d.HasIndex(x => x.ReservationId);
+            d.Property(x => x.Currency).HasMaxLength(3);
+            d.Property(x => x.Status).HasMaxLength(16);
+        });
+        modelBuilder.Entity<ProcessedWebhookEventRow>(e =>
+        {
+            e.ToTable("processed_webhook_events");
+            e.HasKey(x => x.EventId);
+            e.Property(x => x.EventId).HasMaxLength(255);
+            e.Property(x => x.Type).HasMaxLength(100);
         });
     }
 }

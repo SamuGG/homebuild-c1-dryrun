@@ -23,6 +23,7 @@ internal static class SalesModule
         // Scoped: it reads through the scoped SalesDbContext.
         services.AddScoped<IUnitAvailability, UnitAvailability>();
         services.AddScoped<IReservationQueries, ReservationQueries>();
+        services.AddScoped<IReservationConfirmations, ReservationConfirmations>();
         // Scoped: works through the scoped SalesDbContext.
         services.AddScoped<ReservationExpiry>();
         // Keyed singletons: stateless strategies, chosen per development by its DepositStrategy key.
