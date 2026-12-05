@@ -10,6 +10,8 @@ namespace HomeBuild.Api.Modules.Sales;
 
 internal static class SalesModule
 {
+    public const string Name = "Sales";
+
     public static IServiceCollection AddSalesModule(this IServiceCollection services, IConfiguration configuration)
     {
         // Scoped (AddDbContext's default): a DbContext is a unit of work per request and isn't thread-safe.
@@ -31,7 +33,7 @@ internal static class SalesModule
 
     public static IEndpointRouteBuilder MapSalesModule(this IEndpointRouteBuilder app)
     {
-        var sales = app.MapGroup("").WithTags("Sales");
+        var sales = app.MapGroup("").WithTags(Name);
         sales.MapReserveUnit();
         sales.MapGetReservation();
         sales.MapCancelReservation();
