@@ -31,7 +31,8 @@ public sealed class BuildProgress
 
     public DevelopmentId DevelopmentId { get; private set; }
 
-    public IReadOnlyList<MilestoneProgress> Milestones => milestones;
+    // An IList so EF Core can map it as a complex collection (C7 Lab 3); read-only, so callers still can't change it.
+    public IList<MilestoneProgress> Milestones => milestones.AsReadOnly();
 
     public MilestoneProgress this[Milestone milestone] => milestones[(int)milestone];
 

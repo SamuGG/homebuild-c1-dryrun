@@ -48,10 +48,10 @@ internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbConte
             b.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
             b.HasIndex(x => x.DevelopmentId);
             // The milestones live in the aggregate's row as jsonb, so one xmin versions the whole aggregate.
-            // Mapped through the private list: the public view is read-only, which EF Core can't fill.
-            b.Ignore(x => x.Milestones);
-            b.ComplexCollection<List<MilestoneProgress>, MilestoneProgress>("milestones", m =>
+            // C7 Lab 3: mapped on the public property, so specifications can query it; EF Core fills the private list.
+            b.ComplexCollection(x => x.Milestones, m =>
             {
+                m.HasField("milestones");
                 m.ToJson();
                 m.Property(x => x.Milestone).HasConversion<string>();
                 m.Property(x => x.Status).HasConversion<string>();

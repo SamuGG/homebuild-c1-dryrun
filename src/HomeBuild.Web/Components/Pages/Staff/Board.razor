@@ -25,6 +25,12 @@ else
             <option value="@s">@s</option>
         }
     </select>
+    <label for="show" class="ml-4 font-medium">Show</label>
+    <select id="show" @bind="show" @bind:after="LoadAsync" class="ml-2 rounded border border-brand-200 px-2 py-1">
+        <option value="">All units</option>
+        <option value="behind">Behind schedule</option>
+        <option value="handover">Ready for handover</option>
+    </select>
     <p class="mt-2 text-ink-muted" aria-live="polite">@Visible.Count unit(s)</p>
 
     <table class="mt-4 w-full border-collapse text-left">
@@ -68,9 +74,13 @@ else
 
     private BoardView? board;
     private string stage = "";
+    private string show = "";
     private BoardUnit? selected;
 
     private List<BoardUnit> Visible => board is null ? [] : [.. board.Units.Where(u => stage.Length == 0 || u.Stage == stage)];
 
-    protected override async Task OnParametersSetAsync() => board = await Progress.GetBoardAsync(Id, CancellationToken.None);
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    // C7 Lab 3: "behind" and "handover" are specifications the API applies in SQL.
+    private async Task LoadAsync() => board = await Progress.GetBoardAsync(Id, show, CancellationToken.None);
 }

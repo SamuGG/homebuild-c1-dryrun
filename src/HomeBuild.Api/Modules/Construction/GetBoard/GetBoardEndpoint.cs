@@ -1,5 +1,6 @@
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Domain;
+using HomeBuild.Domain.Construction;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,10 +22,31 @@ internal static class GetBoardEndpoint
         return app;
     }
 
-    static async Task<Ok<BoardResponse>> GetBoard(DevelopmentId developmentId, ConstructionDbContext db, IUnitAvailability sales, CancellationToken cancellationToken)
+    /// <param name="show">C7 Lab 3: <c>behind</c> (behind schedule) or <c>handover</c> (ready for handover); empty for every unit.</param>
+    static async Task<Results<Ok<BoardResponse>, ValidationProblem>> GetBoard(DevelopmentId developmentId, ConstructionDbContext db, IUnitAvailability sales,
+        TimeProvider clock, CancellationToken cancellationToken, string? show = null)
     {
+        Specification<BuildProgress>? filter = show switch
+        {
+            null or "" => null,
+            "behind" => BuildProgressSpecifications.BehindSchedule(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime)),
+            "handover" => BuildProgressSpecifications.ReadyForHandover(),
+            _ => null,
+        };
+        if (filter is null && !string.IsNullOrEmpty(show))
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["show"] = ["Use 'behind' or 'handover'."] });
+        }
+
         var units = await sales.InDevelopmentAsync(developmentId, cancellationToken);
-        var progress = await db.BuildProgress.AsNoTracking().Where(b => b.DevelopmentId == developmentId).ToDictionaryAsync(b => b.UnitId, cancellationToken);
+        var query = db.BuildProgress.AsNoTracking().Where(b => b.DevelopmentId == developmentId);
+        // The specification goes into Where, so EF Core translates it to SQL.
+        var progress = await (filter is null ? query : query.Where(filter.Expression)).ToDictionaryAsync(b => b.UnitId, cancellationToken);
+        if (filter is not null)
+        {
+            units = [.. units.Where(u => progress.ContainsKey(u.UnitId))];
+        }
+
         return TypedResults.Ok(new BoardResponse(BuildStage.Names, [.. units.Select(u =>
         {
             var stage = progress.TryGetValue(u.UnitId, out var p) ? BuildStage.Of(p) : new BuildStage(0, BuildStage.Names.Length, BuildStage.Names[0], null);
