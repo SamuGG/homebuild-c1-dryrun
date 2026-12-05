@@ -16,7 +16,7 @@ public sealed class RealStripeTests
         Skip.Unless(Environment.GetEnvironmentVariable("HOMEBUILD_STRIPE_TESTS") == "1", "Set HOMEBUILD_STRIPE_TESTS=1 and STRIPE_SECRET_KEY to call Stripe's test mode.");
         var key = Environment.GetEnvironmentVariable("STRIPE_SECRET_KEY");
         await Assert.That(key).StartsWith("sk_test_");
-        var gateway = PaymentsInfrastructure.CreateStripeGateway(new StripeClient(key));
+        var gateway = PaymentsInfrastructure.CreateStripeGateway(new StripeClient(key), new OpenTransactions());
         var reservation = ReservationId.New();
 
         var session = await gateway.CreateCheckoutSessionAsync(new CheckoutSessionRequest(

@@ -31,5 +31,5 @@ public static class PaymentsInfrastructure
     public static IPaymentStore CreateStore(PaymentsDbContext db) => new EfPaymentStore(db);
 
     /// <summary>C8 Lab 1: the Stripe adapter. Tests pass a <c>StripeClient</c> over a stub HTTP handler.</summary>
-    public static IPaymentGateway CreateStripeGateway(Stripe.IStripeClient stripe) => new StripePaymentGateway(stripe);
+    public static IPaymentGateway CreateStripeGateway(Stripe.IStripeClient stripe, OpenTransactions transactions) => new StripePaymentGateway(stripe, transactions);
 }
