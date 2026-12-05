@@ -5,9 +5,10 @@ namespace HomeBuild.Domain.Construction;
 /// transaction live here: milestones complete in order, a completion can't predate the previous one, and practical
 /// completion needs everything before it finished. The unit, its development and the site manager are references by ID.
 /// </summary>
-public sealed class BuildProgress
+public sealed class BuildProgress : IHasDomainEvents
 {
     private readonly List<MilestoneProgress> milestones;
+    private readonly List<IDomainEvent> events = [];
 
     public BuildProgress(UnitId unitId, DevelopmentId developmentId, IEnumerable<MilestoneProgress> milestones)
     {
@@ -36,6 +37,11 @@ public sealed class BuildProgress
 
     public MilestoneProgress this[Milestone milestone] => milestones[(int)milestone];
 
+    /// <summary>C7 Lab 5: what happened since the aggregate was loaded; the dispatcher clears it after collecting.</summary>
+    public IReadOnlyList<IDomainEvent> DomainEvents => events;
+
+    public void ClearDomainEvents() => events.Clear();
+
     private static bool Finished(MilestoneProgress m) => m.Status is MilestoneStatus.Completed or MilestoneStatus.Skipped;
 
     public MilestoneResult Start(Milestone milestone) => Apply(milestone, MilestoneState.Of(this[milestone].Status).Start());
@@ -62,7 +68,9 @@ public sealed class BuildProgress
             return new CompletedBeforePrevious(milestone, previous);
         }
 
-        return Replace(current with { Status = MilestoneStatus.Completed, CompletedAt = at, CompletedBy = completedBy });
+        var changed = Replace(current with { Status = MilestoneStatus.Completed, CompletedAt = at, CompletedBy = completedBy });
+        events.Add(new MilestoneCompleted(UnitId, milestone, at));
+        return changed;
     }
 
     /// <summary>
