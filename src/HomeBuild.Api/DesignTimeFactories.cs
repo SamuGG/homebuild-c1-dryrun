@@ -50,3 +50,10 @@ internal sealed class PaymentsDbContextFactory : IDesignTimeDbContextFactory<Hom
         .UseSnakeCaseNamingConvention()
         .Options);
 }
+
+internal sealed class IdempotencyDbContextFactory : IDesignTimeDbContextFactory<HomeBuild.Api.Idempotency.IdempotencyDbContext>
+{
+    public HomeBuild.Api.Idempotency.IdempotencyDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<HomeBuild.Api.Idempotency.IdempotencyDbContext>()
+        .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "idempotency"))
+        .UseSnakeCaseNamingConvention().Options);
+}

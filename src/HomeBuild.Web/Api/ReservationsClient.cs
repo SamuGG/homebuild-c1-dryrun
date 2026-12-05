@@ -13,10 +13,11 @@ public sealed record ReservationResult(Guid? ReservationId, ApiProblem? Problem)
 /// <summary>C5 Lab 5: Sales calls on behalf of the signed-in user (the "api" client attaches their access token).</summary>
 public interface IReservationsClient
 {
-    Task<ReservationResult> ReserveAsync(Guid unitId, decimal deposit, string currency, CancellationToken cancellationToken);
+    /// <summary>C8 Lab 3: <paramref name="idempotencyKey"/> comes from the rendered form, so a double submit sends it twice.</summary>
+    Task<ReservationResult> ReserveAsync(Guid unitId, decimal deposit, string currency, Guid idempotencyKey, CancellationToken cancellationToken);
 
     /// <summary>C8 Lab 1: a Stripe Checkout URL for the reservation's deposit, or the problem.</summary>
-    Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, CancellationToken cancellationToken);
+    Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, Guid idempotencyKey, CancellationToken cancellationToken);
 
     /// <summary>C8 Lab 1: the reservation's state (Held, Confirmed, ...), or null when the caller can't see it.</summary>
     Task<string?> GetStateAsync(Guid reservationId, CancellationToken cancellationToken);
@@ -24,10 +25,12 @@ public interface IReservationsClient
 
 internal sealed class ReservationsClient(HomeBuild.Web.Auth.UserApi api) : IReservationsClient
 {
-    public async Task<ReservationResult> ReserveAsync(Guid unitId, decimal deposit, string currency, CancellationToken cancellationToken)
+    public async Task<ReservationResult> ReserveAsync(Guid unitId, decimal deposit, string currency, Guid idempotencyKey, CancellationToken cancellationToken)
     {
         using var http = api.CreateClient();
-        using var response = await http.PostAsJsonAsync($"v1/units/{unitId}/reservations", new { deposit, currency }, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"v1/units/{unitId}/reservations") { Content = JsonContent.Create(new { deposit, currency }) };
+        request.Headers.Add("Idempotency-Key", idempotencyKey.ToString());
+        using var response = await http.SendAsync(request, cancellationToken);
         if (response.StatusCode == HttpStatusCode.Created)
         {
             using var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
@@ -37,10 +40,12 @@ internal sealed class ReservationsClient(HomeBuild.Web.Auth.UserApi api) : IRese
         return new(null, await ProblemReader.ReadAsync(response, cancellationToken));
     }
 
-    public async Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, CancellationToken cancellationToken)
+    public async Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, Guid idempotencyKey, CancellationToken cancellationToken)
     {
         using var http = api.CreateClient();
-        using var response = await http.PostAsync($"v2/reservations/{reservationId}/deposit-session", null, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"v2/reservations/{reservationId}/deposit-session");
+        request.Headers.Add("Idempotency-Key", idempotencyKey.ToString());
+        using var response = await http.SendAsync(request, cancellationToken);
         if (response.StatusCode == HttpStatusCode.Created)
         {
             using var created = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));

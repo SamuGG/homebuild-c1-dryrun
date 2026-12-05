@@ -8,6 +8,9 @@ info:
 http:
   method: POST
   url: "{{host}}/v2/units/0199a4f0-0000-7000-8001-000000000002/reservations"
+  headers:
+    - name: Idempotency-Key
+      value: "{{$randomUUID}}"
   body:
     type: json
     data: |-

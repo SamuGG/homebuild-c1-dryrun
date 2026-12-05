@@ -8,6 +8,9 @@ info:
 http:
   method: POST
   url: "{{baseUrl}}/units/:unitId/reservations"
+  headers:
+    - name: Idempotency-Key
+      value: "{{$randomUUID}}"
   params:
     - name: unitId
       value: "0199a4f0-0000-7000-8001-000000000002"

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Payments.StripeWebhook;
 using System.Security.Claims;
 using System.Diagnostics;
@@ -90,6 +92,12 @@ builder.Services.AddConstructionModule(builder.Configuration);
 builder.Services.AddPaymentsModule(builder.Configuration);
 builder.Services.AddExtrasModule();
 builder.Services.AddNotificationsModule();
+// C8 Lab 3: the shared idempotency table (its own schema); claims live in the database, so two API instances agree.
+builder.Services.AddDbContext<HomeBuild.Api.Idempotency.IdempotencyDbContext>(o => o
+    .UseNpgsql(builder.Configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", "idempotency"))
+    .UseSnakeCaseNamingConvention());
+builder.Services.TryAddSingleton(TimeProvider.System);
+
 var app = builder.Build();
 
 // Pipeline order, outermost first:
@@ -99,7 +107,8 @@ app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from r
 app.UseAuthentication();
 app.UseRateLimiter();     // after authentication, so the reservations policy can partition by user
 app.UseAuthorization();
-app.UseMiddleware<TenantMiddleware>(); // C3 Lab 7: X-Tenant-Id into ITenantContext; 400 without it        // reads the endpoint's limiter policy, before the handler runs
+app.UseMiddleware<TenantMiddleware>();
+app.UseMiddleware<HomeBuild.Api.Idempotency.IdempotencyMiddleware>(); // C8 Lab 3: after auth and tenant, so their answers are never stored // C3 Lab 7: X-Tenant-Id into ITenantContext; 400 without it        // reads the endpoint's limiter policy, before the handler runs
 
 // The contract and its playground, in Development and in CI (where Bruno runs against it).
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("CI"))
