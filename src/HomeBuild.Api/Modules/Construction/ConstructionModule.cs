@@ -1,3 +1,5 @@
+using HomeBuild.Domain;
+using HomeBuild.Domain.Construction;
 using HomeBuild.Api.Modules.Construction.GetBoard;
 using HomeBuild.Api.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +18,12 @@ internal static class ConstructionModule
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         services.AddScoped<IBuildProgressQueries, BuildProgressQueries>();
+
+        // C7 Lab 3: stage payment schedules, chosen per development by its StageSchedule key (as C2 did for deposits).
+        services.AddKeyedSingleton<IStagePaymentSchedule>("percentage", new PercentageOfPrice(
+            [(Milestone.Foundations, 10m), (Milestone.Frame, 20m), (Milestone.Roof, 30m), (Milestone.PracticalCompletion, 40m)]));
+        services.AddKeyedSingleton<IStagePaymentSchedule>("fixed", new FixedStages(
+            [(Milestone.Foundations, new Money(10_000m, "GBP")), (Milestone.Roof, new Money(20_000m, "GBP"))]));
         return services;
     }
 

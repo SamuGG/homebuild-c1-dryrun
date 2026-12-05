@@ -54,6 +54,7 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
             d.Property(x => x.Id).HasConversion(id => id.Value, value => new DevelopmentId(value));
             d.Property(x => x.Name).HasMaxLength(200);
             d.Property(x => x.DepositStrategy).HasMaxLength(20);
+            d.Property(x => x.StageSchedule).HasMaxLength(20).HasDefaultValue("percentage");
             d.HasMany(x => x.Units).WithOne().HasForeignKey(u => u.DevelopmentId);
             d.HasMany(x => x.PriceHistory).WithOne().HasForeignKey("DevelopmentId").IsRequired(false);
         });

@@ -26,4 +26,22 @@ public sealed class ConstructionBoardTests(PostgresFixture postgres)
         await Assert.That(board.Units.Single(u => u.PlotNumber == 3).SiteNotes).IsEqualTo("Inspection passed for Roof");
         await Assert.That(board.Units.Single(u => u.PlotNumber == 1).SignedOffBy).IsNull();
     }
+
+    [Test]
+    [AsStaff("site-manager")]
+    public async Task Board_filters_with_the_specifications(CancellationToken cancellationToken)
+    {
+        using var api = await postgres.NewApiAsync();
+        using var client = api.CreateClient();
+        const string board = "/v2/developments/0199a4f0-0000-7000-8000-000000000001/board";
+
+        // Plots 1–3 have 0, 2 and 3 milestones done; the seed plans one a month from June 2026, so all are behind by now.
+        var behind = await client.GetFromJsonAsync<Board>($"{board}?show=behind", cancellationToken);
+        var handover = await client.GetFromJsonAsync<Board>($"{board}?show=handover", cancellationToken);
+        using var unknown = await client.GetAsync($"{board}?show=late", cancellationToken);
+
+        await Assert.That(behind!.Units.Select(u => u.PlotNumber)).IsEquivalentTo([1, 2, 3]);
+        await Assert.That(handover!.Units).IsEmpty();
+        await Assert.That(unknown.StatusCode).IsEqualTo(System.Net.HttpStatusCode.BadRequest);
+    }
 }
