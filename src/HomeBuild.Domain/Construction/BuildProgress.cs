@@ -37,37 +37,16 @@ public sealed class BuildProgress
 
     private static bool Finished(MilestoneProgress m) => m.Status is MilestoneStatus.Completed or MilestoneStatus.Skipped;
 
-    public MilestoneResult Start(Milestone milestone)
-    {
-        var current = this[milestone];
-        switch (current.Status)
-        {
-            case MilestoneStatus.NotStarted:
-                return Replace(current with { Status = MilestoneStatus.InProgress });
-            case MilestoneStatus.InProgress:
-                return new MilestoneStateRefused(milestone, current.Status, "The milestone has already started.");
-            case MilestoneStatus.Completed:
-            case MilestoneStatus.Skipped:
-                return new MilestoneStateRefused(milestone, current.Status, "The milestone is finished.");
-            default:
-                throw new ArgumentOutOfRangeException(nameof(milestone), current.Status, null);
-        }
-    }
+    public MilestoneResult Start(Milestone milestone) => Apply(milestone, MilestoneState.Of(this[milestone].Status).Start());
+
+    public MilestoneResult Skip(Milestone milestone) => Apply(milestone, MilestoneState.Of(this[milestone].Status).Skip());
 
     public MilestoneResult Complete(Milestone milestone, string completedBy, DateTimeOffset at)
     {
         var current = this[milestone];
-        switch (current.Status)
+        if (MilestoneState.Of(current.Status).Complete() is StateRefused refused)
         {
-            case MilestoneStatus.InProgress:
-                break;
-            case MilestoneStatus.NotStarted:
-                return new MilestoneStateRefused(milestone, current.Status, "Start the milestone before completing it.");
-            case MilestoneStatus.Completed:
-            case MilestoneStatus.Skipped:
-                return new MilestoneStateRefused(milestone, current.Status, "The milestone is finished.");
-            default:
-                throw new ArgumentOutOfRangeException(nameof(milestone), current.Status, null);
+            return new MilestoneStateRefused(milestone, current.Status, refused.Reason);
         }
 
         // Rules between milestones: every earlier one finished (so practical completion needs all of them), and no
@@ -84,6 +63,12 @@ public sealed class BuildProgress
 
         return Replace(current with { Status = MilestoneStatus.Completed, CompletedAt = at, CompletedBy = completedBy });
     }
+
+    private MilestoneResult Apply(Milestone milestone, StateResult result) => result switch
+    {
+        StateMoved moved => Replace(this[milestone] with { Status = moved.To.Status }),
+        StateRefused refused => new MilestoneStateRefused(milestone, this[milestone].Status, refused.Reason),
+    };
 
     private MilestoneChanged Replace(MilestoneProgress changed)
     {
