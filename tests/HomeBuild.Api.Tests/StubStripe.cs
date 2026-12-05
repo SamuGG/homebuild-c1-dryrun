@@ -26,6 +26,26 @@ public sealed class StubStripe : HttpMessageHandler
     /// <summary>Distinct refunds "created".</summary>
     public int RefundsCreated => refundsByKey.Count;
 
+    /// <summary>C8 Lab 6: Stripe's own records, for the list and retrieve calls reconciliation makes.</summary>
+    public List<System.Text.Json.Nodes.JsonObject> StripeSessions { get; } = [];
+
+    public List<System.Text.Json.Nodes.JsonObject> StripeRefunds { get; } = [];
+
+    /// <summary>A paid HomeBuild Checkout Session as Stripe lists it.</summary>
+    public void AddPaidSession(string sessionId, Guid reservationId, Guid tenantId, long amountMinor) => StripeSessions.Add(new()
+    {
+        ["id"] = sessionId, ["object"] = "checkout.session", ["client_reference_id"] = reservationId.ToString(),
+        ["metadata"] = new System.Text.Json.Nodes.JsonObject { ["tenant_id"] = tenantId.ToString(), ["reservation_id"] = reservationId.ToString() },
+        ["amount_total"] = amountMinor, ["currency"] = "gbp", ["payment_status"] = "paid", ["status"] = "complete",
+        ["payment_intent"] = $"pi_{sessionId}", ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+    });
+
+    public void AddRefund(string refundId, string paymentIntent, long amountMinor) => StripeRefunds.Add(new()
+    {
+        ["id"] = refundId, ["object"] = "refund", ["payment_intent"] = paymentIntent, ["amount"] = amountMinor,
+        ["currency"] = "gbp", ["status"] = "succeeded", ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+    });
+
     public IEnumerable<IReadOnlyDictionary<string, string>> RefundForms => Requests.Where(r => r.Path == "/v1/refunds").Select(r => r.Form);
     private int created;
 
@@ -45,6 +65,11 @@ public sealed class StubStripe : HttpMessageHandler
         request.Headers.TryGetValues("Idempotency-Key", out var keys);
         var key = keys?.FirstOrDefault();
         Requests.Enqueue((request.RequestUri!.AbsolutePath, form, key));
+        if (request.Method == HttpMethod.Get)
+        {
+            return Read(request.RequestUri!);
+        }
+
         if (request.RequestUri!.AbsolutePath == "/v1/refunds")
         {
             // C8 Lab 5: a refund, unique per idempotency key like everything else Stripe creates.
@@ -65,5 +90,36 @@ public sealed class StubStripe : HttpMessageHandler
         var id = key is null ? $"cs_test_{Requests.Count}" : sessionsByKey.GetOrAdd(key, _ => $"cs_test_{Interlocked.Increment(ref created)}");
         var json = $$"""{"id":"{{id}}","object":"checkout.session","url":"https://checkout.stripe.com/c/pay/{{id}}"}""";
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+    }
+
+    /// <summary>C8 Lab 6: list (one page, filtered by payment_intent like Stripe) and retrieve. Date filters are ignored.</summary>
+    private HttpResponseMessage Read(Uri uri)
+    {
+        var query = uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split('=', 2))
+            .ToDictionary(p => WebUtility.UrlDecode(p[0]), p => p.Length > 1 ? WebUtility.UrlDecode(p[1]) : "");
+        var path = uri.AbsolutePath;
+        IEnumerable<System.Text.Json.Nodes.JsonObject>? list = path switch
+        {
+            "/v1/checkout/sessions" => StripeSessions,
+            "/v1/refunds" => StripeRefunds,
+            _ => null,
+        };
+        if (list is null)
+        {
+            var id = path[(path.LastIndexOf('/') + 1)..];
+            var found = StripeSessions.FirstOrDefault(s => (string?)s["id"] == id);
+            return found is null
+                ? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent(new System.Text.Json.Nodes.JsonObject { ["error"] = new System.Text.Json.Nodes.JsonObject { ["type"] = "invalid_request_error", ["code"] = "resource_missing", ["message"] = $"No such checkout.session: '{id}'" } }.ToJsonString(), Encoding.UTF8, "application/json") }
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(found.ToJsonString(), Encoding.UTF8, "application/json") };
+        }
+
+        if (query.TryGetValue("payment_intent", out var pi))
+        {
+            list = list.Where(o => (string?)o["payment_intent"] == pi);
+        }
+
+        var data = new System.Text.Json.Nodes.JsonArray([.. list.Select(o => o.DeepClone())]);
+        var page = new System.Text.Json.Nodes.JsonObject { ["object"] = "list", ["data"] = data, ["has_more"] = false, ["url"] = path };
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(page.ToJsonString(), Encoding.UTF8, "application/json") };
     }
 }

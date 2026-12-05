@@ -23,3 +23,6 @@ src/HomeBuild.Web/wwwroot/app.css
 
 # C6 Lab 5: Playwright storage state (session cookies)
 tests/HomeBuild.E2E.Tests/.auth/
+
+# C8 Lab 6: reconciliation reports (they name real sessions)
+reconciliation-*.csv

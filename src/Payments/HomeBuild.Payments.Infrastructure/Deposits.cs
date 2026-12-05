@@ -129,6 +129,17 @@ public sealed class DepositRecords(PaymentsDbContext db)
         return new DepositOutcome(Enum.Parse<DepositStatus>(existing.Status), Recorded: false);
     }
 
+    /// <summary>C8 Lab 6: whether the session has a deposit row at all (a replay repairs a missing one).</summary>
+    public Task<bool> HasDepositAsync(string sessionId, CancellationToken cancellationToken) =>
+        db.Deposits.AnyAsync(d => d.SessionId == sessionId, cancellationToken);
+
+    /// <summary>
+    /// C8 Lab 6: whether another session paid for this reservation. A replayed event finds its reservation Confirmed by its
+    /// own earlier processing; only a second payment (two checkout tabs, Lab 5) makes that a reason to refund.
+    /// </summary>
+    public Task<bool> OtherPaidDepositExistsAsync(ReservationId reservationId, string sessionId, CancellationToken cancellationToken) =>
+        db.Deposits.AnyAsync(d => d.ReservationId == reservationId.Value && d.SessionId != sessionId && d.Status == nameof(DepositStatus.Paid), cancellationToken);
+
     /// <summary>C8 Lab 5: the refund intent, written in the webhook's transaction so it commits with the decision.</summary>
     public async Task RecordRefundAsync(string sessionId, ReservationId reservationId, string paymentIntentId, long amountMinor, string currency,
         string reason, DateTimeOffset now, CancellationToken cancellationToken)

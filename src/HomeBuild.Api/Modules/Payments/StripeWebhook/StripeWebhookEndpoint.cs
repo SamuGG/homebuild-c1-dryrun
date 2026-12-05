@@ -79,9 +79,16 @@ internal static partial class StripeWebhookEndpoint
             await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(ct);
             if (!await deposits.TryClaimEventAsync(stripeEvent.Id, stripeEvent.Type, now, ct))
             {
-                // C8 Lab 5: a redelivery is also how a refund whose call failed gets finished, after this.
-                LogDuplicate(logger, stripeEvent.Id);
-                return false;
+                // C8 Lab 6: a seen payment event whose deposit is missing (a deleted row, found by reconciliation) is
+                // processed again; the deposit's unique session key keeps it to one row.
+                if (stripeEvent.Type != EventTypes.CheckoutSessionCompleted || await deposits.HasDepositAsync(session.Id, ct))
+                {
+                    // C8 Lab 5: a redelivery is also how a refund whose call failed gets finished, after this.
+                    LogDuplicate(logger, stripeEvent.Id);
+                    return false;
+                }
+
+                LogReplayRepair(logger, stripeEvent.Id, session.Id);
             }
 
             if (stripeEvent.Type == EventTypes.CheckoutSessionExpired)
@@ -105,7 +112,10 @@ internal static partial class StripeWebhookEndpoint
             }
 
             var confirmation = await confirmations.ConfirmAsync(reservationId, now, transaction.GetDbTransaction(), ct);
-            if (confirmation is not (ConfirmationOutcome.Confirmed or ConfirmationOutcome.Reinstated))
+            // C8 Lab 6: Confirmed already and no other payment for it means this payment confirmed it (a replay): keep it.
+            var ownConfirmation = confirmation == ConfirmationOutcome.AlreadyConfirmed
+                && !await deposits.OtherPaidDepositExistsAsync(reservationId, session.Id, ct);
+            if (confirmation is not (ConfirmationOutcome.Confirmed or ConfirmationOutcome.Reinstated) && !ownConfirmation)
             {
                 // C8 Lab 5: the money arrived but there is no hold to put it against. Record the intent with the decision;
                 // Stripe is called after the commit, never inside the transaction (Lab 4).
@@ -147,6 +157,9 @@ internal static partial class StripeWebhookEndpoint
             return false;
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Stripe event {EventId} already processed but session {SessionId} has no deposit: processing it again")]
+    static partial void LogReplayRepair(ILogger logger, string eventId, string sessionId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Checkout Session {SessionId} already recorded (event {EventId}): acknowledged")]
     static partial void LogSessionAlreadyRecorded(ILogger logger, string sessionId, string eventId);
