@@ -11,6 +11,8 @@ CLIENT=ci-dev-tools
 BUYER_A=0199a4f0-0000-7000-8006-0000000000a1
 BUYER_B=0199a4f0-0000-7000-8006-0000000000b1
 BUYER_C=0199a4f0-0000-7000-8006-0000000000c1
+# C7 Lab 4: seeded in construction.site_assignments for Orchard Fields only.
+SITE_MANAGER_B=0199a4f0-0000-7000-8007-0000000000b1
 
 mint() { # name token_use groups
   dotnet user-jwts create --project "$PROJECT" --audience http://localhost:5080 --name "$1" \
@@ -21,6 +23,7 @@ buyer_a=$(mint "$BUYER_A" access buyer)
 buyer_b=$(mint "$BUYER_B" access buyer)
 buyer_c=$(mint "$BUYER_C" access buyer)
 id_token=$(mint "$BUYER_A" id buyer)
+site_manager_b=$(mint "$SITE_MANAGER_B" access site-manager)
 # Role escalation: buyer A's token with "admin" written into the payload; header and signature unchanged.
 forged=$(python3 -I - "$buyer_a" <<'PY'
 import base64, json, sys
@@ -32,7 +35,7 @@ print(f"{header}.{edited}.{signature}")
 PY
 )
 
-for pair in "RT_BUYER_A=$buyer_a" "RT_BUYER_B=$buyer_b" "RT_BUYER_C=$buyer_c" "RT_ID_TOKEN=$id_token" "RT_FORGED_ADMIN=$forged"; do
+for pair in "RT_BUYER_A=$buyer_a" "RT_BUYER_B=$buyer_b" "RT_BUYER_C=$buyer_c" "RT_ID_TOKEN=$id_token" "RT_FORGED_ADMIN=$forged" "RT_SITE_MANAGER_B=$site_manager_b"; do
   [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::add-mask::${pair#*=}"
   echo "$pair" >> "$OUT"
 done

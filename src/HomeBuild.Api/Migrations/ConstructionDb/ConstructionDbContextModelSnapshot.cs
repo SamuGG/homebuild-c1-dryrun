@@ -17,7 +17,7 @@ partial class ConstructionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205124913_SeedDemoBuildProgress";
+    public override string LastMigrationId => "20261205165240_SiteDiary";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,150 @@ partial class ConstructionDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Construction.Diary.DiaryEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date")
+                    .HasColumnName("date");
+
+                b.PrimitiveCollection<List<string>>("PhotoKeys")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("photo_keys");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Text")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)")
+                    .HasColumnName("text");
+
+                b.Property<Guid>("UnitId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("unit_id");
+
+                b.Property<string>("Weather")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("weather");
+
+                b.Property<DateTimeOffset>("WrittenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("written_at");
+
+                b.Property<string>("WrittenBy")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("written_by");
+
+                b.HasKey("Id")
+                    .HasName("pk_diary_entries");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_diary_entries_tenant_id");
+
+                b.HasIndex("UnitId")
+                    .HasDatabaseName("ix_diary_entries_unit_id");
+
+                b.ToTable("diary_entries", "construction");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Construction.MilestoneAudit", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("action");
+
+                b.Property<string>("Actor")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("actor");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("at");
+
+                b.Property<string>("Milestone")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("milestone");
+
+                b.Property<DateTimeOffset?>("NewCompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("new_completed_at");
+
+                b.Property<DateTimeOffset?>("OldCompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("old_completed_at");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("reason");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<Guid>("UnitId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("unit_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_milestone_audit");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_milestone_audit_tenant_id");
+
+                b.HasIndex("UnitId")
+                    .HasDatabaseName("ix_milestone_audit_unit_id");
+
+                b.ToTable("milestone_audit", "construction");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Construction.SiteAssignment", b =>
+            {
+                b.Property<string>("SiteManager")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("site_manager");
+
+                b.Property<Guid>("DevelopmentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("development_id");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.HasKey("SiteManager", "DevelopmentId")
+                    .HasName("pk_site_assignments");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_site_assignments_tenant_id");
+
+                b.ToTable("site_assignments", "construction");
+            });
 
         modelBuilder.Entity("HomeBuild.Domain.Construction.BuildProgress", b =>
             {
@@ -49,7 +193,7 @@ partial class ConstructionDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("xid")
                     .HasColumnName("xmin");
 
-                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "milestones", "HomeBuild.Domain.Construction.BuildProgress.milestones#MilestoneProgress", b1 =>
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Milestones", "HomeBuild.Domain.Construction.BuildProgress.Milestones#MilestoneProgress", b1 =>
                     {
                         b1.IsRequired();
 

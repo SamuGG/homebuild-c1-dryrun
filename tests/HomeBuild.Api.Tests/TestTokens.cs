@@ -18,6 +18,10 @@ public static class TestTokens
     public const string BuyerA = "0199a4f0-0000-7000-8005-0000000000a1";
     public const string OtherBuyer = "0199a4f0-0000-7000-8005-0000000000a2";
 
+    /// <summary>C7 Lab 4: seeded site assignments. A runs Riverside Gardens, B runs Orchard Fields.</summary>
+    public const string SiteManagerA = "0199a4f0-0000-7000-8007-0000000000a1";
+    public const string SiteManagerB = "0199a4f0-0000-7000-8007-0000000000b1";
+
     /// <summary>The subject each role's token gets by default; the fixture gives each a demo-tenant membership.</summary>
     public static readonly IReadOnlyDictionary<string, string> DefaultSubs = new Dictionary<string, string>
     {
@@ -27,7 +31,7 @@ public static class TestTokens
         ["buyer"] = BuyerA,
     };
 
-    public static IEnumerable<string> Members => DefaultSubs.Values.Append(OtherBuyer);
+    public static IEnumerable<string> Members => DefaultSubs.Values.Append(OtherBuyer).Append(SiteManagerA).Append(SiteManagerB);
 
     public static readonly RsaSecurityKey Key = new(RSA.Create(2048)) { KeyId = "test-key" };
 

@@ -11,6 +11,7 @@ public sealed class RoleActionTests(PostgresFixture postgres)
 {
     private const string Riverside = "0199a4f0-0000-7000-8000-000000000001";
     private const string Unit = "0199a4f0-0000-7000-8001-000000000001";
+    private const string Plot3 = "0199a4f0-0000-7000-8001-000000000003";
     private static readonly Guid Owner = Guid.Parse(TestTokens.BuyerA);
 
     // "buyer" is the owning buyer; "other-buyer" is a buyer who doesn't own the reservation.
@@ -63,12 +64,37 @@ public sealed class RoleActionTests(PostgresFixture postgres)
         yield return ("admin", "read-deposit", 200);
         yield return ("sales-agent", "read-deposit", 403);
         yield return ("site-manager", "read-deposit", 403);
+        // C7 Lab 4: site work. "site-manager" has no assignment; A runs Riverside (the unit's development), B runs Orchard Fields.
+        foreach (var (action, ok) in new[] { ("start-milestone", 200), ("complete-milestone", 200), ("write-diary", 201), ("presign-diary-photo", 503) })
+        {
+            yield return ("site-manager-a", action, ok);
+            yield return ("site-manager-b", action, 403);
+            yield return ("site-manager", action, 403);
+            yield return ("admin", action, 403);
+            yield return ("sales-agent", action, 403);
+            yield return ("buyer", action, 403);
+        }
+
+        yield return ("site-manager-a", "read-diary", 200);
+        yield return ("admin", "read-diary", 200);
+        yield return ("site-manager-b", "read-diary", 403);
+        yield return ("site-manager", "read-diary", 403);
+        yield return ("sales-agent", "read-diary", 403);
+        yield return ("buyer", "read-diary", 403);
+        yield return ("admin", "correct-milestone", 200);
+        yield return ("site-manager-a", "correct-milestone", 403);
+        yield return ("site-manager-b", "correct-milestone", 403);
+        yield return ("site-manager", "correct-milestone", 403);
+        yield return ("sales-agent", "correct-milestone", 403);
+        yield return ("buyer", "correct-milestone", 403);
     }
 
     private static string TokenFor(string role) => role switch
     {
         "buyer" => TestTokens.Access("buyer", Owner.ToString()),
         "other-buyer" => TestTokens.Access("buyer", TestTokens.OtherBuyer),
+        "site-manager-a" => TestTokens.Access("site-manager", TestTokens.SiteManagerA),
+        "site-manager-b" => TestTokens.Access("site-manager", TestTokens.SiteManagerB),
         _ => TestTokens.Access(role),
     };
 
@@ -112,6 +138,15 @@ public sealed class RoleActionTests(PostgresFixture postgres)
             "view-board" => await caller.GetAsync($"/v2/developments/{Riverside}/board", ct),
             "my-progress" => await caller.GetAsync("/v2/me/progress", ct),
             "edit-unit" => await caller.PutAsJsonAsync($"/v2/units/{Unit}", new { price = 255_000m, description = "Updated by an admin." }, ct),
+            // C7 Lab 4: the seed has the unit's Foundations in progress and Frame not started; plot 3's Frame completed on 4 July.
+            "start-milestone" => await caller.PostAsJsonAsync($"/v2/units/{Unit}/milestones/Frame/start", new { }, ct),
+            "complete-milestone" => await caller.PostAsJsonAsync($"/v2/units/{Unit}/milestones/Foundations/complete", new { }, ct),
+            "correct-milestone" => await caller.PostAsJsonAsync($"/v2/units/{Plot3}/milestones/Frame/correction",
+                new { completedAt = new DateTimeOffset(2026, 7, 10, 9, 0, 0, TimeSpan.Zero), reason = "Entered late" }, ct),
+            "write-diary" => await caller.PostAsJsonAsync($"/v2/units/{Unit}/diary", new { date = "2026-12-01", text = "Scaffold up.", weather = "Dry" }, ct),
+            "read-diary" => await caller.GetAsync($"/v2/units/{Unit}/diary", ct),
+            // Allowed callers get 503: the tests configure no photo bucket.
+            "presign-diary-photo" => await caller.PostAsync($"/v2/units/{Unit}/diary/photos", null, ct),
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
 

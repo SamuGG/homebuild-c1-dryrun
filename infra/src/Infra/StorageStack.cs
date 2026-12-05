@@ -50,6 +50,12 @@ public sealed class StorageStack : Stack
             Actions = ["s3:PutObject"],
             Resources = [bucket.ArnForObjects("floor-plans/*")],
         }));
+        uploadRole.AddToPolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "SignDiaryPhotoUploads", // no check-and-move: the POST policy already limits type and size
+            Actions = ["s3:PutObject"],
+            Resources = [bucket.ArnForObjects("diary/*")],
+        }));
 
         // autoDeleteObjects' provider role and Lambda are raw CfnResources that Tags.Of doesn't reach,
         // so the teardown tag query would miss them. Tag them directly.

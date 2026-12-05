@@ -11,4 +11,7 @@ public sealed record OutOfOrder(Milestone Milestone, Milestone Waiting);
 /// <summary>The completion date is earlier than the previous milestone's.</summary>
 public sealed record CompletedBeforePrevious(Milestone Milestone, DateTimeOffset PreviousCompletedAt);
 
-public union MilestoneResult(MilestoneChanged, MilestoneStateRefused, OutOfOrder, CompletedBeforePrevious);
+/// <summary>C7 Lab 4: an admin's date correction was refused (no reason, not completed, or outside its neighbours).</summary>
+public sealed record CorrectionRefused(Milestone Milestone, string Reason);
+
+public union MilestoneResult(MilestoneChanged, MilestoneStateRefused, OutOfOrder, CompletedBeforePrevious, CorrectionRefused);

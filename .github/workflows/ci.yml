@@ -132,7 +132,7 @@ jobs:
           cd api-tests/red-team
           ../node_modules/.bin/bru run --env ci --reporter-junit ../results/red-team.xml \
             --env-var buyerA="$RT_BUYER_A" --env-var buyerB="$RT_BUYER_B" --env-var buyerC="$RT_BUYER_C" \
-            --env-var idToken="$RT_ID_TOKEN" --env-var forgedAdmin="$RT_FORGED_ADMIN"
+            --env-var idToken="$RT_ID_TOKEN" --env-var forgedAdmin="$RT_FORGED_ADMIN" --env-var siteManagerB="$RT_SITE_MANAGER_B"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: failure()
         with:
