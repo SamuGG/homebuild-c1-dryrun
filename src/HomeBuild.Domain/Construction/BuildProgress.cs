@@ -32,6 +32,12 @@ public sealed class BuildProgress : IHasDomainEvents
 
     public DevelopmentId DevelopmentId { get; private set; }
 
+    /// <summary>
+    /// C9 Lab 2: incremented by every change, so an event can carry the version it produced and a consumer can ignore an
+    /// older one (Card 27). xmin still guards concurrent saves, but it is assigned at commit, too late for the event.
+    /// </summary>
+    public long Version { get; private set; }
+
     // An IList so EF Core can map it as a complex collection (C7 Lab 3); read-only, so callers still can't change it.
     public IList<MilestoneProgress> Milestones => milestones.AsReadOnly();
 
@@ -69,7 +75,7 @@ public sealed class BuildProgress : IHasDomainEvents
         }
 
         var changed = Replace(current with { Status = MilestoneStatus.Completed, CompletedAt = at, CompletedBy = completedBy });
-        events.Add(new MilestoneCompleted(UnitId, milestone, at));
+        events.Add(new MilestoneCompleted(UnitId, milestone, at) { Version = Version });
         return changed;
     }
 
@@ -109,6 +115,7 @@ public sealed class BuildProgress : IHasDomainEvents
     private MilestoneChanged Replace(MilestoneProgress changed)
     {
         milestones[(int)changed.Milestone] = changed;
+        Version++;
         return new MilestoneChanged(changed);
     }
 }

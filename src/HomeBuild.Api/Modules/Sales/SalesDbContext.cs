@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Modules.Sales;
 
 /// <summary>Sales' tables, in schema <c>sales</c>: its own copy of each unit (with availability) and the reservations.</summary>
-internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITenantContext? tenant = null) : DbContext(options), ITenantScopedContext
+internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ITenantContext? tenant = null) : DbContext(options), ITenantScopedContext, HomeBuild.Api.Messaging.IHasOutbox
 {
     // C3 Lab 7: a context built with a tenant filters and stamps rows by it, and runs every save in a transaction
     // (the transaction interceptor sets app.tenant_id there). One built without (design time, test set-up) does neither.
@@ -41,9 +41,14 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, I
 
     public DbSet<Reservation> Reservations => Set<Reservation>();
 
+    public DbSet<HomeBuild.Api.Messaging.OutboxMessage> OutboxMessages => Set<HomeBuild.Api.Messaging.OutboxMessage>();
+
+    public string OutboxSchema => "sales";
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("sales");
+        HomeBuild.Api.Messaging.OutboxModel.AddOutbox(modelBuilder);
 
         modelBuilder.Entity<Unit>(u =>
         {

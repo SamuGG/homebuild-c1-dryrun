@@ -1,5 +1,9 @@
 using System.Data.Common;
+using HomeBuild.Api.Messaging;
+using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
+using HomeBuild.Domain.Construction;
+using HomeBuild.Messaging.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
@@ -95,7 +99,31 @@ internal sealed partial class DomainEventDispatcher(IServiceProvider services, I
             }
 
             list.AddRange(entry.Entity.DomainEvents);
+            WriteToOutbox(context, entry.Metadata.FindProperty(TenantModel.Property) is null ? Guid.Empty : (Guid)entry.Property(TenantModel.Property).CurrentValue!, entry.Entity.DomainEvents);
             entry.Entity.ClearDomainEvents();
+        }
+    }
+
+    // C9 Lab 2: events that leave the module go to the outbox here, where they are collected, so the rows join this save's
+    // transaction: the message exists if and only if the change commits. In-process handlers (Extras, Notifications) still
+    // run after commit until their consumers arrive (Lab 6, C10).
+    // The tenant comes from the aggregate's stored row, never the request.
+    private void WriteToOutbox(DbContext context, Guid tenantId, IEnumerable<IDomainEvent> events)
+    {
+        if (context is not IHasOutbox outbox)
+        {
+            return;
+        }
+
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        foreach (var domainEvent in events)
+        {
+            if (domainEvent is MilestoneCompleted completed)
+            {
+                outbox.OutboxMessages.Add(OutboxMessage.Create(MessageTypes.MilestoneCompleted, tenantId,
+                    new MilestoneCompletedMessage(tenantId, completed.UnitId.Value, completed.Milestone.ToString(), completed.CompletedAt, completed.Version),
+                    now));
+            }
         }
     }
 

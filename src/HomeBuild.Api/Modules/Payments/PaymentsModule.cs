@@ -49,7 +49,7 @@ internal static class PaymentsModule
         services.AddScoped<ILatePaymentNotices, RefundLatePaymentNotices>();
         services.AddScoped(sp => PaymentsInfrastructure.CreateLedger(sp.GetRequiredService<PaymentsDbContext>()));
         services.AddScoped(sp => StagePayments.CreatePayer(sp.GetRequiredService<IPaymentGateway>(), sp.GetRequiredService<IPaymentStore>(), sp.GetRequiredService<TimeProvider>()));
-        services.AddScoped<IDomainEventHandler<MilestoneCompleted>, RecordStagePaymentOnMilestoneCompleted>();
+        // C9 Lab 2: the stage payment now comes from the payments queue (Messaging/PaymentsConsumer), not in process.
         services.AddScoped(sp => StagePayments.CreateOverdue(sp.GetRequiredService<IPaymentStore>()));
         return services;
     }

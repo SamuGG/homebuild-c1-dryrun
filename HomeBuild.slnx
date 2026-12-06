@@ -7,6 +7,7 @@
     <Project Path="src/Payments/HomeBuild.Payments.Infrastructure/HomeBuild.Payments.Infrastructure.csproj" />
     <Project Path="src/HomeBuild.Api/HomeBuild.Api.csproj" />
     <Project Path="src/HomeBuild.Domain/HomeBuild.Domain.csproj" />
+    <Project Path="src/HomeBuild.Messaging.Contracts/HomeBuild.Messaging.Contracts.csproj" />
     <Project Path="src/HomeBuild.Web/HomeBuild.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

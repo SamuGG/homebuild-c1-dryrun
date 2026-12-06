@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using HomeBuild.Api.Events;
+using HomeBuild.Api.Messaging;
+using HomeBuild.Messaging.Contracts;
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Extras;
 using HomeBuild.Api.Modules.Notifications;
@@ -23,18 +25,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
     // Riverside plot 2 (£265,000, "percentage" schedule: 10/20/30/40): Foundations and Frame done, Roof in progress.
     public const string Plot2 = "0199a4f0-0000-7000-8001-000000000002";
 
-    [Test]
-    [AsStaff("site-manager", Sub = TestTokens.SiteManagerA)]
-    public async Task Completing_milestone_creates_stage_payment_due(CancellationToken cancellationToken)
-    {
-        using var api = await postgres.NewApiAsync();
-        using var client = api.CreateClient();
-
-        using var response = await client.PostAsJsonAsync($"/v2/units/{Plot2}/milestones/Roof/complete", new { }, cancellationToken);
-
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(await StagePaymentsAsync(api.ConnectionString, cancellationToken)).IsEquivalentTo([("Roof", 79_500.00m, "GBP")]);
-    }
+    // C9 Lab 2: Completing_milestone_creates_stage_payment_due became OutboxTests.Milestone_completed_creates_stage_payment_through_the_queue.
 
     [Test]
     public async Task Event_not_dispatched_when_transaction_rolls_back(CancellationToken cancellationToken)
@@ -80,7 +71,14 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
             }
         }
 
-        await Assert.That(handlers.Distinct().Count()).IsEqualTo(3);
+        // C9 Lab 2: two in-process handlers remain (Extras, Notifications); Payments consumes the queue, so deliver its
+        // message twice the same way.
+        await Assert.That(handlers.Distinct().Count()).IsEqualTo(2);
+        var consumer = api.Services.GetRequiredService<PaymentsConsumer>();
+        var message = new ReceivedMessage("r", Guid.CreateVersion7(), MessageTypes.MilestoneCompleted,
+            System.Text.Json.JsonSerializer.Serialize(new MilestoneCompletedMessage(Tenants.Demo, completed.UnitId.Value, "Roof", completed.CompletedAt, 1), MessageJson.Options), 1);
+        await consumer.HandleAsync(message, cancellationToken);
+        await consumer.HandleAsync(message with { ReceiveCount = 2 }, cancellationToken);
         await Assert.That(await StagePaymentsAsync(api.ConnectionString, cancellationToken)).IsEquivalentTo([("Roof", 79_500.00m, "GBP")]);
         await Assert.That(api.Services.GetRequiredService<ExtrasUnlocks>().All.Count(u => u.UnitId == completed.UnitId)).IsEqualTo(1);
         await Assert.That(api.Services.GetRequiredService<BuyerMessages>().All.Count(m => m.UnitId == completed.UnitId)).IsEqualTo(1);
@@ -118,7 +116,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         }
     }
 
-    /// <summary>C7 Lab 5 Break: a handler that throws, registered after Payments' and before Extras' and Notifications'.</summary>
+    /// <summary>C7 Lab 5 Break: a handler that throws, registered before Extras' and Notifications'.</summary>
     private sealed class ThrowingHandler : IDomainEventHandler<MilestoneCompleted>
     {
         public Task HandleAsync(MilestoneCompleted domainEvent, CancellationToken cancellationToken) =>
@@ -129,19 +127,20 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
     [AsStaff("site-manager", Sub = TestTokens.SiteManagerA)]
     public async Task Failing_handler_neither_undoes_the_milestone_nor_stops_the_others(CancellationToken cancellationToken)
     {
-        using var api = await postgres.NewApiAsync(web => web.ConfigureTestServices(services =>
+        using var api = await postgres.NewApiAsync(web => OutboxTests.RelayOn(web.ConfigureTestServices(services =>
         {
             var handlers = services.Where(d => d.ServiceType == typeof(IDomainEventHandler<MilestoneCompleted>)).ToList();
-            var payments = services.IndexOf(handlers[0]);
-            services.Insert(payments + 1, ServiceDescriptor.Scoped<IDomainEventHandler<MilestoneCompleted>, ThrowingHandler>());
-        }));
+            // C9 Lab 2: first among the in-process handlers now that Payments consumes the queue.
+            services.Insert(services.IndexOf(handlers[0]), ServiceDescriptor.Scoped<IDomainEventHandler<MilestoneCompleted>, ThrowingHandler>());
+        })));
         using var client = api.CreateClient();
 
         using var response = await client.PostAsJsonAsync($"/v2/units/{Plot2}/milestones/Roof/complete", new { }, cancellationToken);
 
         // The milestone committed before any handler ran: the caller gets 200 and the change stands.
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(await StagePaymentsAsync(api.ConnectionString, cancellationToken)).Count().IsEqualTo(1);
+        // The stage payment arrives through the outbox and the payments queue, unaffected by the in-process failure.
+        await Assert.That(await OutboxTests.EventuallyAsync(() => StagePaymentsAsync(api.ConnectionString, cancellationToken), r => r.Count > 0, cancellationToken)).Count().IsEqualTo(1);
         await Assert.That(api.Services.GetRequiredService<ExtrasUnlocks>().All).Count().IsEqualTo(1);
         await Assert.That(api.Services.GetRequiredService<BuyerMessages>().All).Count().IsEqualTo(1);
         await using var connection = new NpgsqlConnection(api.ConnectionString);
