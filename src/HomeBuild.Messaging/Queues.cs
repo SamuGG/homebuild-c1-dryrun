@@ -75,6 +75,7 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
         [MessageTypes.ContractIssued] = ["homebuild-notifications"],
         [MessageTypes.ReservationExpired] = ["homebuild-notifications"],
         [MessageTypes.ExtrasUnlocked] = ["homebuild-notifications"], // C10 Lab 1
+        [MessageTypes.ExtrasPaid] = ["homebuild-notifications"], // C10 Lab 2
     };
 
     private readonly ConcurrentDictionary<string, Channel<Envelope>> queues = new();

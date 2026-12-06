@@ -50,6 +50,39 @@ internal sealed class StripePaymentGateway(IStripeClient stripe, OpenTransaction
         return new CheckoutSession(session.Id, new Uri(session.Url));
     }
 
+    public async Task<CheckoutSession> CreateLineItemCheckoutSessionAsync(LineItemCheckoutRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        EnsureNoTransaction();
+        var metadata = new Dictionary<string, string>(request.Metadata)
+        {
+            ["kind"] = request.Kind,
+            ["tenant_id"] = request.TenantId.ToString(),
+        };
+        var currency = request.Currency.ToLower(CultureInfo.InvariantCulture);
+        var options = new SessionCreateOptions
+        {
+            Mode = "payment",
+            ClientReferenceId = request.ReferenceId,
+            Metadata = metadata,
+            LineItems = [.. request.Lines.Select(l => new SessionLineItemOptions
+            {
+                Quantity = l.Quantity,
+                PriceData = new SessionLineItemPriceDataOptions
+                {
+                    Currency = currency,
+                    UnitAmount = l.UnitAmountMinor,
+                    ProductData = new SessionLineItemPriceDataProductDataOptions { Name = l.Name },
+                },
+            })],
+            SuccessUrl = request.SuccessUrl.ToString(),
+            CancelUrl = request.CancelUrl.ToString(),
+            ExpiresAt = request.ExpiresAt.UtcDateTime,
+        };
+        var session = await new SessionService(stripe).CreateAsync(options, new RequestOptions { IdempotencyKey = request.IdempotencyKey }, cancellationToken);
+        return new CheckoutSession(session.Id, new Uri(session.Url));
+    }
+
     public async Task<string> RefundAsync(RefundRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);

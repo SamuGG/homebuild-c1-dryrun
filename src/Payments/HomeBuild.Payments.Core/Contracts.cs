@@ -27,6 +27,12 @@ public interface IPaymentGateway
     /// <summary>C8 Lab 1: a hosted payment page for a deposit. The outcome arrives later by webhook (Lab 2).</summary>
     Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// C10 Lab 2: a hosted payment page with one line per item (a basket of extras), at the prices given. The outcome
+    /// arrives by webhook, like a deposit's.
+    /// </summary>
+    Task<CheckoutSession> CreateLineItemCheckoutSessionAsync(LineItemCheckoutRequest request, CancellationToken cancellationToken);
+
     /// <summary>C8 Lab 5: refunds a payment (a late deposit). Returns the provider's refund ID.</summary>
     Task<string> RefundAsync(RefundRequest request, CancellationToken cancellationToken);
 }
@@ -58,6 +64,26 @@ public sealed record CheckoutSessionRequest(
     /// </summary>
     public string IdempotencyKey => $"deposit-session:{ReservationId.Value}:{ExpiresAt.ToUnixTimeSeconds()}";
 }
+
+/// <summary>C10 Lab 2: one line on the Checkout page: a name, a quantity and the unit price in minor units.</summary>
+public sealed record CheckoutLine(string Name, long Quantity, long UnitAmountMinor);
+
+/// <summary>
+/// C10 Lab 2: a Checkout Session with several lines. <paramref name="Kind"/> and <paramref name="Metadata"/> go into the
+/// session's metadata so the webhook knows what was paid for; <paramref name="ReferenceId"/> is its client reference.
+/// <paramref name="IdempotencyKey"/> is the caller's: it must cover everything that can change between attempts.
+/// </summary>
+public sealed record LineItemCheckoutRequest(
+    string Kind,
+    string ReferenceId,
+    Guid TenantId,
+    IReadOnlyDictionary<string, string> Metadata,
+    IReadOnlyList<CheckoutLine> Lines,
+    string Currency,
+    Uri SuccessUrl,
+    Uri CancelUrl,
+    DateTimeOffset ExpiresAt,
+    string IdempotencyKey);
 
 public sealed record CheckoutSession(string Id, Uri Url);
 

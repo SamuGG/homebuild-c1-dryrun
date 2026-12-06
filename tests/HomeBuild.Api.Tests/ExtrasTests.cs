@@ -21,7 +21,7 @@ public sealed class ExtrasTests(PostgresFixture postgres)
     private const string Plot2 = "0199a4f0-0000-7000-8001-000000000002";
     private const string KitchenPremium = "Kitchen upgrade: premium"; // seeded: unlocked by Frame, closed by FirstFix
 
-    private static ReceivedMessage Completed(string unit, Milestone milestone, long version, Guid? messageId = null, bool withDevelopment = true) =>
+    internal static ReceivedMessage Completed(string unit, Milestone milestone, long version, Guid? messageId = null, bool withDevelopment = true) =>
         new("r", messageId ?? Guid.CreateVersion7(), MessageTypes.MilestoneCompleted,
             JsonSerializer.Serialize(new MilestoneCompletedMessage(Tenants.Demo, Guid.Parse(unit), milestone.ToString(), DateTimeOffset.UtcNow, version,
                 withDevelopment ? Guid.Parse(Development) : null), MessageJson.Options), 1);

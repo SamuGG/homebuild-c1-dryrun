@@ -19,6 +19,7 @@ internal static class ExtrasModule
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(),
                 sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
+        services.AddScoped<ExtrasCheckout>(); // C10 Lab 2
         services.AddOutboxRelay<ExtrasDbContext>();
         services.AddSingleton<ExtrasConsumer>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<ExtrasConsumer>());

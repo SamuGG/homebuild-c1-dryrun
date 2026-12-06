@@ -139,6 +139,7 @@ versioned.MapSalesModule();
 versioned.MapConstructionModule();
 versioned.MapPaymentsModule();
 versioned.MapExtras(); // C10 Lab 1
+versioned.MapBasket(); // C10 Lab 2
 versioned.MapNotificationsModule(); // C9 Lab 6: GET /me/notifications
 app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
 

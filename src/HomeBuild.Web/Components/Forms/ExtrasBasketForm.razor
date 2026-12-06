@@ -1,0 +1,123 @@
+@using System.Globalization
+@using HomeBuild.Web.Api
+@inject IExtrasClient Extras
+@inject NavigationManager Navigation
+
+@* C10 Lab 2: one form per home. Static SSR: each button posts its action; the page shows only the state the API has recorded. *@
+<form method="post" @formname="@FormName" @onsubmit="SubmitAsync" class="mt-4" data-testid="basket-@ReservationId">
+    <AntiforgeryToken />
+    @if (error is not null)
+    {
+        <p role="alert" class="mb-2 rounded-card bg-red-100 p-3 text-red-900">@error</p>
+    }
+    @if (Basket?.Notice is { } notice)
+    {
+        <p role="status" class="mb-2 rounded bg-brand-50 p-2" data-testid="basket-notice-@ReservationId">@notice</p>
+    }
+
+    @if (Open.Count > 0)
+    {
+        <h3 class="mt-4 font-semibold">Extras open now</h3>
+        <ul class="space-y-1" data-testid="extras-@ReservationId">
+            @foreach (var e in Open)
+            {
+                <li>
+                    @e.Name <span class="text-ink-muted">(@e.Category, @Price(e.Price, e.Currency), closes at @e.ClosesAt)</span>
+                    @if (CanChange)
+                    {
+                        <button type="submit" name="Action" value="add:@e.Id" class="ml-2 text-brand-700 underline">Add</button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Basket is { Items.Count: > 0 } b)
+    {
+        <h3 class="mt-4 font-semibold">Your extras <Badge Tone="@(b.State == "Paid" ? BadgeTone.Success : BadgeTone.Neutral)">@StateText(b.State)</Badge></h3>
+        <ul class="space-y-1">
+            @foreach (var line in b.Items)
+            {
+                <li>
+                    @line.Name × @line.Quantity <span class="text-ink-muted">@Price(line.UnitPrice * line.Quantity, b.Currency)</span>
+                    @if (CanChange)
+                    {
+                        <button type="submit" name="Action" value="remove:@line.ExtraId" class="ml-2 text-brand-700 underline">Remove</button>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="mt-1 font-medium">Total @Price(b.Total, b.Currency)</p>
+        @if (b.State == "Open")
+        {
+            <Button Type="submit" name="Action" value="pay">Pay for extras</Button>
+        }
+        else if (b.State == "Confirming")
+        {
+            @* Eventual consistency: we don't know the payment's outcome until Stripe's webhook is processed. *@
+            <p class="mt-1 text-ink-muted">Confirming your payment. This page shows "Paid" once Stripe has told us.</p>
+            <Button Type="submit" name="Action" value="pay">Return to the payment page</Button>
+        }
+    }
+</form>
+
+@code {
+    [Parameter, EditorRequired] public Guid ReservationId { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<OpenExtra> Open { get; set; } = [];
+    [Parameter] public BasketView? Basket { get; set; }
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
+    private string FormName => $"basket-{ReservationId:N}";
+    private string? error;
+    private bool CanChange => Basket is null or { State: "Open" } or { State: "Paid" };
+
+    private static string Price(decimal amount, string currency) =>
+        amount.ToString("N0", CultureInfo.GetCultureInfo("en-GB")) + " " + currency;
+
+    private static string StateText(string state) => state switch
+    {
+        "Confirming" => "Confirming",
+        "Paid" => "Paid",
+        _ => "Not paid yet",
+    };
+
+    private async Task SubmitAsync()
+    {
+        var action = Http?.Request.Form["Action"].ToString() ?? "";
+        ApiProblem? problem = null;
+        if (action == "pay")
+        {
+            var (url, p) = await Extras.CheckoutAsync(ReservationId, CancellationToken.None);
+            if (url is not null)
+            {
+                Navigation.NavigateTo(url.ToString());
+                return;
+            }
+
+            problem = p;
+        }
+        else if (action.StartsWith("add:", StringComparison.Ordinal) && Guid.TryParse(action[4..], out var add))
+        {
+            problem = await Extras.AddAsync(ReservationId, add, CancellationToken.None);
+        }
+        else if (action.StartsWith("remove:", StringComparison.Ordinal) && Guid.TryParse(action[7..], out var remove))
+        {
+            problem = await Extras.RemoveAsync(ReservationId, remove, CancellationToken.None);
+        }
+
+        if (problem is not null)
+        {
+            error = problem.Detail ?? problem.Title ?? "That didn't work.";
+        }
+
+        // Read back what the API recorded (post/redirect/get keeps a refresh from re-posting).
+        if (error is null)
+        {
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+        }
+        else
+        {
+            Basket = await Extras.GetBasketAsync(ReservationId, CancellationToken.None);
+        }
+    }
+}

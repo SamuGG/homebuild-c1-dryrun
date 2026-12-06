@@ -116,6 +116,9 @@ internal static class BuyerWords
             "MilestoneCompleted" => Milestones.GetValueOrDefault(e.GetProperty("milestone").GetString() ?? "", "Building work has moved on"),
             "ContractIssued" => "Your contract is ready",
             "ReservationExpired" => "Your reservation has expired",
+            // C10 Labs 1 and 2: the "case" the doc asks the notifications function to gain.
+            "ExtrasUnlocked" => $"New extras are open for your home: {string.Join(", ", e.GetProperty("extras").EnumerateArray().Select(x => x.GetString()))}",
+            "ExtrasPaid" => $"Thank you: your extras are paid ({string.Join(", ", e.GetProperty("extras").EnumerateArray().Select(x => x.GetString()))})",
             _ => "An update about your home",
         };
         return new BuyerNotification(unitId, type, text, new DateTimeOffset(written.ToUniversalTime()));

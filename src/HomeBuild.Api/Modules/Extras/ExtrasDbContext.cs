@@ -57,6 +57,10 @@ internal sealed class ExtrasDbContext(DbContextOptions<ExtrasDbContext> options)
 
     public DbSet<UnitProgress> UnitProgress => Set<UnitProgress>();
 
+    public DbSet<Basket> Baskets => Set<Basket>();
+
+    public DbSet<ExtrasOrder> Orders => Set<ExtrasOrder>();
+
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
@@ -90,6 +94,57 @@ internal sealed class ExtrasDbContext(DbContextOptions<ExtrasDbContext> options)
             p.Property<Guid>("TenantId").HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
             p.HasIndex("TenantId");
             p.Property(x => x.LatestMilestone).HasConversion<string>().HasMaxLength(32);
+        });
+        // C10 Lab 2: baskets, their items at snapshot prices, and orders (one per Checkout Session).
+        modelBuilder.Entity<Basket>(b =>
+        {
+            b.ToTable("baskets");
+            b.HasKey(x => x.Id);
+            b.Property<Guid>("TenantId").HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+            b.HasIndex("TenantId");
+            // One basket per reservation is Open or Confirming at a time.
+            b.HasIndex(x => x.ReservationId).IsUnique().HasFilter("state <> 'Paid'");
+            b.HasIndex(x => x.SessionId).IsUnique();
+            b.Property(x => x.State).HasConversion<string>().HasMaxLength(16);
+            b.Property(x => x.Currency).HasMaxLength(3);
+            b.Property(x => x.Notice).HasMaxLength(300);
+            b.Property(x => x.SessionId).HasMaxLength(255);
+            b.Property(x => x.CheckoutUrl).HasMaxLength(2048);
+            b.Ignore(x => x.Total);
+            b.HasMany(x => x.Items).WithOne().HasForeignKey(i => i.BasketId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<BasketItem>(i =>
+        {
+            i.ToTable("basket_items");
+            i.HasKey(x => new { x.BasketId, x.ExtraId });
+            i.Property<Guid>("TenantId").HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+            i.Property(x => x.Name).HasMaxLength(100);
+            i.Property(x => x.UnitPrice).HasPrecision(12, 2);
+        });
+        modelBuilder.Entity<ExtrasOrder>(o =>
+        {
+            o.ToTable("orders");
+            o.HasKey(x => x.SessionId);
+            o.Property<Guid>("TenantId").HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+            o.HasIndex("TenantId");
+            o.HasIndex(x => x.UnitId);
+            o.HasIndex(x => x.BasketId);
+            o.Property(x => x.SessionId).HasMaxLength(255);
+            o.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            o.Property(x => x.Currency).HasMaxLength(3);
+            o.Property(x => x.PaymentIntentId).HasMaxLength(255);
+            o.Property(x => x.Reason).HasMaxLength(300);
+            o.Property(x => x.RefundId).HasMaxLength(255);
+            o.HasMany(x => x.Lines).WithOne().HasForeignKey(l => l.SessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<OrderLine>(l =>
+        {
+            l.ToTable("order_lines");
+            l.HasKey(x => new { x.SessionId, x.ExtraId });
+            l.Property<Guid>("TenantId").HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+            l.Property(x => x.SessionId).HasMaxLength(255);
+            l.Property(x => x.Name).HasMaxLength(100);
+            l.Property(x => x.UnitPrice).HasPrecision(12, 2);
         });
     }
 }

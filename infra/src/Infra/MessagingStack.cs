@@ -33,7 +33,7 @@ public sealed class MessagingStack : Stack
 
         Subscribe(Contracts, "DepositPaid");
         Subscribe(Payments, "MilestoneCompleted");
-        Subscribe(Notifications, "MilestoneCompleted", "ContractIssued", "ReservationExpired", "ExtrasUnlocked");
+        Subscribe(Notifications, "MilestoneCompleted", "ContractIssued", "ReservationExpired", "ExtrasUnlocked", "ExtrasPaid"); // C10 Lab 2: ExtrasPaid
 
         var files = Bucket.FromBucketName(this, "Files", filesBucketName);
 

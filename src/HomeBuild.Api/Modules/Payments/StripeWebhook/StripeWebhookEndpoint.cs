@@ -1,6 +1,7 @@
 using HomeBuild.Api.Messaging;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+using HomeBuild.Api.Modules.Extras;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
@@ -35,7 +36,7 @@ internal static partial class StripeWebhookEndpoint
 
     static async Task<IResult> Receive(HttpRequest request, IOptions<PaymentsOptions> options, ILogger<WebhookLog> logger,
         TenantContext tenant, PaymentsDbContext db, DepositRecords deposits, IReservationConfirmations confirmations, IReservationQueries reservations, ReservationScheduling schedules,
-        IPaymentGateway gateway, TimeProvider clock, CancellationToken cancellationToken)
+        IPaymentGateway gateway, ExtrasCheckout extras, TimeProvider clock, CancellationToken cancellationToken)
     {
         // Without the header, EventUtility.ConstructEvent throws NullReferenceException, not StripeException.
         if (!request.Headers.TryGetValue(SignatureHeader, out var signature) || string.IsNullOrEmpty(signature))
@@ -58,6 +59,30 @@ internal static partial class StripeWebhookEndpoint
         }
 
         LogVerified(logger, stripeEvent.Type, stripeEvent.Id);
+        if (stripeEvent.Type is EventTypes.CheckoutSessionCompleted or EventTypes.CheckoutSessionExpired
+            && stripeEvent.Data.Object is Session { Metadata: { } extrasMetadata } extrasSession
+            && extrasMetadata.TryGetValue("kind", out var kind) && kind == ExtrasCheckout.Kind)
+        {
+            // C10 Lab 2: a basket of extras, not a deposit. Extras decides; the order's session key makes a redelivery a no-op.
+            if (!extrasMetadata.TryGetValue("tenant_id", out var extrasTenant) || !Guid.TryParse(extrasTenant, out var extrasTenantId)
+                || !extrasMetadata.TryGetValue("basket_id", out var basketText) || !Guid.TryParse(basketText, out var basketId))
+            {
+                LogIgnored(logger, stripeEvent.Type, stripeEvent.Id);
+                return Results.Ok();
+            }
+
+            tenant.TenantId = extrasTenantId;
+            if (stripeEvent.Type == EventTypes.CheckoutSessionExpired)
+            {
+                await extras.ExpiredAsync(basketId, extrasSession.Id, cancellationToken);
+                return Results.Ok();
+            }
+
+            var (_, finished) = await extras.PaidAsync(basketId, extrasSession.Id, extrasSession.PaymentIntentId ?? "", extrasSession.AmountTotal ?? 0,
+                extrasSession.Currency ?? "", cancellationToken);
+            return finished ? Results.Ok() : Results.StatusCode(StatusCodes.Status500InternalServerError);
+        }
+
         if (stripeEvent.Type is not (EventTypes.CheckoutSessionCompleted or EventTypes.CheckoutSessionExpired)
             || stripeEvent.Data.Object is not Session session
             || !Guid.TryParse(session.ClientReferenceId, out var reservationGuid)
