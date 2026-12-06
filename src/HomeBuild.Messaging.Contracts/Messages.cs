@@ -15,19 +15,30 @@ public static class MessageTypes
     public const string ExtrasPaid = nameof(ExtrasPaid); // C10 Lab 2
     public const string HandoverCompleted = nameof(HandoverCompleted); // C10 Lab 3
     public const string SnagReported = nameof(SnagReported); // C10 Lab 3
+    public const string SnagAcknowledgementOverdue = nameof(SnagAcknowledgementOverdue); // C10 Lab 5: to the site manager
+    public const string SnagVisitTomorrow = nameof(SnagVisitTomorrow); // C10 Lab 5: to the buyer
 
     // C9 Lab 5: sent by EventBridge Scheduler to homebuild-scheduled. A schedule's SQS target can't set message attributes,
     // so these carry their type in the body (ScheduledMessage.Type), not in the `type` attribute.
     public const string ReservationExpiryDue = nameof(ReservationExpiryDue);
     public const string ReconciliationDue = nameof(ReconciliationDue);
     public const string CleanupDue = nameof(CleanupDue);
+    public const string SnagAcknowledgeDue = nameof(SnagAcknowledgeDue); // C10 Lab 5
+    public const string SnagVisitDue = nameof(SnagVisitDue); // C10 Lab 5
 }
 
 /// <summary>
 /// C9 Lab 5: the body of a scheduled message. Recurring schedules send only the type; a reservation's one-time schedule adds
 /// the tenant and the reservation.
 /// </summary>
-public sealed record ScheduledMessage(string Type, Guid? TenantId = null, Guid? ReservationId = null);
+public sealed record ScheduledMessage(string Type, Guid? TenantId = null, Guid? ReservationId = null, Guid? SnagId = null, DateOnly? VisitOn = null);
+
+/// <summary>
+/// C10 Lab 5: a snag reminder, written to Aftercare's outbox when its schedule fires and the snag still needs it. Who it is for
+/// follows from the type (<see cref="MessageTypes.SnagAcknowledgementOverdue"/>: the site manager; <see cref="MessageTypes.SnagVisitTomorrow"/>:
+/// the buyer). No personal data: the notifications function looks people up if it emails.
+/// </summary>
+public sealed record SnagReminderMessage(Guid TenantId, Guid SnagId, Guid UnitId, Guid DevelopmentId, string Area, DateTimeOffset DueAt, DateOnly? VisitOn = null);
 
 /// <summary>Construction: a milestone completed. <see cref="Version"/> is the build progress's version after the change.</summary>
 /// C10 Lab 1: <see cref="DevelopmentId"/> is optional, so messages published before it existed still parse.

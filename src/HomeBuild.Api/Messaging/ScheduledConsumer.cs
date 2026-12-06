@@ -65,6 +65,9 @@ internal sealed partial class ScheduledConsumer(IServiceScopeFactory scopes, IQu
             case MessageTypes.CleanupDue:
                 await CleanUpAsync(cancellationToken);
                 break;
+            case MessageTypes.SnagAcknowledgeDue or MessageTypes.SnagVisitDue:
+                await RemindAsync(scheduled, cancellationToken);
+                break;
             default:
                 throw new PermanentMessageException($"Unknown scheduled message type '{scheduled?.Type}'.");
         }
@@ -84,6 +87,22 @@ internal sealed partial class ScheduledConsumer(IServiceScopeFactory scopes, IQu
             .ExpireAsync(tenantId, new ReservationId(reservation), clock.GetUtcNow(), cancellationToken);
         ExpiryHandled(logger, reservation, outcome);
     }
+
+    private async Task RemindAsync(ScheduledMessage message, CancellationToken cancellationToken)
+    {
+        if (message.TenantId is not { } tenantId || tenantId == Guid.Empty || message.SnagId is not { } snag || snag == Guid.Empty)
+        {
+            throw new PermanentMessageException($"{message.Type} without a tenant or a snag.");
+        }
+
+        await using var scope = scopes.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<TenantContext>().TenantId = tenantId;
+        var outcome = await scope.ServiceProvider.GetRequiredService<HomeBuild.Api.Modules.Aftercare.SnagReminderHandler>().HandleAsync(message, cancellationToken);
+        ReminderHandled(logger, message.Type, snag, outcome);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Type} for snag {SnagId}: {Outcome}")]
+    private static partial void ReminderHandled(ILogger logger, string type, Guid snagId, HomeBuild.Api.Modules.Aftercare.ReminderOutcome outcome);
 
     private async Task ReconcileAsync(CancellationToken cancellationToken)
     {

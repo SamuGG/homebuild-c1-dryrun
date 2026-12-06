@@ -9,6 +9,11 @@ using HomeBuild.Api.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using HomeBuild.Api.Modules.Aftercare;
+using HomeBuild.Api.Modules.Sales;
+using HomeBuild.Messaging;
+using HomeBuild.Messaging.Contracts;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 
@@ -340,5 +345,144 @@ public sealed class AftercareTests(PostgresFixture postgres)
         await Assert.That(mine.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(staff.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(signer.Signed).IsEquivalentTo(new[] { key, key }); // only the two allowed callers caused a signature
+    }
+
+    // C10 Lab 5: reminders and the defects cut-off. The clock is a FakeTimeProvider at "now" (tokens are checked against it,
+    // so it isn't moved before an HTTP call); the Friday-to-Tuesday arithmetic itself is AftercareTimeTests' quick win.
+
+    private sealed record Clocked(Home Home, FakeTimeProvider Clock, InMemorySnagSchedules Schedules, InMemoryMessageBus Bus);
+
+    private async Task<Clocked> ClockedAsync(CancellationToken cancellationToken)
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var home = await HandedOverAsync(cancellationToken, b => b.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(clock)));
+        return new Clocked(home, clock, home.Api.Services.GetRequiredService<InMemorySnagSchedules>(), home.Api.Services.GetRequiredService<InMemoryMessageBus>());
+    }
+
+    private static async Task<string> SqlAsync(ApiFactory api, string sql, CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(api.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using (var tenant = new NpgsqlCommand($"SELECT set_config('app.tenant_id', '{Tenants.Demo}', false)", connection))
+        {
+            await tenant.ExecuteScalarAsync(cancellationToken);
+        }
+
+        await using var command = new NpgsqlCommand(sql, connection);
+        return (await command.ExecuteScalarAsync(cancellationToken))?.ToString() ?? "";
+    }
+
+    private static Task<string> RemindersAsync(ApiFactory api, string type, Guid snag, CancellationToken cancellationToken) =>
+        SqlAsync(api, $"SELECT count(*) FROM aftercare.outbox_messages WHERE type = '{type}' AND payload->>'snagId' = '{snag}'", cancellationToken);
+
+    private static async Task WaitForDeletesAsync(InMemoryMessageBus bus, int count, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        while (bus.Deleted < count)
+        {
+            await Task.Delay(50, timeout.Token);
+        }
+    }
+
+    [Test]
+    public async Task Acknowledged_snag_sends_no_reminder(CancellationToken cancellationToken)
+    {
+        var (home, clock, schedules, _) = await ClockedAsync(cancellationToken);
+        using var _ = home;
+        var reportedAt = clock.GetUtcNow();
+        var snag = await NewSnagAsync(home, cancellationToken, report: true);
+        var due = schedules.At(SnagScheduleNames.Acknowledge(snag));
+        Console.WriteLine($"ACK REMINDER reported {AftercareTime.ToLondon(reportedAt).ToString("ddd yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)} London, due {(due is { } d ? AftercareTime.ToLondon(d).ToString("ddd yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "none")}");
+        await Assert.That(due).IsEqualTo(AftercareTime.WithoutBankHolidays.AcknowledgeReminderAt(reportedAt));
+
+        using var acknowledged = await ActAsync(home, snag, SnagAction.Acknowledge, SnagActor.SiteManager, cancellationToken);
+        await Assert.That(acknowledged.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(schedules.At(SnagScheduleNames.Acknowledge(snag))).IsNull();
+        await Assert.That(schedules.Fire(SnagScheduleNames.Acknowledge(snag))).IsFalse(); // nothing left to fire
+        await Assert.That(await RemindersAsync(home.Api, MessageTypes.SnagAcknowledgementOverdue, snag, cancellationToken)).IsEqualTo("0");
+    }
+
+    [Test]
+    public async Task Reminder_handler_rechecks_state(CancellationToken cancellationToken)
+    {
+        var (home, _, schedules, bus) = await ClockedAsync(cancellationToken);
+        using var _ = home;
+        var snag = await NewSnagAsync(home, cancellationToken, report: true);
+        var deletedBefore = bus.Deleted;
+
+        // Fires while the snag is still Reported: one reminder for the site manager.
+        await Assert.That(schedules.Fire(SnagScheduleNames.Acknowledge(snag))).IsTrue();
+        await WaitForDeletesAsync(bus, deletedBefore + 1, cancellationToken);
+        await Assert.That(await RemindersAsync(home.Api, MessageTypes.SnagAcknowledgementOverdue, snag, cancellationToken)).IsEqualTo("1");
+
+        // Acknowledged, then a late copy of the same schedule arrives (a delete that failed, a repeated delivery): nothing more.
+        using var acknowledged = await ActAsync(home, snag, SnagAction.Acknowledge, SnagActor.SiteManager, cancellationToken);
+        await Assert.That(acknowledged.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        bus.Send(InMemoryReservationSchedules.Queue, SnagScheduleNames.Body(new ScheduledMessage(MessageTypes.SnagAcknowledgeDue, Tenants.Demo, SnagId: snag)));
+        await WaitForDeletesAsync(bus, deletedBefore + 2, cancellationToken);
+        await Assert.That(await RemindersAsync(home.Api, MessageTypes.SnagAcknowledgementOverdue, snag, cancellationToken)).IsEqualTo("1");
+
+        // The visit reminder re-checks the date: a schedule for a visit that has since moved sends nothing.
+        var visit = AftercareTime.LondonDate(DateTimeOffset.UtcNow).AddDays(5);
+        using var scheduled = await home.SiteManager.PostAsJsonAsync($"/v2/snags/{snag}/schedule", new { visitOn = visit }, cancellationToken);
+        await Assert.That(scheduled.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        bus.Send(InMemoryReservationSchedules.Queue, SnagScheduleNames.Body(new ScheduledMessage(MessageTypes.SnagVisitDue, Tenants.Demo, SnagId: snag, VisitOn: visit.AddDays(-1))));
+        await WaitForDeletesAsync(bus, deletedBefore + 3, cancellationToken);
+        await Assert.That(await RemindersAsync(home.Api, MessageTypes.SnagVisitTomorrow, snag, cancellationToken)).IsEqualTo("0");
+        await Assert.That(schedules.Fire(SnagScheduleNames.Visit(snag))).IsTrue();
+        await WaitForDeletesAsync(bus, deletedBefore + 4, cancellationToken);
+        await Assert.That(await RemindersAsync(home.Api, MessageTypes.SnagVisitTomorrow, snag, cancellationToken)).IsEqualTo("1");
+    }
+
+    [Test]
+    public async Task Visit_reminder_is_scheduled_the_day_before_or_at_once(CancellationToken cancellationToken)
+    {
+        var (home, clock, schedules, _) = await ClockedAsync(cancellationToken);
+        using var _ = home;
+        var now = clock.GetUtcNow();
+        var today = AftercareTime.LondonDate(now);
+
+        var later = await SnagInAsync(home, "Acknowledged", cancellationToken);
+        using (var r = await home.SiteManager.PostAsJsonAsync($"/v2/snags/{later}/schedule", new { visitOn = today.AddDays(3) }, cancellationToken))
+        {
+            await Assert.That(r.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        }
+
+        await Assert.That(schedules.At(SnagScheduleNames.Visit(later))).IsEqualTo(AftercareTime.FromLondon(today.AddDays(2), new TimeOnly(9, 0)));
+
+        // A visit today: the day-before 09:00 has passed, so at once.
+        var soon = await SnagInAsync(home, "Acknowledged", cancellationToken);
+        using (var r = await home.SiteManager.PostAsJsonAsync($"/v2/snags/{soon}/schedule", new { visitOn = today }, cancellationToken))
+        {
+            await Assert.That(r.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        }
+
+        await Assert.That(schedules.At(SnagScheduleNames.Visit(soon))).IsEqualTo(now);
+
+        // Fixed: the visit's reminder goes.
+        using var fixedResponse = await ActAsync(home, later, SnagAction.Fix, SnagActor.SiteManager, cancellationToken);
+        await Assert.That(schedules.At(SnagScheduleNames.Visit(later))).IsNull();
+    }
+
+    [Test]
+    public async Task Snag_after_defects_period_is_rejected(CancellationToken cancellationToken)
+    {
+        var (home, clock, _, _) = await ClockedAsync(cancellationToken);
+        using var _ = home;
+        var today = AftercareTime.LondonDate(clock.GetUtcNow());
+
+        // The last day counts.
+        await SqlAsync(home.Api, $"UPDATE aftercare.handovers SET defects_period_ends_on = '{today:yyyy-MM-dd}' WHERE reservation_id = '{home.Reservation}'", cancellationToken);
+        await NewSnagAsync(home, cancellationToken);
+
+        // The day after: 422, pointing to maintenance requests.
+        await SqlAsync(home.Api, $"UPDATE aftercare.handovers SET defects_period_ends_on = '{today.AddDays(-1):yyyy-MM-dd}' WHERE reservation_id = '{home.Reservation}'", cancellationToken);
+        using var late = await home.Buyer.PostAsJsonAsync($"/v2/reservations/{home.Reservation}/snags",
+            new { area = "Kitchen", description = "Tap drips", severity = "Minor", report = true }, cancellationToken);
+        var body = await late.Content.ReadAsStringAsync(cancellationToken);
+        Console.WriteLine($"DEFECTS CUT-OFF {(int)late.StatusCode} {body}");
+        await Assert.That(late.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
+        await Assert.That(body).Contains("maintenance request");
     }
 }
