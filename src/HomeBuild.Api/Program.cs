@@ -14,6 +14,7 @@ using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Payments;
+using HomeBuild.Api.Modules.Aftercare;
 using HomeBuild.Api.Modules.Extras;
 using HomeBuild.Api.Modules.Notifications;
 using HomeBuild.Api.Tenancy;
@@ -94,6 +95,7 @@ builder.Services.AddSalesModule(builder.Configuration);
 builder.Services.AddConstructionModule(builder.Configuration);
 builder.Services.AddPaymentsModule(builder.Configuration);
 builder.Services.AddExtrasModule(builder.Configuration);
+builder.Services.AddAftercareModule(builder.Configuration);
 builder.Services.AddNotificationsModule();
 // C8 Lab 3: the shared idempotency table (its own schema); claims live in the database, so two API instances agree.
 // C8 Lab 4: every context reports the transactions it opens, so external calls can refuse to run inside one.
@@ -140,6 +142,7 @@ versioned.MapConstructionModule();
 versioned.MapPaymentsModule();
 versioned.MapExtras(); // C10 Lab 1
 versioned.MapBasket(); // C10 Lab 2
+versioned.MapAftercare(); // C10 Lab 3
 versioned.MapNotificationsModule(); // C9 Lab 6: GET /me/notifications
 app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
 

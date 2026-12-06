@@ -1,0 +1,87 @@
+@using HomeBuild.Web.Api
+@inject IAftercareClient Aftercare
+@inject NavigationManager Navigation
+
+@* C10 Lab 3: one snag, its timeline, and the actions the API says this party may take next (from the transition table). *@
+<li class="rounded border border-brand-100 p-3" data-testid="snag-@Snag.Id">
+    <p><span class="font-medium">@Snag.Area</span>: @Snag.Description <span class="text-ink-muted">(@Snag.Severity)</span>
+        <Badge Tone="@(Snag.State is "Closed" or "SnagConfirmed" ? BadgeTone.Success : BadgeTone.Neutral)">@Label(Snag.State)</Badge>
+        @if (Snag.VisitOn is { } visit)
+        {
+            <span class="text-ink-muted"> visit @visit.ToString("d MMM yyyy")</span>
+        }
+    </p>
+    <ol class="mt-2 space-y-1 text-sm">
+        @foreach (var e in Snag.Timeline)
+        {
+            <li class="@(e.Kind == "InternalNote" ? "rounded bg-yellow-50 p-1" : "")">
+                <span class="text-ink-muted">@e.At.ToString("d MMM HH:mm") @(e.Actor == "buyer" ? "Buyer" : "Site manager"):</span>
+                @if (e.Kind == "Transition")
+                {
+                    @(e.From is null ? "created" : $"{Label(e.From)} → {Label(e.To!)}") @(e.Text is null ? "" : $"({e.Text})")
+                }
+                else
+                {
+                    @(e.Kind == "InternalNote" ? "Internal note: " : "")@e.Text
+                }
+            </li>
+        }
+    </ol>
+    <form method="post" @formname="@($"snag-{Snag.Id:N}")" @onsubmit="SubmitAsync" class="mt-2 space-y-2">
+        <AntiforgeryToken />
+        @if (error is not null)
+        {
+            <p role="alert" class="rounded-card bg-red-100 p-2 text-red-900">@error</p>
+        }
+        @foreach (var action in Snag.Actions)
+        {
+            @if (action == "Schedule")
+            {
+                <label class="mr-1">Visit on <input type="date" name="VisitOn" class="rounded border border-brand-200 px-1" /></label>
+            }
+            <button type="submit" name="Action" value="@action" class="mr-2 rounded bg-brand-600 px-2 py-1 text-white">@action</button>
+        }
+        <div>
+            <label for="comment-@Snag.Id" class="sr-only">Comment</label>
+            <input id="comment-@Snag.Id" name="Comment" class="w-2/3 rounded border border-brand-200 px-2 py-1" placeholder="Add a comment" />
+            @if (Staff)
+            {
+                <label class="ml-2"><input type="checkbox" name="Internal" value="true" /> internal note</label>
+            }
+            <button type="submit" name="Action" value="comment" class="ml-2 text-brand-700 underline">Post</button>
+        </div>
+    </form>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public SnagView Snag { get; set; } = default!;
+    [Parameter] public bool Staff { get; set; }
+    [CascadingParameter] private HttpContext? Http { get; set; }
+    private string? error;
+
+    public static string Label(string state) => state == "SnagConfirmed" ? "Confirmed" : state;
+
+    private async Task SubmitAsync()
+    {
+        var form = Http!.Request.Form;
+        var action = form["Action"].ToString();
+        ApiProblem? problem;
+        if (action == "comment")
+        {
+            problem = await Aftercare.CommentAsync(Snag.Id, form["Comment"].ToString(), form["Internal"] == "true", CancellationToken.None);
+        }
+        else
+        {
+            DateOnly? visit = DateOnly.TryParse(form["VisitOn"], System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
+            problem = await Aftercare.ActAsync(Snag.Id, action, visit, CancellationToken.None);
+        }
+
+        if (problem is null)
+        {
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+            return;
+        }
+
+        error = problem.Detail ?? problem.Title;
+    }
+}

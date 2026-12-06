@@ -11,7 +11,7 @@ namespace HomeBuild.Api.Tests;
 public sealed class ModuleTests(PostgresFixture postgres)
 {
     private const string ModulesNamespace = "HomeBuild.Api.Modules.";
-    private static readonly string[] Modules = ["Catalogue", "Sales", "Construction", "Payments", "Notifications", "Extras"]; // C9 Lab 6: Notifications maps /me/notifications; C10 Lab 1: Extras
+    private static readonly string[] Modules = ["Catalogue", "Sales", "Construction", "Payments", "Notifications", "Extras", "Aftercare"]; // C9 Lab 6: Notifications maps /me/notifications; C10 Lab 1: Extras; Lab 3: Aftercare
     private static readonly Type[] ApiTypes = typeof(Program).Assembly.GetTypes();
 
     // The doc's helper (C2 Lab 1 step 7).

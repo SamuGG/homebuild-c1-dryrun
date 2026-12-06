@@ -1,0 +1,57 @@
+@using HomeBuild.Web.Api
+@inject IAftercareClient Aftercare
+@inject NavigationManager Navigation
+
+@* C10 Lab 3: after handover, My Home shows the handover pack and the buyer's snags. *@
+@if (Pack is { } pack)
+{
+    <h3 class="mt-4 font-semibold">Handover pack</h3>
+    <p data-testid="handover-@pack.ReservationId">Handed over on @pack.HandedOverAt.ToString("d MMMM yyyy"). Your defects period ends on <strong>@pack.DefectsPeriodEndsOn.ToString("d MMMM yyyy")</strong>.</p>
+    <p class="text-sm">Checklist: @string.Join(", ", pack.Checklist). Warranties: @string.Join(", ", pack.Warranties).</p>
+
+    <h3 class="mt-4 font-semibold">Snags</h3>
+    <form method="post" @formname="@($"report-snag-{pack.ReservationId:N}")" @onsubmit="ReportAsync" class="space-y-2">
+        <AntiforgeryToken />
+        @if (error is not null)
+        {
+            <p role="alert" class="rounded-card bg-red-100 p-2 text-red-900">@error</p>
+        }
+        <label class="block">Area <input name="Area" required class="rounded border border-brand-200 px-2 py-1" /></label>
+        <label class="block">Description <input name="Description" required class="w-2/3 rounded border border-brand-200 px-2 py-1" /></label>
+        <label class="block">Severity
+            <select name="Severity" class="rounded border border-brand-200 px-2 py-1">
+                <option>Minor</option>
+                <option>Major</option>
+                <option>Urgent</option>
+            </select>
+        </label>
+        <Button Type="submit">Report snag</Button>
+    </form>
+    <ul class="mt-3 space-y-2">
+        @foreach (var snag in Snags)
+        {
+            <SnagCard Snag="snag" />
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ReservationId { get; set; }
+    [Parameter] public HandoverPack? Pack { get; set; }
+    [Parameter] public IReadOnlyList<SnagView> Snags { get; set; } = [];
+    [CascadingParameter] private HttpContext? Http { get; set; }
+    private string? error;
+
+    private async Task ReportAsync()
+    {
+        var form = Http!.Request.Form;
+        var problem = await Aftercare.ReportSnagAsync(ReservationId, form["Area"].ToString(), form["Description"].ToString(), form["Severity"].ToString(), CancellationToken.None);
+        if (problem is null)
+        {
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+            return;
+        }
+
+        error = problem.Detail ?? problem.Title;
+    }
+}

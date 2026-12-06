@@ -1,0 +1,50 @@
+@page "/staff/units/{Id:guid}/handover"
+@attribute [Authorize(Roles = "site-manager")]
+@using HomeBuild.Web.Api
+@inject IAftercareClient Aftercare
+
+@* C10 Lab 3: the handover checklist for a unit with a confirmed reservation. Static SSR. *@
+<PageTitle>Handover</PageTitle>
+<h1 class="mb-4 text-2xl font-semibold">Handover</h1>
+@if (done)
+{
+    <p role="status" class="rounded bg-brand-50 p-2">Handover complete: the buyer's defects period has started.</p>
+}
+else
+{
+    <form method="post" @formname="handover" @onsubmit="CompleteAsync" class="space-y-2">
+        <AntiforgeryToken />
+        @if (error is not null)
+        {
+            <p role="alert" class="rounded-card bg-red-100 p-2 text-red-900">@error</p>
+        }
+        <fieldset>
+            <legend class="font-medium">Checklist</legend>
+            @foreach (var item in Checklist)
+            {
+                <label class="block"><input type="checkbox" name="Done" value="@item" /> @item</label>
+            }
+        </fieldset>
+        <label class="block">Warranty documents (one per line)
+            <textarea name="Warranties" rows="3" class="block w-2/3 rounded border border-brand-200 px-2 py-1"></textarea>
+        </label>
+        <Button Type="submit">Complete handover</Button>
+    </form>
+}
+
+@code {
+    private static readonly string[] Checklist = ["Keys", "Meter readings", "Warranty documents"];
+    [Parameter] public Guid Id { get; set; }
+    [CascadingParameter] private HttpContext? Http { get; set; }
+    private string? error;
+    private bool done;
+
+    private async Task CompleteAsync()
+    {
+        var form = Http!.Request.Form;
+        var warranties = form["Warranties"].ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var problem = await Aftercare.CompleteHandoverAsync(Id, [.. form["Done"].Select(v => v ?? "")], warranties, CancellationToken.None);
+        done = problem is null;
+        error = problem?.Detail ?? problem?.Title;
+    }
+}

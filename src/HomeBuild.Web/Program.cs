@@ -24,6 +24,7 @@ builder.Services.AddScoped<IReservationsClient, ReservationsClient>();
 builder.Services.AddScoped<IStaffUnitsClient, StaffUnitsClient>();
 builder.Services.AddScoped<IProgressClient, ProgressClient>();
 builder.Services.AddScoped<IExtrasClient, ExtrasClient>(); // C10 Lab 2
+builder.Services.AddScoped<IAftercareClient, AftercareClient>(); // C10 Lab 3
 builder.Services.AddScoped<FloorPlanClient>();
 
 var app = builder.Build();
