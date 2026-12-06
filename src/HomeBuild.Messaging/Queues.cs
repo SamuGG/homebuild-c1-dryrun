@@ -18,6 +18,9 @@ public interface IQueueClient
     Task DeleteAsync(string queue, string receiptHandle, CancellationToken cancellationToken);
 
     Task ChangeVisibilityAsync(string queue, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken);
+
+    /// <summary>C9 Lab 4: ApproximateNumberOfMessages (lags by up to a minute on SQS).</summary>
+    Task<int> ApproximateDepthAsync(string queue, CancellationToken cancellationToken);
 }
 
 public sealed class SqsQueueClient(MessagingOptions options) : IQueueClient, IDisposable
@@ -48,13 +51,20 @@ public sealed class SqsQueueClient(MessagingOptions options) : IQueueClient, IDi
     public Task ChangeVisibilityAsync(string queue, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken) =>
         sqs.ChangeMessageVisibilityAsync(queue, receiptHandle, (int)visibility.TotalSeconds, cancellationToken);
 
+    public async Task<int> ApproximateDepthAsync(string queue, CancellationToken cancellationToken)
+    {
+        var attributes = await sqs.GetQueueAttributesAsync(new GetQueueAttributesRequest { QueueUrl = queue, AttributeNames = ["ApproximateNumberOfMessages"] }, cancellationToken);
+        return attributes.ApproximateNumberOfMessages;
+    }
+
     public void Dispose() => sqs.Dispose();
 }
 
 /// <summary>
 /// C9 Lab 2: SNS and SQS in memory, for tests and CI. Routes by type as the stack's filter policies do (docs/messaging.md).
-/// A received message is in flight until deleted; changing its visibility returns it to the queue. Queues are named
-/// <c>homebuild-{name}</c> as in AWS.
+/// A received message is in flight until deleted; changing its visibility hides it for that long, then returns it (0: at once).
+/// As the stack's redrive policy: a message received more than <see cref="MaxReceiveCount"/> times moves to <c>{queue}-dlq</c>.
+/// Queues are named <c>homebuild-{name}</c> as in AWS.
 /// </summary>
 public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
 {
@@ -71,6 +81,21 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
     private readonly ConcurrentQueue<(Guid MessageId, string Type, string Payload)> published = new();
 
     private int deleted;
+
+    public const int MaxReceiveCount = 5;
+
+    /// <summary>SQS's StartMessageMoveTask: every message in <c>{queue}-dlq</c> back to the queue, receive count reset.</summary>
+    public int Redrive(string queue)
+    {
+        var moved = 0;
+        while (Queue(queue + "-dlq").Reader.TryRead(out var envelope))
+        {
+            Queue(queue).Writer.TryWrite(envelope with { ReceiveCount = 0 });
+            moved++;
+        }
+
+        return moved;
+    }
 
     /// <summary>Messages waiting in the queue (not received, or released).</summary>
     public int Waiting(string queue) => Queue(queue).Reader.Count;
@@ -111,6 +136,13 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
         var received = new List<ReceivedMessage>();
         while (received.Count < maxMessages && reader.TryRead(out var envelope))
         {
+            if (envelope.ReceiveCount >= MaxReceiveCount)
+            {
+                // The redrive policy: the next receive would exceed maxReceiveCount, so SQS moves it instead.
+                Queue(queue + "-dlq").Writer.TryWrite(envelope);
+                continue;
+            }
+
             var handle = Guid.NewGuid().ToString();
             envelope = envelope with { ReceiveCount = envelope.ReceiveCount + 1 };
             inFlight[handle] = (queue, envelope);
@@ -132,13 +164,34 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
 
     public Task ChangeVisibilityAsync(string queue, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken)
     {
-        if (inFlight.TryRemove(receiptHandle, out var message))
+        if (visibility <= TimeSpan.Zero)
         {
-            Queue(message.Queue).Writer.TryWrite(message.Envelope);
+            if (inFlight.TryRemove(receiptHandle, out var message))
+            {
+                Queue(message.Queue).Writer.TryWrite(message.Envelope);
+            }
+
+            return Task.CompletedTask;
         }
 
+        // Hidden for that long (a later change or a delete wins), then back in the queue.
+        var version = Interlocked.Increment(ref visibilityVersion);
+        hiddenUntil[receiptHandle] = version;
+        _ = Task.Delay(visibility, CancellationToken.None).ContinueWith(delayed =>
+        {
+            if (hiddenUntil.TryGetValue(receiptHandle, out var current) && current == version && inFlight.TryRemove(receiptHandle, out var message))
+            {
+                hiddenUntil.TryRemove(receiptHandle, out _);
+                Queue(message.Queue).Writer.TryWrite(message.Envelope);
+            }
+        }, TaskScheduler.Default);
         return Task.CompletedTask;
     }
+
+    private readonly ConcurrentDictionary<string, long> hiddenUntil = new();
+    private long visibilityVersion;
+
+    public Task<int> ApproximateDepthAsync(string queue, CancellationToken cancellationToken) => Task.FromResult(Waiting(queue));
 
     private Channel<Envelope> Queue(string name) => queues.GetOrAdd(name, _ => Channel.CreateUnbounded<Envelope>());
 

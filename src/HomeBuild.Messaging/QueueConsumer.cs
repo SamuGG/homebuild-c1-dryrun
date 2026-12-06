@@ -16,7 +16,24 @@ public sealed record QueueConsumerOptions(string Queue)
     public TimeSpan LongPoll { get; init; } = TimeSpan.FromSeconds(20);
 
     public int MaxMessagesPerReceive { get; init; } = 10;
+
+    /// <summary>C9 Lab 4: the queue's visibility timeout (the stack's). A message still in work at half of it is extended.</summary>
+    public TimeSpan VisibilityTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>C9 Lab 4: transient retries wait BaseDelay × 2^(receives − 1), at most MaxDelay (SQS allows 12 hours).</summary>
+    public TimeSpan RetryBaseDelay { get; init; } = TimeSpan.FromSeconds(10);
+
+    public TimeSpan RetryMaxDelay { get; init; } = TimeSpan.FromMinutes(5);
+
+    public TimeSpan RetryDelay(int receiveCount) =>
+        TimeSpan.FromTicks(Math.Min(RetryMaxDelay.Ticks, RetryBaseDelay.Ticks * (1L << Math.Clamp(receiveCount - 1, 0, 20))));
 }
+
+/// <summary>
+/// C9 Lab 4: a message that can never succeed (it fails validation). The consumer releases it at once, so it spends its five
+/// receives quickly and reaches the DLQ in seconds; retrying it with backoff would only delay that.
+/// </summary>
+public sealed class PermanentMessageException(string message) : Exception(message);
 
 /// <summary>
 /// C9 Lab 3: one queue, read by a long-poll receive loop into a bounded channel and processed by a fixed number of
@@ -101,16 +118,65 @@ public abstract partial class QueueConsumer(IQueueClient queues, QueueConsumerOp
                 continue;
             }
 
+            // In flight: finish it even if shutdown starts meanwhile (the host's shutdown timeout bounds it). Lab 4: while it works,
+            // keep it hidden, so a slow message isn't handed to a second processor when the visibility timeout runs out.
+            using var heartbeat = new CancellationTokenSource();
+            var extending = ExtendWhileWorkingAsync(message, heartbeat.Token);
             try
             {
-                // In flight: finish it even if shutdown starts meanwhile (the host's shutdown timeout bounds it).
                 await HandleAsync(message, CancellationToken.None);
+                await heartbeat.CancelAsync();
+                await extending;
                 await queues.DeleteAsync(Options.Queue, message.ReceiptHandle, CancellationToken.None);
+            }
+            catch (PermanentMessageException e)
+            {
+                await heartbeat.CancelAsync();
+                await extending;
+                PermanentFailure(logger, Options.Queue, message.MessageId, message.ReceiveCount, e.Message);
+                await ReleaseAsync(message); // straight back: five quick receives, then the DLQ
             }
             catch (Exception e)
             {
-                HandleFailed(logger, e, Options.Queue, message.MessageId, message.ReceiveCount);
+                await heartbeat.CancelAsync();
+                await extending;
+                var delay = Options.RetryDelay(message.ReceiveCount);
+                HandleFailed(logger, e, Options.Queue, message.MessageId, message.ReceiveCount, delay);
+                await HideAsync(message, delay); // transient: back off, then let it reappear
             }
+        }
+    }
+
+    private async Task ExtendWhileWorkingAsync(ReceivedMessage message, CancellationToken done)
+    {
+        var half = Options.VisibilityTimeout / 2;
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(half, done);
+                await queues.ChangeVisibilityAsync(Options.Queue, message.ReceiptHandle, Options.VisibilityTimeout, CancellationToken.None);
+                Extended(logger, message.MessageId, Options.VisibilityTimeout);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception e)
+        {
+            ReleaseFailed(logger, e, message.MessageId);
+        }
+    }
+
+    private async Task HideAsync(ReceivedMessage message, TimeSpan delay)
+    {
+        try
+        {
+            await queues.ChangeVisibilityAsync(Options.Queue, message.ReceiptHandle, delay, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            ReleaseFailed(logger, e, message.MessageId);
         }
     }
 
@@ -129,8 +195,14 @@ public abstract partial class QueueConsumer(IQueueClient queues, QueueConsumerOp
     [LoggerMessage(Level = LogLevel.Error, Message = "Receiving from {Queue} failed")]
     private static partial void ReceiveFailed(ILogger logger, Exception exception, string queue);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Processing message {MessageId} from {Queue} failed (receive {ReceiveCount}); it will be received again")]
-    private static partial void HandleFailed(ILogger logger, Exception exception, string queue, Guid messageId, int receiveCount);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Processing message {MessageId} from {Queue} failed (receive {ReceiveCount}); retrying in {Delay}")]
+    private static partial void HandleFailed(ILogger logger, Exception exception, string queue, Guid messageId, int receiveCount, TimeSpan delay);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Message {MessageId} from {Queue} can never succeed (receive {ReceiveCount}): {Reason}; released for the DLQ")]
+    private static partial void PermanentFailure(ILogger logger, string queue, Guid messageId, int receiveCount, string reason);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Message {MessageId} still in work: visibility extended by {Timeout}")]
+    private static partial void Extended(ILogger logger, Guid messageId, TimeSpan timeout);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Releasing message {MessageId} failed; it reappears after the visibility timeout")]
     private static partial void ReleaseFailed(ILogger logger, Exception exception, Guid messageId);

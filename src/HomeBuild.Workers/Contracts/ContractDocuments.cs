@@ -21,6 +21,9 @@ internal sealed class ContractOptions
     public string Region { get; set; } = "eu-west-2";
 
     public int Processors { get; set; } = 4;
+
+    /// <summary>C9 Lab 4: the first transient retry's wait; doubles per receive.</summary>
+    public TimeSpan RetryBaseDelay { get; set; } = TimeSpan.FromSeconds(10);
 }
 
 /// <summary>Where contract packs are written. A key is fixed by the reservation, so a retry overwrites, never duplicates.</summary>

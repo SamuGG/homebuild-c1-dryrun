@@ -20,6 +20,8 @@ internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQue
     {
         Processors = options.Value.Processors,
         Buffer = options.Value.Processors,
+        VisibilityTimeout = TimeSpan.FromSeconds(120), // the stack's contracts queue (Lab 1)
+        RetryBaseDelay = options.Value.RetryBaseDelay,
     }, logger)
 {
     public static string DocumentKey(Guid tenantId, Guid reservationId) => $"contracts/{tenantId}/{reservationId}.pdf";
@@ -27,8 +29,7 @@ internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQue
     /// <summary>True when processed now; false when it was a duplicate. Internal for the tests.</summary>
     internal async Task<bool> ProcessAsync(ReceivedMessage message, CancellationToken cancellationToken)
     {
-        var paid = JsonSerializer.Deserialize<DepositPaidMessage>(message.Body, MessageJson.Options)
-            ?? throw new InvalidOperationException("Empty DepositPaid message.");
+        var paid = Validate(message);
         var key = DocumentKey(paid.TenantId, paid.ReservationId);
         await documents.PutAsync(key, ContractPdf(paid), cancellationToken);
 
@@ -44,11 +45,11 @@ internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQue
             db.InboxMessages.Add(new InboxMessage { MessageId = message.MessageId, Type = message.Type, ProcessedAt = now });
             db.Contracts.Add(new ContractRow
             {
-                Id = Guid.CreateVersion7(now), TenantId = paid.TenantId, ReservationId = paid.ReservationId, UnitId = paid.UnitId ?? Guid.Empty,
+                Id = Guid.CreateVersion7(now), TenantId = paid.TenantId, ReservationId = paid.ReservationId, UnitId = paid.UnitId!.Value,
                 DocumentKey = key, IssuedAt = now,
             });
             db.OutboxMessages.Add(OutboxMessage.Create(MessageTypes.ContractIssued, paid.TenantId,
-                new ContractIssuedMessage(paid.TenantId, paid.ReservationId, paid.UnitId ?? Guid.Empty, key, now), now));
+                new ContractIssuedMessage(paid.TenantId, paid.ReservationId, paid.UnitId!.Value, key, now), now));
             try
             {
                 await db.SaveChangesAsync(ct);
@@ -73,6 +74,30 @@ internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQue
         }
 
         return processed;
+    }
+
+    // C9 Lab 4: a payload that can't be processed is permanent: no retry will fix it.
+    private static DepositPaidMessage Validate(ReceivedMessage message)
+    {
+        DepositPaidMessage? paid;
+        try
+        {
+            paid = JsonSerializer.Deserialize<DepositPaidMessage>(message.Body, MessageJson.Options);
+        }
+        catch (JsonException e)
+        {
+            throw new PermanentMessageException($"Not a DepositPaid message: {e.Message}");
+        }
+
+        return paid switch
+        {
+            null => throw new PermanentMessageException("Empty DepositPaid message."),
+            { TenantId: var t } when t == Guid.Empty => throw new PermanentMessageException("DepositPaid without a tenant."),
+            { ReservationId: var r } when r == Guid.Empty => throw new PermanentMessageException("DepositPaid without a reservation ID."),
+            { UnitId: null } => throw new PermanentMessageException("DepositPaid without a unit ID."),
+            { UnitId: var u } when u == Guid.Empty => throw new PermanentMessageException("DepositPaid without a unit ID."),
+            _ => paid,
+        };
     }
 
     protected override Task HandleAsync(ReceivedMessage message, CancellationToken cancellationToken) => ProcessAsync(message, cancellationToken);

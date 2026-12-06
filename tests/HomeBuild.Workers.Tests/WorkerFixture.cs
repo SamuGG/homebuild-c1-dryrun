@@ -46,7 +46,7 @@ public sealed class WorkerFixture : IAsyncInitializer, IAsyncDisposable
     }
 
     /// <summary>The contract consumer over its own database, the in-memory bus and in-memory documents.</summary>
-    internal async Task<ContractWorker> NewWorkerAsync(int processors = 4, IContractDocuments? documents = null)
+    internal async Task<ContractWorker> NewWorkerAsync(int processors = 4, IContractDocuments? documents = null, TimeSpan? retryBaseDelay = null)
     {
         var (owner, app) = await NewDatabaseAsync();
         var services = new ServiceCollection();
@@ -57,7 +57,7 @@ public sealed class WorkerFixture : IAsyncInitializer, IAsyncDisposable
         var memory = new InMemoryContractDocuments();
         services.AddSingleton(memory);
         services.AddSingleton(documents ?? memory);
-        services.AddSingleton<IOptions<ContractOptions>>(Microsoft.Extensions.Options.Options.Create(new ContractOptions { Processors = processors }));
+        services.AddSingleton<IOptions<ContractOptions>>(Microsoft.Extensions.Options.Options.Create(new ContractOptions { Processors = processors, RetryBaseDelay = retryBaseDelay ?? TimeSpan.FromSeconds(10) }));
         services.AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(NullLogger<>));
         services.AddSingleton<ContractConsumer>();
         return new ContractWorker(services.BuildServiceProvider(), owner);
