@@ -3,6 +3,7 @@
 @using HomeBuild.Web.Api
 @using HomeBuild.Web.Components.Forms
 @inject IProgressClient Progress
+@inject IExtrasClient Extras
 
 @* C5 Lab 6: static SSR. The buyer's DTO only: no site notes, no internal stage codes. *@
 <PageTitle>My Home</PageTitle>
@@ -49,16 +50,10 @@ else
             <div class="mt-2 h-2 w-full rounded bg-brand-100" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@h.PercentComplete" aria-label="Build progress">
                 <div class="h-2 rounded bg-brand-600" style="width: @(h.PercentComplete)%"></div>
             </div>
-            @if (extras.TryGetValue(h.ReservationId, out var open) && open.Count > 0)
+            @if (h.ReservationState is "Held" or "Confirmed")
             {
-                @* C10 Lab 1: extras open for this home now, and the milestone that closes each. *@
-                <h3 class="mt-4 font-semibold">Extras open now</h3>
-                <ul class="space-y-1" data-testid="extras-@h.ReservationId">
-                    @foreach (var e in open)
-                    {
-                        <li>@e.Name <span class="text-ink-muted">(@e.Category, @e.Price.ToString("N0") @e.Currency, closes at @e.ClosesAt)</span></li>
-                    }
-                </ul>
+                @* C10 Lab 1: extras open for this home; Lab 2: the basket and paying for it. *@
+                <ExtrasBasketForm ReservationId="h.ReservationId" Open="@extras.GetValueOrDefault(h.ReservationId, [])" Basket="@baskets.GetValueOrDefault(h.ReservationId)" />
             }
             <h3 class="mt-4 font-semibold">Documents</h3>
             <p class="text-ink-muted">Your documents will appear here.</p>
@@ -70,6 +65,7 @@ else
     private IReadOnlyList<BuyerHome>? homes;
     private IReadOnlyList<BuyerNotification>? notifications;
     private readonly Dictionary<Guid, IReadOnlyList<OpenExtra>> extras = [];
+    private readonly Dictionary<Guid, BasketView?> baskets = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -78,6 +74,7 @@ else
         foreach (var h in homes.Where(h => h.ReservationState is "Held" or "Confirmed"))
         {
             extras[h.ReservationId] = await Progress.GetOpenExtrasAsync(h.ReservationId, CancellationToken.None);
+            baskets[h.ReservationId] = await Extras.GetBasketAsync(h.ReservationId, CancellationToken.None);
         }
     }
 }

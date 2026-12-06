@@ -23,6 +23,14 @@ public sealed class FakePaymentGateway(string? declineReason = null) : IPaymentG
         return Task.FromResult(new CheckoutSession($"cs_test_{Sessions.Count}", new Uri($"https://checkout.stripe.test/{Sessions.Count}")));
     }
 
+    public List<LineItemCheckoutRequest> LineItemSessions { get; } = [];
+
+    public Task<CheckoutSession> CreateLineItemCheckoutSessionAsync(LineItemCheckoutRequest request, CancellationToken cancellationToken)
+    {
+        LineItemSessions.Add(request);
+        return Task.FromResult(new CheckoutSession($"cs_test_items_{LineItemSessions.Count}", new Uri($"https://checkout.stripe.test/items/{LineItemSessions.Count}")));
+    }
+
     public List<RefundRequest> Refunds { get; } = [];
 
     public Task<string> RefundAsync(RefundRequest request, CancellationToken cancellationToken)

@@ -12,6 +12,7 @@ public static class MessageTypes
     public const string ContractIssued = nameof(ContractIssued);
     public const string ReservationExpired = nameof(ReservationExpired);
     public const string ExtrasUnlocked = nameof(ExtrasUnlocked); // C10 Lab 1
+    public const string ExtrasPaid = nameof(ExtrasPaid); // C10 Lab 2
 
     // C9 Lab 5: sent by EventBridge Scheduler to homebuild-scheduled. A schedule's SQS target can't set message attributes,
     // so these carry their type in the body (ScheduledMessage.Type), not in the `type` attribute.
@@ -44,3 +45,10 @@ public sealed record ContractIssuedMessage(Guid TenantId, Guid ReservationId, Gu
 /// tenant and unit, as every notification does (the notifications function files it under the unit).
 /// </summary>
 public sealed record ExtrasUnlockedMessage(Guid TenantId, Guid UnitId, Guid DevelopmentId, string Milestone, IReadOnlyList<string> Extras, DateTimeOffset UnlockedAt);
+
+/// <summary>
+/// C10 Lab 2: a basket of extras was paid and recorded as an order (one per Checkout Session). Written to Extras' outbox in
+/// the webhook's transaction. Carries the tenant and unit, as every notification does.
+/// </summary>
+public sealed record ExtrasPaidMessage(Guid TenantId, Guid UnitId, Guid ReservationId, Guid BasketId, string SessionId,
+    IReadOnlyList<string> Extras, long AmountMinor, string Currency, DateTimeOffset PaidAt);

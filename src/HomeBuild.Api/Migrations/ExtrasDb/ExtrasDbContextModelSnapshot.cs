@@ -16,7 +16,7 @@ partial class ExtrasDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206165711_InitialExtras";
+    public override string LastMigrationId => "20261206172339_AddBaskets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,133 @@ partial class ExtrasDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Extras.Basket", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("BuyerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("buyer_id");
+
+                b.Property<int>("CheckoutAttempt")
+                    .HasColumnType("integer")
+                    .HasColumnName("checkout_attempt");
+
+                b.Property<DateTimeOffset?>("CheckoutExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("checkout_expires_at");
+
+                b.Property<string>("CheckoutUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("checkout_url");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<Guid>("DevelopmentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("development_id");
+
+                b.Property<string>("Notice")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("notice");
+
+                b.Property<DateTimeOffset?>("PaidAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("paid_at");
+
+                b.Property<Guid>("ReservationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reservation_id");
+
+                b.Property<string>("SessionId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("session_id");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("state");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id")
+                    .HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+
+                b.Property<Guid>("UnitId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("unit_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_baskets");
+
+                b.HasIndex("ReservationId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_baskets_reservation_id")
+                    .HasFilter("state <> 'Paid'");
+
+                b.HasIndex("SessionId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_baskets_session_id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_baskets_tenant_id");
+
+                b.ToTable("baskets", "extras");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Extras.BasketItem", b =>
+            {
+                b.Property<Guid>("BasketId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("basket_id");
+
+                b.Property<Guid>("ExtraId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("extra_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer")
+                    .HasColumnName("quantity");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id")
+                    .HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("unit_price");
+
+                b.HasKey("BasketId", "ExtraId")
+                    .HasName("pk_basket_items");
+
+                b.ToTable("basket_items", "extras");
+            });
 
         modelBuilder.Entity("HomeBuild.Api.Modules.Extras.ExtraDefinition", b =>
             {
@@ -99,6 +226,120 @@ partial class ExtrasDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_extra_definitions_tenant_id");
 
                 b.ToTable("extra_definitions", "extras");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Extras.ExtrasOrder", b =>
+            {
+                b.Property<string>("SessionId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("session_id");
+
+                b.Property<long>("AmountMinor")
+                    .HasColumnType("bigint")
+                    .HasColumnName("amount_minor");
+
+                b.Property<Guid>("BasketId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("basket_id");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency");
+
+                b.Property<string>("PaymentIntentId")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("payment_intent_id");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("reason");
+
+                b.Property<DateTimeOffset>("RecordedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("recorded_at");
+
+                b.Property<string>("RefundId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("refund_id");
+
+                b.Property<DateTimeOffset?>("RefundedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("refunded_at");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id")
+                    .HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+
+                b.Property<Guid>("UnitId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("unit_id");
+
+                b.HasKey("SessionId")
+                    .HasName("pk_orders");
+
+                b.HasIndex("BasketId")
+                    .HasDatabaseName("ix_orders_basket_id");
+
+                b.HasIndex("TenantId")
+                    .HasDatabaseName("ix_orders_tenant_id");
+
+                b.HasIndex("UnitId")
+                    .HasDatabaseName("ix_orders_unit_id");
+
+                b.ToTable("orders", "extras");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Extras.OrderLine", b =>
+            {
+                b.Property<string>("SessionId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("session_id");
+
+                b.Property<Guid>("ExtraId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("extra_id");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer")
+                    .HasColumnName("quantity");
+
+                b.Property<Guid>("TenantId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id")
+                    .HasDefaultValueSql("NULLIF(current_setting('app.tenant_id', true), '')::uuid");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("unit_price");
+
+                b.HasKey("SessionId", "ExtraId")
+                    .HasName("pk_order_lines");
+
+                b.ToTable("order_lines", "extras");
             });
 
         modelBuilder.Entity("HomeBuild.Api.Modules.Extras.UnitProgress", b =>
@@ -209,6 +450,36 @@ partial class ExtrasDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("published_at IS NULL");
 
                 b.ToTable("outbox_messages", "extras");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Extras.BasketItem", b =>
+            {
+                b.HasOne("HomeBuild.Api.Modules.Extras.Basket", null)
+                    .WithMany("Items")
+                    .HasForeignKey("BasketId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_basket_items_baskets_basket_id");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Extras.OrderLine", b =>
+            {
+                b.HasOne("HomeBuild.Api.Modules.Extras.ExtrasOrder", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("SessionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_order_lines_orders_session_id");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Extras.Basket", b =>
+            {
+                b.Navigation("Items");
+            });
+
+        modelBuilder.Entity("HomeBuild.Api.Modules.Extras.ExtrasOrder", b =>
+            {
+                b.Navigation("Lines");
             });
 #pragma warning restore 612, 618
     }
