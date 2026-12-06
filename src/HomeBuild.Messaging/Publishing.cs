@@ -26,6 +26,9 @@ public sealed class MessagingOptions
     /// <summary>The payments queue the API consumes; with no URL the in-memory queue of that name.</summary>
     public string? PaymentsQueueUrl { get; set; }
 
+    /// <summary>C10 Lab 1: the extras queue the API consumes; with no URL the in-memory queue of that name.</summary>
+    public string? ExtrasQueueUrl { get; set; }
+
     public TimeSpan RelayInterval { get; set; } = TimeSpan.FromSeconds(1);
 
     /// <summary>False: the relays are registered but don't run on their own (tests drive them batch by batch).</summary>

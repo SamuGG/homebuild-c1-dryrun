@@ -122,7 +122,8 @@ internal sealed partial class DomainEventDispatcher(IServiceProvider services, I
             if (domainEvent is MilestoneCompleted completed)
             {
                 outbox.OutboxMessages.Add(OutboxMessage.Create(MessageTypes.MilestoneCompleted, tenantId,
-                    new MilestoneCompletedMessage(tenantId, completed.UnitId.Value, completed.Milestone.ToString(), completed.CompletedAt, completed.Version),
+                    new MilestoneCompletedMessage(tenantId, completed.UnitId.Value, completed.Milestone.ToString(), completed.CompletedAt, completed.Version,
+                        completed.DevelopmentId == default ? null : completed.DevelopmentId.Value),
                     now));
             }
         }

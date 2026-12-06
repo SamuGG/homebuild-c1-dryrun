@@ -1,44 +1,27 @@
-using System.Collections.Concurrent;
-using HomeBuild.Api.Events;
-using HomeBuild.Domain;
-using HomeBuild.Domain.Construction;
+using HomeBuild.Api.Tenancy;
+using HomeBuild.Messaging;
+using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Extras;
 
-/// <summary>C7 Lab 5: a stub. When the roof is on, a buyer may choose extras (kitchens, flooring); C10 builds the real feature.</summary>
+/// <summary>
+/// C10 Lab 1: extras a development offers, opened and closed by milestones. Replaces C7's in-memory stub and its in-process
+/// handler: Extras now learns progress only from <c>MilestoneCompleted</c> on its own queue.
+/// </summary>
 internal static class ExtrasModule
 {
     public const string Name = "Extras";
 
-    public static IServiceCollection AddExtrasModule(this IServiceCollection services)
+    public static IServiceCollection AddExtrasModule(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<ExtrasUnlocks>();
-        services.AddScoped<IDomainEventHandler<MilestoneCompleted>, UnlockExtrasOnRoof>();
+        services.AddDbContext<ExtrasDbContext>((sp, o) => o
+            .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", ExtrasDbContext.Schema))
+            .UseSnakeCaseNamingConvention()
+            .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(),
+                sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
+        services.AddOutboxRelay<ExtrasDbContext>();
+        services.AddSingleton<ExtrasConsumer>();
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<ExtrasConsumer>());
         return services;
-    }
-}
-
-public sealed record ExtrasUnlocked(UnitId UnitId, DateTimeOffset At);
-
-/// <summary>In memory until C10. One unlock per unit, so handling the same event twice has one effect.</summary>
-internal sealed class ExtrasUnlocks
-{
-    private readonly ConcurrentDictionary<UnitId, ExtrasUnlocked> unlocked = new();
-
-    public IReadOnlyCollection<ExtrasUnlocked> All => [.. unlocked.Values];
-
-    public bool TryUnlock(ExtrasUnlocked unlock) => unlocked.TryAdd(unlock.UnitId, unlock);
-}
-
-internal sealed class UnlockExtrasOnRoof(ExtrasUnlocks unlocks) : IDomainEventHandler<MilestoneCompleted>
-{
-    public Task HandleAsync(MilestoneCompleted domainEvent, CancellationToken cancellationToken)
-    {
-        if (domainEvent.Milestone == Milestone.Roof)
-        {
-            unlocks.TryUnlock(new ExtrasUnlocked(domainEvent.UnitId, domainEvent.CompletedAt));
-        }
-
-        return Task.CompletedTask;
     }
 }

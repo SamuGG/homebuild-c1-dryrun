@@ -72,15 +72,18 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         }
 
         // C9 Lab 2: Payments consumes the queue, so deliver its message twice the same way. C9 Lab 6: Notifications moved to the
-        // Lambda (NotificationHandlerTests), so Extras is the one in-process handler left.
-        await Assert.That(handlers.Distinct().Count()).IsEqualTo(1);
+        // Lambda (NotificationHandlerTests). C10 Lab 1: Extras consumes its own queue, so no in-process handler is left.
+        await Assert.That(handlers).IsEmpty();
         var consumer = api.Services.GetRequiredService<PaymentsConsumer>();
         var message = new ReceivedMessage("r", Guid.CreateVersion7(), MessageTypes.MilestoneCompleted,
             System.Text.Json.JsonSerializer.Serialize(new MilestoneCompletedMessage(Tenants.Demo, completed.UnitId.Value, "Roof", completed.CompletedAt, 1), MessageJson.Options), 1);
         await consumer.HandleAsync(message, cancellationToken);
         await consumer.HandleAsync(message with { ReceiveCount = 2 }, cancellationToken);
         await Assert.That(await StagePaymentsAsync(api.ConnectionString, cancellationToken)).IsEquivalentTo([("Roof", 79_500.00m, "GBP")]);
-        await Assert.That(api.Services.GetRequiredService<ExtrasUnlocks>().All.Count(u => u.UnitId == completed.UnitId)).IsEqualTo(1);
+        var extras = api.Services.GetRequiredService<ExtrasConsumer>();
+        var extrasMessage = message with { Body = System.Text.Json.JsonSerializer.Serialize(new MilestoneCompletedMessage(Tenants.Demo, completed.UnitId.Value, "Roof", completed.CompletedAt, 1, Guid.Parse(ExtrasTests.Development)), MessageJson.Options) };
+        await Assert.That(await extras.ProcessAsync(extrasMessage, cancellationToken)).IsEqualTo(ExtrasOutcome.Unlocked);
+        await Assert.That(await extras.ProcessAsync(extrasMessage with { ReceiveCount = 2 }, cancellationToken)).IsEqualTo(ExtrasOutcome.Duplicate);
     }
 
     [Test]
@@ -115,7 +118,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         }
     }
 
-    /// <summary>C7 Lab 5 Break: a handler that throws, registered before Extras'.</summary>
+    /// <summary>C7 Lab 5 Break: a handler that throws. C10 Lab 1: the only in-process handler (Extras now consumes a queue).</summary>
     private sealed class ThrowingHandler : IDomainEventHandler<MilestoneCompleted>
     {
         public Task HandleAsync(MilestoneCompleted domainEvent, CancellationToken cancellationToken) =>
@@ -128,9 +131,8 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
     {
         using var api = await postgres.NewApiAsync(web => OutboxTests.RelayOn(web.ConfigureTestServices(services =>
         {
-            var handlers = services.Where(d => d.ServiceType == typeof(IDomainEventHandler<MilestoneCompleted>)).ToList();
-            // C9 Lab 2: first among the in-process handlers now that Payments consumes the queue.
-            services.Insert(services.IndexOf(handlers[0]), ServiceDescriptor.Scoped<IDomainEventHandler<MilestoneCompleted>, ThrowingHandler>());
+            // C9 Lab 2 and C10 Lab 1: Payments and Extras consume queues, so this is the only in-process handler.
+            services.AddScoped<IDomainEventHandler<MilestoneCompleted>, ThrowingHandler>();
         })));
         using var client = api.CreateClient();
 
@@ -140,7 +142,8 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         // The stage payment arrives through the outbox and the payments queue, unaffected by the in-process failure.
         await Assert.That(await OutboxTests.EventuallyAsync(() => StagePaymentsAsync(api.ConnectionString, cancellationToken), r => r.Count > 0, cancellationToken)).Count().IsEqualTo(1);
-        await Assert.That(api.Services.GetRequiredService<ExtrasUnlocks>().All).Count().IsEqualTo(1);
+        // C10 Lab 1: Extras' read model is unaffected too, through its own queue.
+        await Assert.That(await OutboxTests.EventuallyAsync(() => ExtrasTests.LatestMilestoneAsync(api.ConnectionString, Plot2, cancellationToken), m => m == "Roof", cancellationToken)).IsEqualTo("Roof");
         await using var connection = new NpgsqlConnection(api.ConnectionString);
         await connection.OpenAsync(cancellationToken);
         await using var status = new NpgsqlCommand($"SELECT milestones->2->>'Status' FROM construction.build_progress WHERE unit_id = '{Plot2}'", connection);

@@ -19,7 +19,17 @@ public interface IProgressClient
 
     /// <summary>C9 Lab 6: the buyer's notifications, written to S3 by the notifications Lambda.</summary>
     Task<IReadOnlyList<BuyerNotification>> GetMyNotificationsAsync(CancellationToken cancellationToken);
+
+    /// <summary>C10 Lab 1: the extras open now for one of the buyer's reservations.</summary>
+    Task<IReadOnlyList<OpenExtra>> GetOpenExtrasAsync(Guid reservationId, CancellationToken cancellationToken);
+
+    /// <summary>C10 Lab 1: every extra for a development and its window, for staff.</summary>
+    Task<IReadOnlyList<ExtraWindow>> GetExtrasAsync(Guid developmentId, CancellationToken cancellationToken);
 }
+
+public sealed record OpenExtra(Guid Id, string Name, string Category, decimal Price, string Currency, string ClosesAt);
+
+public sealed record ExtraWindow(Guid Id, string Name, string Category, decimal Price, string Currency, string UnlockMilestone, string CloseMilestone, string? ConflictGroup, int MaxQuantity);
 
 public sealed record BuyerNotification(Guid UnitId, string Type, string Text, DateTimeOffset At);
 
@@ -42,5 +52,17 @@ internal sealed class ProgressClient(HomeBuild.Web.Auth.UserApi api) : IProgress
     {
         using var http = api.CreateClient();
         return await http.GetFromJsonAsync<List<BuyerNotification>>("v2/me/notifications", cancellationToken) ?? [];
+    }
+
+    public async Task<IReadOnlyList<OpenExtra>> GetOpenExtrasAsync(Guid reservationId, CancellationToken cancellationToken)
+    {
+        using var http = api.CreateClient();
+        return await http.GetFromJsonAsync<List<OpenExtra>>($"v2/reservations/{reservationId}/extras", cancellationToken) ?? [];
+    }
+
+    public async Task<IReadOnlyList<ExtraWindow>> GetExtrasAsync(Guid developmentId, CancellationToken cancellationToken)
+    {
+        using var http = api.CreateClient();
+        return await http.GetFromJsonAsync<List<ExtraWindow>>($"v2/developments/{developmentId}/extras", cancellationToken) ?? [];
     }
 }

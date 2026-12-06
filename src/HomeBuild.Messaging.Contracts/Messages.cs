@@ -11,6 +11,7 @@ public static class MessageTypes
     public const string MilestoneCompleted = nameof(MilestoneCompleted);
     public const string ContractIssued = nameof(ContractIssued);
     public const string ReservationExpired = nameof(ReservationExpired);
+    public const string ExtrasUnlocked = nameof(ExtrasUnlocked); // C10 Lab 1
 
     // C9 Lab 5: sent by EventBridge Scheduler to homebuild-scheduled. A schedule's SQS target can't set message attributes,
     // so these carry their type in the body (ScheduledMessage.Type), not in the `type` attribute.
@@ -26,7 +27,8 @@ public static class MessageTypes
 public sealed record ScheduledMessage(string Type, Guid? TenantId = null, Guid? ReservationId = null);
 
 /// <summary>Construction: a milestone completed. <see cref="Version"/> is the build progress's version after the change.</summary>
-public sealed record MilestoneCompletedMessage(Guid TenantId, Guid UnitId, string Milestone, DateTimeOffset CompletedAt, long Version);
+/// C10 Lab 1: <see cref="DevelopmentId"/> is optional, so messages published before it existed still parse.
+public sealed record MilestoneCompletedMessage(Guid TenantId, Guid UnitId, string Milestone, DateTimeOffset CompletedAt, long Version, Guid? DevelopmentId = null);
 
 /// <summary>Payments: a reservation's deposit was paid (C8's webhook).</summary>
 public sealed record DepositPaidMessage(Guid TenantId, Guid ReservationId, Guid? UnitId, long AmountMinor, string Currency, string PaymentReference, DateTimeOffset PaidAt);
@@ -36,3 +38,9 @@ public sealed record ReservationExpiredMessage(Guid TenantId, Guid ReservationId
 
 /// <summary>Contracts (worker host): the contract pack for a reservation is ready at <see cref="DocumentKey"/>.</summary>
 public sealed record ContractIssuedMessage(Guid TenantId, Guid ReservationId, Guid UnitId, string DocumentKey, DateTimeOffset IssuedAt);
+
+/// <summary>
+/// C10 Lab 1: Extras: these extras just opened for the unit (only the ones that opened with this milestone). Carries the
+/// tenant and unit, as every notification does (the notifications function files it under the unit).
+/// </summary>
+public sealed record ExtrasUnlockedMessage(Guid TenantId, Guid UnitId, Guid DevelopmentId, string Milestone, IReadOnlyList<string> Extras, DateTimeOffset UnlockedAt);

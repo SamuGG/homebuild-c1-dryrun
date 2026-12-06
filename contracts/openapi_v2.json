@@ -1201,6 +1201,78 @@
         }
       }
     },
+    "/v2/reservations/{reservationId}/extras": {
+      "get": {
+        "tags": [
+          "Extras"
+        ],
+        "summary": "The extras open now for the buyer's reserved home",
+        "operationId": "GetOpenExtras",
+        "parameters": [
+          {
+            "name": "reservationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OpenExtra"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/v2/developments/{developmentId}/extras": {
+      "get": {
+        "tags": [
+          "Extras"
+        ],
+        "summary": "Every extra a development offers, with the milestones that open and close it",
+        "operationId": "GetDevelopmentExtras",
+        "parameters": [
+          {
+            "name": "developmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExtraWindow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/me/notifications": {
       "get": {
         "tags": [
@@ -1618,6 +1690,63 @@
           }
         }
       },
+      "ExtraWindow": {
+        "required": [
+          "id",
+          "name",
+          "category",
+          "price",
+          "currency",
+          "unlockMilestone",
+          "closeMilestone",
+          "conflictGroup",
+          "maxQuantity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "unlockMilestone": {
+            "type": "string"
+          },
+          "closeMilestone": {
+            "type": "string"
+          },
+          "conflictGroup": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxQuantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "GetDevelopmentResponse": {
         "required": [
           "id",
@@ -1744,6 +1873,43 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "OpenExtra": {
+        "required": [
+          "id",
+          "name",
+          "category",
+          "price",
+          "currency",
+          "closesAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "closesAt": {
+            "type": "string"
           }
         }
       },
@@ -2316,6 +2482,9 @@
     },
     {
       "name": "Construction"
+    },
+    {
+      "name": "Extras"
     },
     {
       "name": "Identity"

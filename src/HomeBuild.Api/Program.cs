@@ -93,7 +93,7 @@ builder.Services.AddCatalogueModule(builder.Configuration);
 builder.Services.AddSalesModule(builder.Configuration);
 builder.Services.AddConstructionModule(builder.Configuration);
 builder.Services.AddPaymentsModule(builder.Configuration);
-builder.Services.AddExtrasModule();
+builder.Services.AddExtrasModule(builder.Configuration);
 builder.Services.AddNotificationsModule();
 // C8 Lab 3: the shared idempotency table (its own schema); claims live in the database, so two API instances agree.
 // C8 Lab 4: every context reports the transactions it opens, so external calls can refuse to run inside one.
@@ -138,6 +138,7 @@ versioned.MapCatalogueModule();
 versioned.MapSalesModule();
 versioned.MapConstructionModule();
 versioned.MapPaymentsModule();
+versioned.MapExtras(); // C10 Lab 1
 versioned.MapNotificationsModule(); // C9 Lab 6: GET /me/notifications
 app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
 

@@ -1,0 +1,37 @@
+@page "/staff/developments/{Id:guid}/extras"
+@attribute [Authorize(Roles = "site-manager,admin")]
+@using HomeBuild.Web.Api
+@inject IProgressClient Progress
+
+@* C10 Lab 1: every extra for the development and the milestones that open and close it. Static SSR. *@
+<PageTitle>Extras</PageTitle>
+
+<h1 class="mb-4 text-2xl font-semibold">Extras</h1>
+
+@if (extras is null)
+{
+    <p>Loading…</p>
+}
+else if (extras.Count == 0)
+{
+    <p>No extras for this development.</p>
+}
+else
+{
+    <table class="w-full text-left" data-testid="extras">
+        <thead><tr><th>Extra</th><th>Category</th><th>Price</th><th>Opens at</th><th>Closes at</th><th>Conflict group</th><th>Max</th></tr></thead>
+        <tbody>
+            @foreach (var e in extras)
+            {
+                <tr><td>@e.Name</td><td>@e.Category</td><td>@e.Price.ToString("N0") @e.Currency</td><td>@e.UnlockMilestone</td><td>@e.CloseMilestone</td><td>@e.ConflictGroup</td><td>@e.MaxQuantity</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private IReadOnlyList<ExtraWindow>? extras;
+
+    protected override async Task OnInitializedAsync() => extras = await Progress.GetExtrasAsync(Id, CancellationToken.None);
+}

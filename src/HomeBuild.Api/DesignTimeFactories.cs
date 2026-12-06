@@ -57,3 +57,11 @@ internal sealed class IdempotencyDbContextFactory : IDesignTimeDbContextFactory<
         .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "idempotency"))
         .UseSnakeCaseNamingConvention().Options);
 }
+
+// C10 Lab 1
+internal sealed class ExtrasDbContextFactory : IDesignTimeDbContextFactory<HomeBuild.Api.Modules.Extras.ExtrasDbContext>
+{
+    public HomeBuild.Api.Modules.Extras.ExtrasDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Extras.ExtrasDbContext>()
+        .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "extras"))
+        .UseSnakeCaseNamingConvention().Options);
+}

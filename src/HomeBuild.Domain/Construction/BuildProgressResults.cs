@@ -21,4 +21,7 @@ public sealed record MilestoneCompleted(UnitId UnitId, Milestone Milestone, Date
 {
     /// <summary>C9 Lab 2: the build progress's version after this change.</summary>
     public long Version { get; init; }
+
+    /// <summary>C10 Lab 1: Extras are defined per development, so the event says which.</summary>
+    public DevelopmentId DevelopmentId { get; init; }
 }

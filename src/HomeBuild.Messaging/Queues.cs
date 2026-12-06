@@ -71,9 +71,10 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
     public static readonly IReadOnlyDictionary<string, string[]> Routes = new Dictionary<string, string[]>
     {
         [MessageTypes.DepositPaid] = ["homebuild-contracts"],
-        [MessageTypes.MilestoneCompleted] = ["homebuild-payments", "homebuild-notifications"],
+        [MessageTypes.MilestoneCompleted] = ["homebuild-payments", "homebuild-notifications", "homebuild-extras"],
         [MessageTypes.ContractIssued] = ["homebuild-notifications"],
         [MessageTypes.ReservationExpired] = ["homebuild-notifications"],
+        [MessageTypes.ExtrasUnlocked] = ["homebuild-notifications"], // C10 Lab 1
     };
 
     private readonly ConcurrentDictionary<string, Channel<Envelope>> queues = new();
