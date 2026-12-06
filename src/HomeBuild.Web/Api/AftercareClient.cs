@@ -6,7 +6,7 @@ namespace HomeBuild.Web.Api;
 public sealed record HandoverPack(Guid UnitId, Guid ReservationId, DateTimeOffset HandedOverAt, DateOnly DefectsPeriodEndsOn,
     IReadOnlyList<string> Checklist, IReadOnlyList<string> Warranties);
 
-public sealed record SnagTimelineEntry(DateTimeOffset At, string Kind, string Actor, string? From, string? To, string? Text);
+public sealed record SnagTimelineEntry(Guid Id, DateTimeOffset At, string Kind, string Actor, string? From, string? To, string? Text);
 
 /// <summary>C10 Lab 3: a snag as the API shows the caller's party (the buyer's never has internal notes).</summary>
 public sealed record SnagView(Guid Id, string Area, string Description, string Severity, string State, DateOnly? VisitOn,

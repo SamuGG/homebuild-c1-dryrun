@@ -1,6 +1,7 @@
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Messaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace HomeBuild.Api.Modules.Aftercare;
 
@@ -8,6 +9,9 @@ namespace HomeBuild.Api.Modules.Aftercare;
 internal sealed class AftercareOptions
 {
     public int DefectsPeriodMonths { get; set; } = 24;
+
+    /// <summary>C10 Lab 4: how long a photo's pre-signed GET URL works (five minutes; the expiry test sets a few seconds).</summary>
+    public int PhotoUrlSeconds { get; set; } = 300;
 }
 
 /// <summary>C10 Lab 3: handover and snags after a home is finished. Owns schema <c>aftercare</c>.</summary>
@@ -25,8 +29,10 @@ internal static class AftercareModule
         services.AddOutboxRelay<AftercareDbContext>();
         services.Configure<AftercareOptions>(configuration.GetSection("Aftercare"));
         services.AddScoped<Snags>();
+        services.TryAddSingleton<HomeBuild.Api.Storage.UploadSigner>();
+        services.AddSingleton<HomeBuild.Api.Storage.IObjectUrlSigner, HomeBuild.Api.Storage.S3ObjectUrlSigner>(); // C10 Lab 4
         return services;
     }
 
-    public static IEndpointRouteBuilder MapAftercare(this IEndpointRouteBuilder app) => app.MapHandover().MapSnags();
+    public static IEndpointRouteBuilder MapAftercare(this IEndpointRouteBuilder app) => app.MapHandover().MapSnags().MapSnagPhotos();
 }

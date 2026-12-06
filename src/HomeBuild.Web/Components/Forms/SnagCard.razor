@@ -20,6 +20,10 @@
                 {
                     @(e.From is null ? "created" : $"{Label(e.From)} → {Label(e.To!)}") @(e.Text is null ? "" : $"({e.Text})")
                 }
+                else if (e.Kind == "Photo")
+                {
+                    <a href="snags/@Snag.Id/photos/@e.Id" target="_blank"><img src="snags/@Snag.Id/photos/@e.Id" alt="Snag photo" class="mt-1 max-h-40 rounded" loading="lazy" /></a>
+                }
                 else
                 {
                     @(e.Kind == "InternalNote" ? "Internal note: " : "")@e.Text
@@ -51,6 +55,14 @@
             <button type="submit" name="Action" value="comment" class="ml-2 text-brand-700 underline">Post</button>
         </div>
     </form>
+    <form data-snag-photo="snags/@Snag.Id/photos" data-enhance="false" class="mt-2 text-sm">
+        <AntiforgeryToken />
+        <label for="photo-@Snag.Id">Add a photo (JPEG or PNG, up to 5 MB)</label>
+        <input id="photo-@Snag.Id" type="file" accept="image/jpeg,image/png" />
+        <button type="submit" class="ml-2 text-brand-700 underline">Upload</button>
+        <span data-status role="status"></span>
+    </form>
+    <script src="js/snag-photo.js" type="module"></script>
 </li>
 
 @code {

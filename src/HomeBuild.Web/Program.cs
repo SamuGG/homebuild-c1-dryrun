@@ -46,6 +46,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapBffEndpoints();
 app.MapFloorPlanEndpoints();
+app.MapSnagPhotoEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

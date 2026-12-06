@@ -73,7 +73,7 @@ jobs:
           ls -la artifacts
       - name: Apply each bundle twice
         run: |
-          for ctx in catalogue sales tenancy construction payments idempotency extras; do
+          for ctx in catalogue sales tenancy construction payments idempotency extras aftercare; do
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
           done
@@ -127,6 +127,7 @@ jobs:
       - name: Red team
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qv ON_ERROR_STOP=1 < scripts/red-team-memberships.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qv ON_ERROR_STOP=1 < scripts/red-team-aftercare.sql
           scripts/red-team-tokens.sh "$RUNNER_TEMP/red-team.env"
           set -a; . "$RUNNER_TEMP/red-team.env"; set +a
           cd api-tests/red-team

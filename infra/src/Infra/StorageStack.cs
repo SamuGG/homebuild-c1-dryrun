@@ -58,6 +58,12 @@ public sealed class StorageStack : Stack
             Actions = ["s3:PutObject"],
             Resources = [bucket.ArnForObjects("diary/*")],
         }));
+        uploadRole.AddToPolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "SignSnagPhotoUploadsAndReads",
+            Actions = ["s3:PutObject", "s3:GetObject"],
+            Resources = [bucket.ArnForObjects("snags/*")],
+        }));
 
         // autoDeleteObjects' provider role and Lambda are raw CfnResources that Tags.Of doesn't reach,
         // so the teardown tag query would miss them. Tag them directly.

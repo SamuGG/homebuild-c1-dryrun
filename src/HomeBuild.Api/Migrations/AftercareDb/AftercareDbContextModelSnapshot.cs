@@ -17,7 +17,7 @@ partial class AftercareDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206174500_InitialAftercare";
+    public override string LastMigrationId => "20261206175959_AddSnagPhotos";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -202,6 +202,11 @@ partial class AftercareDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)")
                     .HasColumnName("kind");
+
+                b.Property<string>("PhotoKey")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("photo_key");
 
                 b.Property<Guid>("SnagId")
                     .HasColumnType("uuid")

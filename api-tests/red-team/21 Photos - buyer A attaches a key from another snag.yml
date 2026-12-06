@@ -1,0 +1,28 @@
+info:
+  name: "Photos - buyer A attaches a key from another snag"
+  type: http
+  seq: 21
+
+# C10 Lab 4: scripts/red-team-aftercare.sql seeds buyer A's snag 0199a4f0-0000-7000-8010-0000000000a1 and its photo.
+http:
+  method: POST
+  url: "{{host}}/v2/snags/0199a4f0-0000-7000-8010-0000000000a1/photos"
+  body:
+    type: json
+    data: |-
+      { "key": "snags/0199a4f0-0000-7000-8003-000000000001/0199a4f0-0000-7000-8010-0000000000a2/0199a4f0-0000-7000-8010-0000000000c2.jpg" }
+  auth:
+    type: bearer
+    token: "{{buyerA}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "422"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
