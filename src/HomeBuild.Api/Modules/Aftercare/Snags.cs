@@ -31,7 +31,8 @@ internal abstract record SnagOutcome
 /// C10 Lab 3: creating snags and moving them through <see cref="SnagLifecycle"/>. Each change locks the snag's row, applies
 /// the table, writes the timeline line, and (on Report) <c>SnagReported</c> to the outbox, in one transaction.
 /// </summary>
-internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantContext tenant, TimeProvider clock, SnagReminderScheduling reminders)
+internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantContext tenant, TimeProvider clock, SnagReminderScheduling reminders,
+    [FromKeyedServices(AftercareClock.Key)] TimeProvider rulesClock)
 {
     /// <summary>Which party the caller is for this snag, or null if neither (then the snag is not found for them).</summary>
     public async Task<SnagActor?> ActorAsync(Snag snag, ClaimsPrincipal user, CancellationToken cancellationToken)
@@ -54,7 +55,7 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
     {
         var now = clock.GetUtcNow();
         // C10 Lab 5: the last day counts, by the London date (not the UTC date: 00:30 BST on the next day is still the last day in UTC).
-        if (!AftercareTime.InDefectsPeriod(handover.DefectsPeriodEndsOn, now))
+        if (!AftercareTime.InDefectsPeriod(handover.DefectsPeriodEndsOn, rulesClock.GetUtcNow()))
         {
             return new SnagOutcome.Invalid("defectsPeriod", string.Create(System.Globalization.CultureInfo.InvariantCulture,
                 $"Your defects period ended on {handover.DefectsPeriodEndsOn:d MMMM yyyy}, so new snags can't be reported. Please raise a maintenance request instead."));

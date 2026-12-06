@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -484,5 +485,25 @@ public sealed class AftercareTests(PostgresFixture postgres)
         Console.WriteLine($"DEFECTS CUT-OFF {(int)late.StatusCode} {body}");
         await Assert.That(late.StatusCode).IsEqualTo(HttpStatusCode.UnprocessableEntity);
         await Assert.That(body).Contains("maintenance request");
+    }
+
+    /// <summary>C10 Lab 6: the journeys' clock endpoint is compiled out of Release builds (CI builds and tests Release).</summary>
+    [Test]
+    public async Task Clock_endpoint_is_absent_from_a_Release_build(CancellationToken cancellationToken)
+    {
+        var assembly = typeof(Program).Assembly;
+        var debug = assembly.GetCustomAttribute<System.Diagnostics.DebuggableAttribute>()?.IsJITOptimizerDisabled == true;
+        Skip.When(debug, "Debug build: the endpoint is there on purpose. CI builds and tests Release.");
+
+        using var api = await postgres.NewApiAsync(b => b.UseEnvironment("Development"));
+        var routes = api.Services.GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>().Endpoints
+            .OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>().Select(e => e.RoutePattern.RawText).Where(r => r?.Contains("dev/clock", StringComparison.Ordinal) == true).ToList();
+        using var client = api.CreateClient();
+        using var advance = await client.PostAsync("/dev/clock/advance?days=800", null, cancellationToken);
+        Console.WriteLine($"RELEASE dev/clock types: {assembly.GetTypes().Count(t => t.Name is "DevClockEndpoints" or "AdjustableClock")}, routes: {routes.Count}, POST {(int)advance.StatusCode}");
+
+        await Assert.That(assembly.GetTypes().Where(t => t.Name is "DevClockEndpoints" or "AdjustableClock")).IsEmpty();
+        await Assert.That(routes).IsEmpty();
+        await Assert.That(advance.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
     }
 }

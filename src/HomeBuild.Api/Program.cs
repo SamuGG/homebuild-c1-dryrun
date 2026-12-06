@@ -145,6 +145,7 @@ versioned.MapBasket(); // C10 Lab 2
 versioned.MapAftercare(); // C10 Lab 3
 versioned.MapNotificationsModule(); // C9 Lab 6: GET /me/notifications
 app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
+app.MapAftercareClock(); // C10 Lab 6: /dev/clock, Debug builds in Development only (compiled out of Release)
 
 app.Run();
 return 0;
