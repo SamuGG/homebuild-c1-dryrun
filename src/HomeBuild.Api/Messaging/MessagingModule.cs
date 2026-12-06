@@ -19,6 +19,8 @@ internal static class MessagingModule
         services.AddOutboxRelay<PaymentsOutboxContext>();
         services.AddSingleton<PaymentsConsumer>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<PaymentsConsumer>());
+        services.AddSingleton<ScheduledConsumer>(); // C9 Lab 5
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<ScheduledConsumer>());
         return services;
     }
 }

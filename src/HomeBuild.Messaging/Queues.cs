@@ -108,6 +108,9 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
     /// <summary>Every publish, in order, duplicates included.</summary>
     public IReadOnlyCollection<(Guid MessageId, string Type, string Payload)> Published => published;
 
+    /// <summary>C9 Lab 5: a message sent straight to a queue with no attributes, as EventBridge Scheduler's SQS target does.</summary>
+    public void Send(string queue, string body) => Queue(queue).Writer.TryWrite(new Envelope(Guid.Empty, "", body, 0));
+
     public Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken)
     {
         published.Enqueue((messageId, type, payload));

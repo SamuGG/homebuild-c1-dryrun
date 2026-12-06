@@ -27,7 +27,7 @@ internal static class ReserveUnitEndpoint
 
     static async Task<Results<Created<ReservationResponse>, NotFound, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>, ValidationProblem>>
         Reserve(UnitId unitId, ReserveRequest request, SalesDbContext db, ICatalogueQueries catalogue,
-                ReservationPolicy policy, IServiceProvider services, ILoggerFactory loggers, HttpContext http, CancellationToken cancellationToken)
+                ReservationPolicy policy, ReservationScheduling schedules, HomeBuild.Api.Tenancy.TenantContext tenant, IServiceProvider services, ILoggerFactory loggers, HttpContext http, CancellationToken cancellationToken)
     {
         // C4 Lab 4: a buyer always reserves for their own sub and may not name a buyer; a sales agent must name one.
         var forOthers = http.User.IsInRole(Roles.SalesAgent);
@@ -80,6 +80,12 @@ internal static class ReserveUnitEndpoint
                 // C3 Lab 3: someone else reserved it first (xmin changed, or the one-active index refused it).
                 result = new UnitUnavailable(unit.Id, UnitStatus.Reserved);
             }
+        }
+
+        if (result is Reserved held && tenant.TenantId is { } tenantId)
+        {
+            // C9 Lab 5: after the commit, never inside it. Best-effort: nightly reconciliation catches a schedule never created.
+            await schedules.ScheduleExpiryAsync(tenantId, held.Reservation.Id, held.Reservation.ExpiresAt, cancellationToken);
         }
 
         return result switch

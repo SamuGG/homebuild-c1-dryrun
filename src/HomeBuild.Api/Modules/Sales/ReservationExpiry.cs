@@ -1,38 +1,88 @@
 using HomeBuild.Domain;
+using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Sales;
 
+/// <summary>How an expiry message ended, from the reservation's current state.</summary>
+internal enum ExpiryOutcome
+{
+    Expired,
+
+    /// <summary>Still held and its hold hasn't ended: the schedule fired early, or the hold was moved later.</summary>
+    NotDue,
+
+    /// <summary>Confirmed, cancelled or already expired: the schedule fired late, twice, or after the world moved on.</summary>
+    NotHeld,
+
+    NotFound,
+}
+
 /// <summary>
-/// C3 Lab 4: expires every held reservation past its expiry, and releases their units, set-based. C9 Lab 2: the expiry is
-/// one <c>UPDATE … RETURNING</c> that writes a <c>ReservationExpired</c> outbox row per reservation in the same statement, so
-/// every expiry is reported and nothing else is. Lab 5 replaces this sweep with a schedule per reservation.
+/// C9 Lab 5: one reservation's expiry, when its schedule fires (it replaces C3's bulk sweep). The reservation, its unit and
+/// <c>ReservationExpired</c> in Sales' outbox commit in one transaction. The handler decides from current state, never from
+/// the message: a schedule can fire late, twice, or after the deposit was paid. The caller sets the tenant (row-level security).
 /// </summary>
 internal sealed class ReservationExpiry(SalesDbContext db)
 {
-    public async Task<(int Reservations, int Units)> ExpireStaleAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task<ExpiryOutcome> ExpireAsync(Guid tenantId, ReservationId id, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var state = $"Expired|{now:O}"; // StateCodec's format for Expired
-        // One statement, so one transaction: the reservations and their outbox rows commit together or not at all.
-        var expired = await db.Database.ExecuteSqlAsync($"""
-            WITH expired AS (
-                UPDATE sales.reservations SET state = {state}
-                WHERE status = 'held' AND expires_at <= {now}
-                RETURNING id, unit_id, tenant_id
-            )
-            INSERT INTO sales.outbox_messages (id, type, payload, tenant_id, occurred_at, attempts)
-            SELECT uuidv7(), {MessageTypes.ReservationExpired},
-                   jsonb_build_object('tenantId', tenant_id, 'reservationId', id, 'unitId', unit_id, 'expiredAt', {now}::timestamptz),
-                   tenant_id, {now}, 0
-            FROM expired
-            """, cancellationToken);
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async ct =>
+        {
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(ct);
+            // The row lock orders this against a deposit's confirmation (C8 Lab 5): whichever commits second sees the other's state.
+            await db.Database.ExecuteSqlAsync($"SELECT 1 FROM sales.reservations WHERE id = {id.Value} FOR UPDATE", ct);
+            if (await db.Reservations.FirstOrDefaultAsync(r => r.Id == id, ct) is not { } reservation)
+            {
+                return ExpiryOutcome.NotFound;
+            }
 
-        var released = await db.Units
-            .Where(u => u.Status == UnitStatus.Reserved
-                && !db.Reservations.Any(r => r.UnitId == u.Id && (EF.Property<string>(r, "Status") == "held" || EF.Property<string>(r, "Status") == "confirmed")))
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.Status, UnitStatus.Available), cancellationToken);
+            if (reservation.State is not Held)
+            {
+                return ExpiryOutcome.NotHeld;
+            }
 
-        return (expired, released);
+            if (reservation.Expire(now).Value is not Transitioned)
+            {
+                return ExpiryOutcome.NotDue;
+            }
+
+            var unit = await db.Units.FirstOrDefaultAsync(u => u.Id == reservation.UnitId, ct);
+            if (unit?.Status == UnitStatus.Reserved)
+            {
+                unit.Release();
+            }
+
+            await db.SaveChangesAsync(ct);
+            await OutboxWriter.AddAsync(db, "sales", OutboxMessage.Create(MessageTypes.ReservationExpired, tenantId,
+                new ReservationExpiredMessage(tenantId, id.Value, reservation.UnitId.Value, now), now), ct);
+            await transaction.CommitAsync(ct);
+            return ExpiryOutcome.Expired;
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Nightly reconciliation's safety net: held reservations past their hold end whose schedule never fired (creation failed,
+    /// or a schedule was lost). Each goes through <see cref="ExpireAsync"/>, one transaction per reservation.
+    /// </summary>
+    public async Task<int> ExpireOverdueAsync(Guid tenantId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var overdue = await db.Reservations.AsNoTracking()
+            .Where(r => EF.Property<string>(r, "Status") == "held" && r.ExpiresAt <= now)
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+        var expired = 0;
+        foreach (var id in overdue)
+        {
+            if (await ExpireAsync(tenantId, id, now, cancellationToken) == ExpiryOutcome.Expired)
+            {
+                expired++;
+            }
+        }
+
+        return expired;
     }
 }

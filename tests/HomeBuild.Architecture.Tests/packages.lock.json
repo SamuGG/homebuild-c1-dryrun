@@ -435,6 +435,7 @@
         "type": "Project",
         "dependencies": {
           "AWSSDK.S3": "[4.1.3, )",
+          "AWSSDK.Scheduler": "[4.1.1.3, )",
           "AWSSDK.SecurityToken": "[4.1.1.1, )",
           "Amazon.Extensions.Configuration.SystemsManager": "[7.1.1, )",
           "Asp.Versioning.Http": "[10.2.3, )",
@@ -538,6 +539,15 @@
         "contentHash": "bVRNcMUNNUcQBjd/H6uZrknMFqdbXsCWbWsPi5WVMgVimagS6bzv4mtpiBXLn9feoMiLOkCBSMqHQkArmI8rVQ==",
         "dependencies": {
           "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+        }
+      },
+      "AWSSDK.Scheduler": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.1.3, )",
+        "resolved": "4.1.1.3",
+        "contentHash": "wuV8L6NLN8mVN0PkKagTEeNvuoE85UgtN8eU0ZaR6pkOyQJW+nzG3oxMFkDKtSIeBHRxODnEwzJsHPoVmOCdKA==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
         }
       },
       "AWSSDK.SecurityToken": {

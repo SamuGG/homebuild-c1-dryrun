@@ -11,7 +11,19 @@ public static class MessageTypes
     public const string MilestoneCompleted = nameof(MilestoneCompleted);
     public const string ContractIssued = nameof(ContractIssued);
     public const string ReservationExpired = nameof(ReservationExpired);
+
+    // C9 Lab 5: sent by EventBridge Scheduler to homebuild-scheduled. A schedule's SQS target can't set message attributes,
+    // so these carry their type in the body (ScheduledMessage.Type), not in the `type` attribute.
+    public const string ReservationExpiryDue = nameof(ReservationExpiryDue);
+    public const string ReconciliationDue = nameof(ReconciliationDue);
+    public const string CleanupDue = nameof(CleanupDue);
 }
+
+/// <summary>
+/// C9 Lab 5: the body of a scheduled message. Recurring schedules send only the type; a reservation's one-time schedule adds
+/// the tenant and the reservation.
+/// </summary>
+public sealed record ScheduledMessage(string Type, Guid? TenantId = null, Guid? ReservationId = null);
 
 /// <summary>Construction: a milestone completed. <see cref="Version"/> is the build progress's version after the change.</summary>
 public sealed record MilestoneCompletedMessage(Guid TenantId, Guid UnitId, string Milestone, DateTimeOffset CompletedAt, long Version);

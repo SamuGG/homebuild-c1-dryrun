@@ -34,7 +34,7 @@ internal static partial class StripeWebhookEndpoint
     }
 
     static async Task<IResult> Receive(HttpRequest request, IOptions<PaymentsOptions> options, ILogger<WebhookLog> logger,
-        TenantContext tenant, PaymentsDbContext db, DepositRecords deposits, IReservationConfirmations confirmations, IReservationQueries reservations,
+        TenantContext tenant, PaymentsDbContext db, DepositRecords deposits, IReservationConfirmations confirmations, IReservationQueries reservations, ReservationScheduling schedules,
         IPaymentGateway gateway, TimeProvider clock, CancellationToken cancellationToken)
     {
         // Without the header, EventUtility.ConstructEvent throws NullReferenceException, not StripeException.
@@ -138,6 +138,13 @@ internal static partial class StripeWebhookEndpoint
             LogDepositPaid(logger, session.Id, reservationGuid, confirmation);
             return true;
         }, cancellationToken);
+
+        if (handled && stripeEvent.Type == EventTypes.CheckoutSessionCompleted)
+        {
+            // C9 Lab 5: paid (or refunded because the hold was gone): the expiry schedule has nothing left to do. After the
+            // commit and best-effort; if it survives, the expiry handler finds the reservation no longer held.
+            await schedules.DeleteExpiryAsync(reservationId, cancellationToken);
+        }
 
         return await FinishRefundAsync(session.Id, deposits, gateway, logger, clock, cancellationToken) ? Results.Ok() : Results.StatusCode(StatusCodes.Status500InternalServerError);
     }
