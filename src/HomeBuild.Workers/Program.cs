@@ -22,6 +22,7 @@ builder.Services.AddSingleton<IContractDocuments>(sp => string.IsNullOrEmpty(sp.
 builder.Services.AddSingleton<ContractConsumer>();
 builder.Services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<ContractConsumer>());
 builder.Services.AddOutboxRelay<ContractsDbContext>();
+builder.Services.AddSingleton<IHostedService, HomeBuild.Workers.DlqDepthCheck>(); // Lab 4
 
 // Graceful shutdown: in-flight messages finish within this; buffered ones are released at once.
 builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(30));
