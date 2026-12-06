@@ -73,7 +73,7 @@ jobs:
           ls -la artifacts
       - name: Apply each bundle twice
         run: |
-          for ctx in catalogue sales tenancy construction payments idempotency extras; do
+          for ctx in catalogue sales tenancy construction payments idempotency extras aftercare; do
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
           done
