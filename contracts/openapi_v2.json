@@ -1201,6 +1201,30 @@
         }
       }
     },
+    "/v2/me/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "The signed-in buyer's notifications for their units, newest first",
+        "operationId": "GetMyNotifications",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerNotification"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/me": {
       "get": {
         "tags": [
@@ -1348,6 +1372,31 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "BuyerNotification": {
+        "required": [
+          "unitId",
+          "type",
+          "text",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -2270,6 +2319,9 @@
     },
     {
       "name": "Identity"
+    },
+    {
+      "name": "Notifications"
     },
     {
       "name": "Payments"

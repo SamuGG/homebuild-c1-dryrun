@@ -16,4 +16,5 @@ _ = new IdentityStack(app, "HomeBuild-Identity", new StackProps { Env = env }, d
 var storage = new StorageStack(app, "HomeBuild-Storage-C5", new StackProps { Env = env }, webOrigins: ["http://localhost:5266"]);
 var messaging = new MessagingStack(app, "HomeBuild-Messaging", new StackProps { Env = env }, storage.Bucket.BucketName);
 _ = new SchedulingStack(app, "HomeBuild-Scheduling", new StackProps { Env = env }, messaging.ApiRole);
+_ = new NotificationsStack(app, "HomeBuild-Notifications", new StackProps { Env = env }, messaging.Notifications, messaging.ApiRole, storage.Bucket.BucketName);
 app.Synth();

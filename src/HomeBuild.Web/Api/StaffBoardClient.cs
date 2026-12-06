@@ -16,7 +16,12 @@ public interface IProgressClient
     Task<BoardView?> GetBoardAsync(Guid developmentId, string show, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<BuyerHome>> GetMyProgressAsync(CancellationToken cancellationToken);
+
+    /// <summary>C9 Lab 6: the buyer's notifications, written to S3 by the notifications Lambda.</summary>
+    Task<IReadOnlyList<BuyerNotification>> GetMyNotificationsAsync(CancellationToken cancellationToken);
 }
+
+public sealed record BuyerNotification(Guid UnitId, string Type, string Text, DateTimeOffset At);
 
 internal sealed class ProgressClient(HomeBuild.Web.Auth.UserApi api) : IProgressClient
 {
@@ -31,5 +36,11 @@ internal sealed class ProgressClient(HomeBuild.Web.Auth.UserApi api) : IProgress
     {
         using var http = api.CreateClient();
         return await http.GetFromJsonAsync<List<BuyerHome>>("v2/me/progress", cancellationToken) ?? [];
+    }
+
+    public async Task<IReadOnlyList<BuyerNotification>> GetMyNotificationsAsync(CancellationToken cancellationToken)
+    {
+        using var http = api.CreateClient();
+        return await http.GetFromJsonAsync<List<BuyerNotification>>("v2/me/notifications", cancellationToken) ?? [];
     }
 }

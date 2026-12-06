@@ -19,6 +19,19 @@ else if (homes.Count == 0)
 }
 else
 {
+    @if (notifications is { Count: > 0 })
+    {
+        @* C9 Lab 6: written by the notifications Lambda, newest first. *@
+        <Card Title="Updates">
+            <ul class="space-y-1" data-testid="notifications">
+                @foreach (var n in notifications)
+                {
+                    <li><span class="text-ink-muted">@n.At.ToString("d MMM HH:mm")</span> @n.Text</li>
+                }
+            </ul>
+        </Card>
+    }
+
     @foreach (var h in homes)
     {
         <Card Title="@($"Plot {h.PlotNumber}")">
@@ -44,6 +57,11 @@ else
 
 @code {
     private IReadOnlyList<BuyerHome>? homes;
+    private IReadOnlyList<BuyerNotification>? notifications;
 
-    protected override async Task OnInitializedAsync() => homes = await Progress.GetMyProgressAsync(CancellationToken.None);
+    protected override async Task OnInitializedAsync()
+    {
+        homes = await Progress.GetMyProgressAsync(CancellationToken.None);
+        notifications = await Progress.GetMyNotificationsAsync(CancellationToken.None);
+    }
 }

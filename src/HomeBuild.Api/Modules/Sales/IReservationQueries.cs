@@ -19,6 +19,9 @@ public interface IReservationQueries
 
     /// <summary>C8 Lab 1: one reservation in the caller's tenant, or null.</summary>
     Task<ReservationForPayment?> FindForPaymentAsync(ReservationId id, CancellationToken cancellationToken);
+
+    /// <summary>C9 Lab 6: the units a buyer has a reservation for, in the caller's tenant (any state: an expiry is news too).</summary>
+    Task<IReadOnlyList<UnitId>> UnitsOfBuyerAsync(BuyerId buyerId, CancellationToken cancellationToken);
 }
 
 internal sealed class ReservationQueries(SalesDbContext db) : IReservationQueries
@@ -43,6 +46,9 @@ internal sealed class ReservationQueries(SalesDbContext db) : IReservationQuerie
         await db.Reservations.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, cancellationToken) is { } r
             ? new ReservationForPayment(r.Id, r.UnitId, r.BuyerId, r.Deposit, r.State is Held, r.ExpiresAt)
             : null;
+
+    public async Task<IReadOnlyList<UnitId>> UnitsOfBuyerAsync(BuyerId buyerId, CancellationToken cancellationToken) =>
+        await db.Reservations.AsNoTracking().Where(r => r.BuyerId == buyerId).Select(r => r.UnitId).Distinct().ToListAsync(cancellationToken);
 
     private static ReservationSummary Summary(Reservation r) => new(r.Id.Value, r.State.GetType().Name, r.ReservedAt, r.ExpiresAt);
 }
