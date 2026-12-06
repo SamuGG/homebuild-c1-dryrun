@@ -9,9 +9,11 @@ namespace Infra;
 public sealed class StorageStack : Stack
 #pragma warning restore CA1711
 {
+    public Bucket Bucket { get; }
+
     public StorageStack(Construct scope, string id, IStackProps props, string[] webOrigins) : base(scope, id, props)
     {
-        var bucket = new Bucket(this, "FloorPlans", new BucketProps
+        var bucket = Bucket = new Bucket(this, "FloorPlans", new BucketProps
         {
             BlockPublicAccess = BlockPublicAccess.BLOCK_ALL,
             Encryption = BucketEncryption.S3_MANAGED,
