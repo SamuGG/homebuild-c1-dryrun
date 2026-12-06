@@ -39,6 +39,19 @@ internal sealed class UploadSigner(IConfiguration configuration, TimeProvider cl
         });
     }
 
+    /// <summary>C10 Lab 4: a GET for exactly this key, valid for <paramref name="expiry"/>: the bucket itself stays private.</summary>
+    public async Task<Uri> PresignGetAsync(string key, TimeSpan expiry, CancellationToken cancellationToken)
+    {
+        var s3 = await ClientAsync(cancellationToken);
+        return new Uri(await s3.GetPreSignedURLAsync(new GetPreSignedUrlRequest
+        {
+            BucketName = Bucket,
+            Key = key,
+            Verb = HttpVerb.GET,
+            Expires = clock.GetUtcNow().Add(expiry).UtcDateTime,
+        }));
+    }
+
     public void Dispose()
     {
         client?.Dispose();
@@ -73,4 +86,19 @@ internal sealed class UploadSigner(IConfiguration configuration, TimeProvider cl
             gate.Release();
         }
     }
+}
+
+/// <summary>C10 Lab 4: signs short-lived GETs for private objects. A port, so tests can sign without AWS.</summary>
+internal interface IObjectUrlSigner
+{
+    bool IsConfigured { get; }
+
+    Task<Uri> PresignGetAsync(string key, TimeSpan expiry, CancellationToken cancellationToken);
+}
+
+internal sealed class S3ObjectUrlSigner(UploadSigner signer) : IObjectUrlSigner
+{
+    public bool IsConfigured => signer.IsConfigured;
+
+    public Task<Uri> PresignGetAsync(string key, TimeSpan expiry, CancellationToken cancellationToken) => signer.PresignGetAsync(key, expiry, cancellationToken);
 }

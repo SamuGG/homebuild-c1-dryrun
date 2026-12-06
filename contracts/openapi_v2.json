@@ -1648,6 +1648,123 @@
         }
       }
     },
+    "/v2/snags/{snagId}/photos/uploads": {
+      "post": {
+        "tags": [
+          "Aftercare"
+        ],
+        "summary": "A pre-signed POST for one JPEG or PNG (5 MB at most) under snags/{tenant}/{snag}/",
+        "operationId": "PresignSnagPhoto",
+        "parameters": [
+          {
+            "name": "snagId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PhotoUploadRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/v2/snags/{snagId}/photos": {
+      "post": {
+        "tags": [
+          "Aftercare"
+        ],
+        "summary": "Add an uploaded photo to the snag's timeline; the key must be the one the upload was signed for",
+        "operationId": "AddSnagPhoto",
+        "parameters": [
+          {
+            "name": "snagId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachPhoto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/snags/{snagId}/photos/{photoId}/url": {
+      "get": {
+        "tags": [
+          "Aftercare"
+        ],
+        "summary": "A short-lived pre-signed GET for one of the snag's photos",
+        "operationId": "GetSnagPhotoUrl",
+        "parameters": [
+          {
+            "name": "snagId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/v2/reservations/{reservationId}/basket": {
       "get": {
         "tags": [
@@ -1900,6 +2017,20 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "AttachPhoto": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2884,6 +3015,20 @@
           }
         }
       },
+      "PhotoUploadRequest": {
+        "required": [
+          "contentType"
+        ],
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PresignedUpload": {
         "required": [
           "url",
@@ -3221,6 +3366,7 @@
       },
       "TimelineEntry": {
         "required": [
+          "id",
           "at",
           "kind",
           "actor",
@@ -3230,6 +3376,10 @@
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
           "at": {
             "type": "string",
             "format": "date-time"

@@ -1,0 +1,28 @@
+info:
+  name: "Photos - buyer C asks to upload to buyer A's snag"
+  type: http
+  seq: 20
+
+# C10 Lab 4: scripts/red-team-aftercare.sql seeds buyer A's snag 0199a4f0-0000-7000-8010-0000000000a1 and its photo.
+http:
+  method: POST
+  url: "{{host}}/v2/snags/0199a4f0-0000-7000-8010-0000000000a1/photos/uploads"
+  body:
+    type: json
+    data: |-
+      { "contentType": "image/jpeg" }
+  auth:
+    type: bearer
+    token: "{{buyerC}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

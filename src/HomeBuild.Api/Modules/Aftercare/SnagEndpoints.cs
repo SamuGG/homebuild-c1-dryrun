@@ -136,14 +136,14 @@ internal sealed record SnagActionBody(DateOnly? VisitOn);
 internal sealed record CommentBody(string? Text, bool? Internal);
 
 /// <summary>A timeline line as the buyer sees it.</summary>
-internal sealed record TimelineEntry(DateTimeOffset At, string Kind, string Actor, string? From, string? To, string? Text);
+internal sealed record TimelineEntry(Guid Id, DateTimeOffset At, string Kind, string Actor, string? From, string? To, string? Text);
 
 /// <summary>The buyer's DTO: no internal notes, by construction (it has nowhere to put them and they're filtered out).</summary>
 internal sealed record BuyerSnag(Guid Id, string Area, string Description, string Severity, string State, DateOnly? VisitOn,
     IReadOnlyList<TimelineEntry> Timeline, IReadOnlyList<string> Actions)
 {
     public static BuyerSnag From(Snag s) => new(s.Id, s.Area, s.Description, s.Severity.ToString(), s.State, s.VisitOn,
-        [.. s.Timeline.Where(e => e.Kind != SnagEntryKind.InternalNote).OrderBy(e => e.At).Select(e => new TimelineEntry(e.At, e.Kind.ToString(), e.ActorRole, e.FromState, e.ToState, e.Text))],
+        [.. s.Timeline.Where(e => e.Kind != SnagEntryKind.InternalNote).OrderBy(e => e.At).Select(e => new TimelineEntry(e.Id, e.At, e.Kind.ToString(), e.ActorRole, e.FromState, e.ToState, e.Text))],
         StaffSnag.ActionsFor(s.State, SnagActor.Buyer));
 }
 
@@ -152,7 +152,7 @@ internal sealed record StaffSnag(Guid Id, Guid UnitId, Guid ReservationId, strin
     DateOnly? VisitOn, IReadOnlyList<TimelineEntry> Timeline, IReadOnlyList<string> Actions)
 {
     public static StaffSnag From(Snag s) => new(s.Id, s.UnitId, s.ReservationId, s.Area, s.Description, s.Severity.ToString(), s.State, s.VisitOn,
-        [.. s.Timeline.OrderBy(e => e.At).Select(e => new TimelineEntry(e.At, e.Kind.ToString(), e.ActorRole, e.FromState, e.ToState, e.Text))],
+        [.. s.Timeline.OrderBy(e => e.At).Select(e => new TimelineEntry(e.Id, e.At, e.Kind.ToString(), e.ActorRole, e.FromState, e.ToState, e.Text))],
         ActionsFor(s.State, SnagActor.SiteManager));
 
     /// <summary>What this party may do next, from the same table the code enforces.</summary>

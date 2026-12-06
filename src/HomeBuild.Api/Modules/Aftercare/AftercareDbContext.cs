@@ -69,6 +69,9 @@ internal enum SnagEntryKind
 
     /// <summary>The site manager's own note: never in the buyer's DTO.</summary>
     InternalNote,
+
+    /// <summary>C10 Lab 4: a photo either party uploaded; shown through a short-lived pre-signed GET.</summary>
+    Photo,
 }
 
 /// <summary>C10 Lab 3: one line of a snag's timeline: a transition, a comment or an internal note, with actor and time.</summary>
@@ -91,6 +94,9 @@ internal sealed class SnagEntry
     public string? ToState { get; init; }
 
     public string? Text { get; init; }
+
+    /// <summary>C10 Lab 4: the S3 key, under <c>snags/{tenantId}/{snagId}/</c>. Never sent to clients.</summary>
+    public string? PhotoKey { get; init; }
 }
 
 /// <summary>C10 Lab 3: Aftercare's tables, in schema <c>aftercare</c>, under row-level security; the outbox is not tenant data.</summary>
@@ -151,6 +157,7 @@ internal sealed class AftercareDbContext(DbContextOptions<AftercareDbContext> op
             e.Property(x => x.FromState).HasMaxLength(20);
             e.Property(x => x.ToState).HasMaxLength(20);
             e.Property(x => x.Text).HasMaxLength(2000);
+            e.Property(x => x.PhotoKey).HasMaxLength(300);
         });
     }
 }

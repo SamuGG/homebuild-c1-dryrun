@@ -1,0 +1,25 @@
+info:
+  name: "Photos - buyer C gets a URL for buyer A's snag photo"
+  type: http
+  seq: 18
+
+# C10 Lab 4: scripts/red-team-aftercare.sql seeds buyer A's snag 0199a4f0-0000-7000-8010-0000000000a1 and its photo.
+http:
+  method: GET
+  url: "{{host}}/v2/snags/0199a4f0-0000-7000-8010-0000000000a1/photos/0199a4f0-0000-7000-8010-0000000000b1/url"
+
+  auth:
+    type: bearer
+    token: "{{buyerC}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

@@ -22,6 +22,9 @@ internal abstract record SnagOutcome
 
     /// <summary>Not allowed from the snag's state, for anyone; or a required detail is missing.</summary>
     public sealed record Refused(string Reason) : SnagOutcome;
+
+    /// <summary>C10 Lab 4: the request names something that isn't this snag's (a photo key outside its prefix).</summary>
+    public sealed record Invalid(string Field, string Reason) : SnagOutcome;
 }
 
 /// <summary>
@@ -123,6 +126,38 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
             return Task.FromResult<SnagOutcome>(new SnagOutcome.Done(snag, actor));
         }, cancellationToken);
 
+    /// <summary>C10 Lab 4: a photo the caller uploaded with the POST we signed for this snag, added to the timeline.</summary>
+    public async Task<SnagOutcome> AddPhotoAsync(Guid snagId, string key, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        await LockedAsync(snagId, user, (snag, actor) =>
+        {
+            // Only a key we could have signed for this snag: snags/{tenant}/{snag}/{guid}.jpg|png, nothing else (no other snag,
+            // tenant or prefix, no "..", no folders).
+            if (!IsPhotoKeyOf(tenant.TenantId!.Value, snag.Id, key))
+            {
+                return Task.FromResult<SnagOutcome>(new SnagOutcome.Invalid("key", "That photo isn't one uploaded for this snag."));
+            }
+
+            var now = clock.GetUtcNow();
+            snag.Timeline.Add(Entry(snag, now, SnagEntryKind.Photo, actor, user, null, null, null, key));
+            snag.UpdatedAt = now;
+            return Task.FromResult<SnagOutcome>(new SnagOutcome.Done(snag, actor));
+        }, cancellationToken);
+
+    public static string PhotoPrefix(Guid tenantId, Guid snagId) => $"snags/{tenantId}/{snagId}/";
+
+    public static bool IsPhotoKeyOf(Guid tenantId, Guid snagId, string key)
+    {
+        var prefix = PhotoPrefix(tenantId, snagId);
+        if (!key.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var name = key[prefix.Length..];
+        var dot = name.LastIndexOf('.');
+        return dot == 36 && Guid.TryParseExact(name[..dot], "D", out _) && name[dot..] is ".jpg" or ".png";
+    }
+
     private async Task<SnagOutcome> LockedAsync(Guid snagId, ClaimsPrincipal user, Func<Snag, SnagActor, Task<SnagOutcome>> change, CancellationToken cancellationToken) =>
         await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
@@ -159,9 +194,10 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
         }
     }
 
-    private static SnagEntry Entry(Snag snag, DateTimeOffset at, SnagEntryKind kind, SnagActor actor, ClaimsPrincipal user, string? from, string? to, string? text) => new()
+    private static SnagEntry Entry(Snag snag, DateTimeOffset at, SnagEntryKind kind, SnagActor actor, ClaimsPrincipal user, string? from, string? to, string? text,
+        string? photoKey = null) => new()
     {
         Id = Guid.CreateVersion7(), SnagId = snag.Id, At = at, Kind = kind, ActorRole = actor == SnagActor.Buyer ? Roles.Buyer : Roles.SiteManager,
-        ActorId = user.FindFirstValue("sub") ?? "", FromState = from, ToState = to, Text = text,
+        ActorId = user.FindFirstValue("sub") ?? "", FromState = from, ToState = to, Text = text, PhotoKey = photoKey,
     };
 }
