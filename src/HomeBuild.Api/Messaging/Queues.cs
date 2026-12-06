@@ -1,0 +1,132 @@
+using System.Collections.Concurrent;
+using System.Threading.Channels;
+using Amazon;
+using Amazon.SQS;
+using Amazon.SQS.Model;
+using HomeBuild.Messaging.Contracts;
+
+namespace HomeBuild.Api.Messaging;
+
+/// <summary>C9 Lab 2: a received message. <see cref="MessageId"/> is the outbox row's ID (the <c>message_id</c> attribute), not SQS's.</summary>
+internal sealed record ReceivedMessage(string ReceiptHandle, Guid MessageId, string Type, string Body, int ReceiveCount);
+
+/// <summary>The SQS operations a consumer uses, so CI can run consumers on the in-memory bus.</summary>
+internal interface IQueueClient
+{
+    Task<IReadOnlyList<ReceivedMessage>> ReceiveAsync(string queue, int maxMessages, TimeSpan wait, CancellationToken cancellationToken);
+
+    Task DeleteAsync(string queue, string receiptHandle, CancellationToken cancellationToken);
+
+    Task ChangeVisibilityAsync(string queue, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken);
+}
+
+internal sealed class SqsQueueClient(MessagingOptions options) : IQueueClient, IDisposable
+{
+    private readonly AmazonSQSClient sqs = new(MessagingCredentials.For(options), RegionEndpoint.GetBySystemName(options.Region));
+
+    public async Task<IReadOnlyList<ReceivedMessage>> ReceiveAsync(string queue, int maxMessages, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        var response = await sqs.ReceiveMessageAsync(new ReceiveMessageRequest
+        {
+            QueueUrl = queue,
+            MaxNumberOfMessages = maxMessages,
+            WaitTimeSeconds = (int)wait.TotalSeconds,
+            MessageAttributeNames = ["All"],
+            MessageSystemAttributeNames = ["ApproximateReceiveCount"],
+        }, cancellationToken);
+        return [.. (response.Messages ?? []).Select(m => new ReceivedMessage(
+            m.ReceiptHandle,
+            m.MessageAttributes?.TryGetValue("message_id", out var id) == true && Guid.TryParse(id.StringValue, out var parsed) ? parsed : Guid.Empty,
+            m.MessageAttributes?.TryGetValue("type", out var type) == true ? type.StringValue : "",
+            m.Body,
+            m.Attributes?.TryGetValue("ApproximateReceiveCount", out var count) == true ? int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) : 1))];
+    }
+
+    public Task DeleteAsync(string queue, string receiptHandle, CancellationToken cancellationToken) =>
+        sqs.DeleteMessageAsync(queue, receiptHandle, cancellationToken);
+
+    public Task ChangeVisibilityAsync(string queue, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken) =>
+        sqs.ChangeMessageVisibilityAsync(queue, receiptHandle, (int)visibility.TotalSeconds, cancellationToken);
+
+    public void Dispose() => sqs.Dispose();
+}
+
+/// <summary>
+/// C9 Lab 2: SNS and SQS in memory, for tests and CI. Routes by type as the stack's filter policies do (docs/messaging.md).
+/// A received message is in flight until deleted; changing its visibility returns it to the queue. Queues are named
+/// <c>homebuild-{name}</c> as in AWS.
+/// </summary>
+internal sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
+{
+    public static readonly IReadOnlyDictionary<string, string[]> Routes = new Dictionary<string, string[]>
+    {
+        [MessageTypes.DepositPaid] = ["homebuild-contracts"],
+        [MessageTypes.MilestoneCompleted] = ["homebuild-payments", "homebuild-notifications"],
+        [MessageTypes.ContractIssued] = ["homebuild-notifications"],
+        [MessageTypes.ReservationExpired] = ["homebuild-notifications"],
+    };
+
+    private readonly ConcurrentDictionary<string, Channel<Envelope>> queues = new();
+    private readonly ConcurrentDictionary<string, (string Queue, Envelope Envelope)> inFlight = new();
+    private readonly ConcurrentQueue<(Guid MessageId, string Type, string Payload)> published = new();
+
+    /// <summary>Every publish, in order, duplicates included.</summary>
+    public IReadOnlyCollection<(Guid MessageId, string Type, string Payload)> Published => published;
+
+    public Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken)
+    {
+        published.Enqueue((messageId, type, payload));
+        foreach (var queue in Routes.GetValueOrDefault(type, []))
+        {
+            Queue(queue).Writer.TryWrite(new Envelope(messageId, type, payload, 0));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public async Task<IReadOnlyList<ReceivedMessage>> ReceiveAsync(string queue, int maxMessages, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        var reader = Queue(queue).Reader;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(wait);
+        try
+        {
+            await reader.WaitToReadAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return [];
+        }
+
+        var received = new List<ReceivedMessage>();
+        while (received.Count < maxMessages && reader.TryRead(out var envelope))
+        {
+            var handle = Guid.NewGuid().ToString();
+            envelope = envelope with { ReceiveCount = envelope.ReceiveCount + 1 };
+            inFlight[handle] = (queue, envelope);
+            received.Add(new ReceivedMessage(handle, envelope.MessageId, envelope.Type, envelope.Payload, envelope.ReceiveCount));
+        }
+
+        return received;
+    }
+
+    public Task DeleteAsync(string queue, string receiptHandle, CancellationToken cancellationToken)
+    {
+        inFlight.TryRemove(receiptHandle, out _);
+        return Task.CompletedTask;
+    }
+
+    public Task ChangeVisibilityAsync(string queue, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken)
+    {
+        if (inFlight.TryRemove(receiptHandle, out var message))
+        {
+            Queue(message.Queue).Writer.TryWrite(message.Envelope);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Channel<Envelope> Queue(string name) => queues.GetOrAdd(name, _ => Channel.CreateUnbounded<Envelope>());
+
+    private sealed record Envelope(Guid MessageId, string Type, string Payload, int ReceiveCount);
+}

@@ -1,3 +1,4 @@
+using HomeBuild.Api.Messaging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Modules.Payments.StripeWebhook;
@@ -86,6 +87,7 @@ builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
 builder.Services.AddReservationOptions();
 builder.Services.AddHomeBuildAuthentication(builder.Configuration);
 builder.Services.AddTenancy(builder.Configuration);
+builder.Services.AddMessaging(builder.Configuration);
 builder.Services.AddCatalogueModule(builder.Configuration);
 builder.Services.AddSalesModule(builder.Configuration);
 builder.Services.AddConstructionModule(builder.Configuration);

@@ -1,4 +1,3 @@
-using HomeBuild.Api.Events;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
@@ -17,11 +16,4 @@ internal sealed class CatalogueUnitPricing(ICatalogueQueries catalogue) : IUnitP
 internal sealed class KeyedStageSchedules(IServiceProvider services) : IStageSchedules
 {
     public IStagePaymentSchedule Named(string key) => services.GetRequiredKeyedService<IStagePaymentSchedule>(key);
-}
-
-/// <summary>C7 Lab 5: a completed milestone may make a stage payment due.</summary>
-internal sealed class RecordStagePaymentOnMilestoneCompleted(IStagePayments payments) : IDomainEventHandler<MilestoneCompleted>
-{
-    public Task HandleAsync(MilestoneCompleted domainEvent, CancellationToken cancellationToken) =>
-        payments.RecordDueAsync(new RecordStagePaymentDue(domainEvent.UnitId, domainEvent.Milestone, domainEvent.CompletedAt), cancellationToken);
 }

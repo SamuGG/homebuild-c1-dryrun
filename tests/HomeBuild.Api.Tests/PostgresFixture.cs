@@ -139,6 +139,19 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
             ["Payments:WebhookSecret"] = "",
             ["Payments:WebBaseUrl"] = "https://web.homebuild.test/",
         }));
+        // C9 Lab 2: the API's user-secrets reach the test host too. Without these, a developer's real topic got every test's
+        // events (two test MilestoneCompleted messages reached homebuild-payments). Tests use the in-memory bus; real AWS
+        // tests opt in and build their own clients. As settings, not the collection above, so a test's own UseSetting wins.
+        foreach (var key in new[] { "Messaging:TopicArn", "Messaging:RoleArn", "Messaging:PaymentsQueueUrl", "Storage:BucketName", "Storage:UploadRoleArn" })
+        {
+            builder.UseSetting(key, "");
+        }
+
+        // C9 Lab 2: the outbox relays poll every second. In every test host at once they held pooled connections past
+        // max_connections (53300) and showed up in tests that count commands, so they are off unless a test turns them on
+        // (OutboxTests.RelayOn) to follow a message end to end.
+        builder.UseSetting("Messaging:RelayEnabled", "false");
+
         // C4 Lab 3: validate tokens from the test issuer instead of Cognito's (no metadata download).
         builder.ConfigureTestServices(services => services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
         {

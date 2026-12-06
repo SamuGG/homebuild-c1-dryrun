@@ -17,7 +17,7 @@ partial class ConstructionDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205165240_SiteDiary";
+    public override string LastMigrationId => "20261206110623_Outbox";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,50 @@ partial class ConstructionDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("HomeBuild.Api.Messaging.OutboxMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurred_at");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("payload");
+
+                b.Property<DateTimeOffset?>("PublishedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("published_at");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("type");
+
+                b.HasKey("Id")
+                    .HasName("pk_outbox_messages");
+
+                b.HasIndex("OccurredAt")
+                    .HasDatabaseName("ix_outbox_messages_unpublished")
+                    .HasFilter("published_at IS NULL");
+
+                b.ToTable("outbox_messages", "construction");
+            });
 
         modelBuilder.Entity("HomeBuild.Api.Modules.Construction.Diary.DiaryEntry", b =>
             {
@@ -183,15 +227,19 @@ partial class ConstructionDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("development_id");
 
-                b.Property<Guid>("TenantId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("tenant_id");
-
-                b.Property<uint>("Version")
+                b.Property<uint>("RowVersion")
                     .IsConcurrencyToken()
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("xid")
                     .HasColumnName("xmin");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<long>("Version")
+                    .HasColumnType("bigint")
+                    .HasColumnName("version");
 
                 b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Milestones", "HomeBuild.Domain.Construction.BuildProgress.Milestones#MilestoneProgress", b1 =>
                     {

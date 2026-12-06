@@ -1,3 +1,5 @@
+using HomeBuild.Api.Messaging;
+using HomeBuild.Messaging.Contracts;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
@@ -31,7 +33,7 @@ internal static partial class StripeWebhookEndpoint
     }
 
     static async Task<IResult> Receive(HttpRequest request, IOptions<PaymentsOptions> options, ILogger<WebhookLog> logger,
-        TenantContext tenant, PaymentsDbContext db, DepositRecords deposits, IReservationConfirmations confirmations,
+        TenantContext tenant, PaymentsDbContext db, DepositRecords deposits, IReservationConfirmations confirmations, IReservationQueries reservations,
         IPaymentGateway gateway, TimeProvider clock, CancellationToken cancellationToken)
     {
         // Without the header, EventUtility.ConstructEvent throws NullReferenceException, not StripeException.
@@ -121,6 +123,14 @@ internal static partial class StripeWebhookEndpoint
                 // Stripe is called after the commit, never inside the transaction (Lab 4).
                 await deposits.RecordRefundAsync(session.Id, reservationId, session.PaymentIntentId ?? "", session.AmountTotal ?? 0,
                     session.Currency ?? "", confirmation.ToString(), now, ct);
+            }
+            else
+            {
+                // C9 Lab 2: the deposit confirmed the reservation; DepositPaid joins this transaction through the outbox, so
+                // the contract pack (Lab 3) is owed exactly when the confirmation commits. Unit from Sales' public queries.
+                var unitId = (await reservations.FindForPaymentAsync(reservationId, ct))?.UnitId.Value;
+                await OutboxWriter.AddAsync(db, "payments", OutboxMessage.Create(MessageTypes.DepositPaid, tenantId,
+                    new DepositPaidMessage(tenantId, reservationGuid, unitId, session.AmountTotal ?? 0, session.Currency ?? "", session.Id, now), now), ct);
             }
 
             await transaction.CommitAsync(ct);

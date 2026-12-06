@@ -620,12 +620,15 @@
         "type": "Project",
         "dependencies": {
           "AWSSDK.S3": "[4.1.3, )",
+          "AWSSDK.SQS": "[4.1.0.3, )",
           "AWSSDK.SecurityToken": "[4.1.1.1, )",
+          "AWSSDK.SimpleNotificationService": "[4.1.0.3, )",
           "Amazon.Extensions.Configuration.SystemsManager": "[7.1.1, )",
           "Asp.Versioning.Http": "[10.2.3, )",
           "Asp.Versioning.Mvc.ApiExplorer": "[10.2.1, )",
           "EFCore.NamingConventions": "[11.0.0, )",
           "HomeBuild.Domain": "[1.0.0, )",
+          "HomeBuild.Messaging.Contracts": "[1.0.0, )",
           "HomeBuild.Payments.Core": "[1.0.0, )",
           "HomeBuild.Payments.Infrastructure": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
@@ -636,6 +639,9 @@
         }
       },
       "homebuild.domain": {
+        "type": "Project"
+      },
+      "homebuild.messaging.contracts": {
         "type": "Project"
       },
       "homebuild.payments.core": {

@@ -1,3 +1,4 @@
+using HomeBuild.Api.Messaging;
 using HomeBuild.Api.Modules.Construction.Diary;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Modules.Construction;
 
 /// <summary>C7 Lab 1: Construction's tables, in schema <c>construction</c>: one build-progress row per unit.</summary>
-internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbContext> options, ITenantContext? tenant = null) : DbContext(options), ITenantScopedContext
+internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbContext> options, ITenantContext? tenant = null) : DbContext(options), ITenantScopedContext, IHasOutbox
 {
     // Read when used, not when the context is built: C7 Lab 4's SiteAccessHandler needs this context, and the
     // authorization middleware builds handlers before TenantMiddleware has set the tenant.
@@ -45,9 +46,14 @@ internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbConte
 
     public DbSet<DiaryEntry> DiaryEntries => Set<DiaryEntry>();
 
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    public string OutboxSchema => "construction";
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("construction");
+        modelBuilder.AddOutbox();
         modelBuilder.Entity<BuildProgress>(b =>
         {
             b.ToTable("build_progress");
@@ -66,7 +72,8 @@ internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbConte
                 m.Property(x => x.Milestone).HasConversion<string>();
                 m.Property(x => x.Status).HasConversion<string>();
             });
-            b.Property<uint>("Version").IsRowVersion();
+            // C9 Lab 2: the shadow xmin token was named "Version"; the aggregate's own Version (every change +1) takes the name.
+            b.Property<uint>("RowVersion").IsRowVersion();
         });
 
         // C7 Lab 4: which site manager works on which development.
