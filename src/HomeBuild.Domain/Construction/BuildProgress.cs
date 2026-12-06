@@ -75,7 +75,7 @@ public sealed class BuildProgress : IHasDomainEvents
         }
 
         var changed = Replace(current with { Status = MilestoneStatus.Completed, CompletedAt = at, CompletedBy = completedBy });
-        events.Add(new MilestoneCompleted(UnitId, milestone, at) { Version = Version });
+        events.Add(new MilestoneCompleted(UnitId, milestone, at) { Version = Version, DevelopmentId = DevelopmentId });
         return changed;
     }
 

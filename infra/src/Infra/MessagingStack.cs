@@ -16,6 +16,7 @@ public sealed class MessagingStack : Stack
     public Queue Contracts { get; }
     public Queue Payments { get; }
     public Queue Notifications { get; }
+    public Queue Extras { get; }
     public Role ApiRole { get; }
 
     public MessagingStack(Construct scope, string id, IStackProps props, string filesBucketName) : base(scope, id, props)
@@ -27,10 +28,12 @@ public sealed class MessagingStack : Stack
         Contracts = QueueWithDlq("contracts", Duration.Seconds(120)); // PDF generation and an S3 write
         Payments = QueueWithDlq("payments", Duration.Seconds(30));    // one small transaction
         Notifications = QueueWithDlq("notifications", Duration.Seconds(180)); // Lab 6: six times the Lambda's timeout
+        Extras = QueueWithDlq("extras", Duration.Seconds(30)); // one small transaction per event
+        Subscribe(Extras, "MilestoneCompleted");
 
         Subscribe(Contracts, "DepositPaid");
         Subscribe(Payments, "MilestoneCompleted");
-        Subscribe(Notifications, "MilestoneCompleted", "ContractIssued", "ReservationExpired");
+        Subscribe(Notifications, "MilestoneCompleted", "ContractIssued", "ReservationExpired", "ExtrasUnlocked");
 
         var files = Bucket.FromBucketName(this, "Files", filesBucketName);
 
@@ -43,6 +46,7 @@ public sealed class MessagingStack : Stack
         });
         Events.GrantPublish(ApiRole);
         Payments.GrantConsumeMessages(ApiRole);
+        Extras.GrantConsumeMessages(ApiRole); // C10 Lab 1: after ApiRole exists (the doc's placement fails with CS8604)
 
         // The contract worker consumes one queue, reads its DLQ's depth (Lab 4) and writes contracts.
         var contractsWorker = new Role(this, "ContractsWorkerRole", new RoleProps

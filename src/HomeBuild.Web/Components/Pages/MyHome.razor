@@ -49,6 +49,17 @@ else
             <div class="mt-2 h-2 w-full rounded bg-brand-100" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@h.PercentComplete" aria-label="Build progress">
                 <div class="h-2 rounded bg-brand-600" style="width: @(h.PercentComplete)%"></div>
             </div>
+            @if (extras.TryGetValue(h.ReservationId, out var open) && open.Count > 0)
+            {
+                @* C10 Lab 1: extras open for this home now, and the milestone that closes each. *@
+                <h3 class="mt-4 font-semibold">Extras open now</h3>
+                <ul class="space-y-1" data-testid="extras-@h.ReservationId">
+                    @foreach (var e in open)
+                    {
+                        <li>@e.Name <span class="text-ink-muted">(@e.Category, @e.Price.ToString("N0") @e.Currency, closes at @e.ClosesAt)</span></li>
+                    }
+                </ul>
+            }
             <h3 class="mt-4 font-semibold">Documents</h3>
             <p class="text-ink-muted">Your documents will appear here.</p>
         </Card>
@@ -58,10 +69,15 @@ else
 @code {
     private IReadOnlyList<BuyerHome>? homes;
     private IReadOnlyList<BuyerNotification>? notifications;
+    private readonly Dictionary<Guid, IReadOnlyList<OpenExtra>> extras = [];
 
     protected override async Task OnInitializedAsync()
     {
         homes = await Progress.GetMyProgressAsync(CancellationToken.None);
         notifications = await Progress.GetMyNotificationsAsync(CancellationToken.None);
+        foreach (var h in homes.Where(h => h.ReservationState is "Held" or "Confirmed"))
+        {
+            extras[h.ReservationId] = await Progress.GetOpenExtrasAsync(h.ReservationId, CancellationToken.None);
+        }
     }
 }

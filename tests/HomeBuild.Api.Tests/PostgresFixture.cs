@@ -77,6 +77,9 @@ public sealed class PostgresFixture : IAsyncInitializer, IAsyncDisposable
         await using var idempotency = new HomeBuild.Api.Idempotency.IdempotencyDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Idempotency.IdempotencyDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "idempotency")).UseSnakeCaseNamingConvention().Options);
         await idempotency.Database.MigrateAsync();
+        await using var extras = new HomeBuild.Api.Modules.Extras.ExtrasDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Extras.ExtrasDbContext>()
+            .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "extras")).UseSnakeCaseNamingConvention().Options);
+        await extras.Database.MigrateAsync(); // C10 Lab 1
         // C4 Lab 5: the test users' memberships, all in the demo tenant.
         tenancy.Memberships.AddRange(TestTokens.Members.Select(sub => new HomeBuild.Api.Tenancy.TenantMembership { Sub = sub, TenantId = HomeBuild.Api.Tenancy.Tenants.Demo }));
         await tenancy.SaveChangesAsync();
@@ -142,7 +145,7 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
         // C9 Lab 2: the API's user-secrets reach the test host too. Without these, a developer's real topic got every test's
         // events (two test MilestoneCompleted messages reached homebuild-payments). Tests use the in-memory bus; real AWS
         // tests opt in and build their own clients. As settings, not the collection above, so a test's own UseSetting wins.
-        foreach (var key in new[] { "Messaging:TopicArn", "Messaging:RoleArn", "Messaging:PaymentsQueueUrl", "Storage:BucketName", "Storage:UploadRoleArn",
+        foreach (var key in new[] { "Messaging:TopicArn", "Messaging:RoleArn", "Messaging:PaymentsQueueUrl", "Messaging:ExtrasQueueUrl", "Storage:BucketName", "Storage:UploadRoleArn",
             "Scheduling:QueueUrl", "Scheduling:QueueArn", "Scheduling:SchedulerRoleArn" })
         {
             builder.UseSetting(key, "");
