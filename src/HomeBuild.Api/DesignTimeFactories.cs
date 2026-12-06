@@ -65,3 +65,10 @@ internal sealed class ExtrasDbContextFactory : IDesignTimeDbContextFactory<HomeB
         .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "extras"))
         .UseSnakeCaseNamingConvention().Options);
 }
+
+internal sealed class AftercareDbContextFactory : IDesignTimeDbContextFactory<HomeBuild.Api.Modules.Aftercare.AftercareDbContext>
+{
+    public HomeBuild.Api.Modules.Aftercare.AftercareDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Aftercare.AftercareDbContext>()
+        .UseNpgsql(DesignTime.Connection, o => o.MigrationsHistoryTable("__ef_migrations_history", "aftercare"))
+        .UseSnakeCaseNamingConvention().Options);
+}

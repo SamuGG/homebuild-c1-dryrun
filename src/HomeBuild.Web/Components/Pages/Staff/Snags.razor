@@ -1,0 +1,46 @@
+@page "/staff/developments/{Id:guid}/snags"
+@attribute [Authorize(Roles = "site-manager")]
+@using HomeBuild.Web.Api
+@using HomeBuild.Web.Components.Forms
+@inject IAftercareClient Aftercare
+
+@* C10 Lab 3: the site manager's snag list for a development, with internal notes. Static SSR. *@
+<PageTitle>Snags</PageTitle>
+<h1 class="mb-4 text-2xl font-semibold">Snags</h1>
+<form method="get" class="mb-4">
+    <label for="state" class="font-medium">State</label>
+    <select id="state" name="state" class="ml-2 rounded border border-brand-200 px-2 py-1">
+        <option value="">All</option>
+        @foreach (var s in States)
+        {
+            <option value="@s" selected="@(s == State)">@SnagCard.Label(s)</option>
+        }
+    </select>
+    <button type="submit" class="ml-2 text-brand-700 underline">Show</button>
+</form>
+@if (snags is null)
+{
+    <p>Loading…</p>
+}
+else if (snags.Count == 0)
+{
+    <p>No snags.</p>
+}
+else
+{
+    <ul class="space-y-2" data-testid="snags">
+        @foreach (var snag in snags)
+        {
+            <SnagCard Snag="snag" Staff="true" />
+        }
+    </ul>
+}
+
+@code {
+    private static readonly string[] States = ["Draft", "Reported", "Acknowledged", "Scheduled", "Fixed", "SnagConfirmed", "Closed", "Disputed"];
+    [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery] public string? State { get; set; }
+    private IReadOnlyList<SnagView>? snags;
+
+    protected override async Task OnInitializedAsync() => snags = await Aftercare.GetSiteSnagsAsync(Id, State ?? "", CancellationToken.None);
+}

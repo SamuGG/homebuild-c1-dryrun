@@ -4,6 +4,7 @@
 @using HomeBuild.Web.Components.Forms
 @inject IProgressClient Progress
 @inject IExtrasClient Extras
+@inject IAftercareClient Aftercare
 
 @* C5 Lab 6: static SSR. The buyer's DTO only: no site notes, no internal stage codes. *@
 <PageTitle>My Home</PageTitle>
@@ -55,6 +56,10 @@ else
                 @* C10 Lab 1: extras open for this home; Lab 2: the basket and paying for it. *@
                 <ExtrasBasketForm ReservationId="h.ReservationId" Open="@extras.GetValueOrDefault(h.ReservationId, [])" Basket="@baskets.GetValueOrDefault(h.ReservationId)" />
             }
+            @if (packs.GetValueOrDefault(h.ReservationId) is { } pack)
+            {
+                <AftercareSection ReservationId="h.ReservationId" Pack="pack" Snags="@snags.GetValueOrDefault(h.ReservationId, [])" />
+            }
             <h3 class="mt-4 font-semibold">Documents</h3>
             <p class="text-ink-muted">Your documents will appear here.</p>
         </Card>
@@ -66,6 +71,8 @@ else
     private IReadOnlyList<BuyerNotification>? notifications;
     private readonly Dictionary<Guid, IReadOnlyList<OpenExtra>> extras = [];
     private readonly Dictionary<Guid, BasketView?> baskets = [];
+    private readonly Dictionary<Guid, HandoverPack> packs = [];
+    private readonly Dictionary<Guid, IReadOnlyList<SnagView>> snags = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -75,6 +82,11 @@ else
         {
             extras[h.ReservationId] = await Progress.GetOpenExtrasAsync(h.ReservationId, CancellationToken.None);
             baskets[h.ReservationId] = await Extras.GetBasketAsync(h.ReservationId, CancellationToken.None);
+            if (h.ReservationState == "Confirmed" && await Aftercare.GetHandoverAsync(h.ReservationId, CancellationToken.None) is { } pack)
+            {
+                packs[h.ReservationId] = pack;
+                snags[h.ReservationId] = await Aftercare.GetMySnagsAsync(h.ReservationId, CancellationToken.None);
+            }
         }
     }
 }

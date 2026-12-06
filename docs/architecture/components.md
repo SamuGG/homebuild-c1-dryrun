@@ -10,7 +10,8 @@ flowchart LR
         Sales["Sales<br/>reservations, deposits, buyer progress"]
         Construction["Construction<br/>BuildProgress, site assignments, diary, board"]
         Payments["Payments<br/>host for Payments.Core: stage payments"]
-        Extras["Extras<br/>stub: extras unlocked"]
+        Extras["Extras<br/>extras by milestone, basket, extras orders"]
+        Aftercare["Aftercare<br/>handover, snags and their lifecycle"]
         Notifications["Notifications<br/>reads the Lambda's S3 notifications for My Home"]
     end
 
@@ -32,7 +33,10 @@ flowchart LR
     Payments --> infra
     Construction -. "MilestoneCompleted" .-> events
     events -. "MilestoneCompleted" .-> Payments
-    events -. "MilestoneCompleted" .-> Extras
+    Extras -- "IReservationQueries" --> Sales
+    Payments -- "Stripe webhook: kind=extras → ExtrasCheckout" --> Extras
+    Aftercare -- "IReservationQueries" --> Sales
+    Aftercare -- "ISiteQueries" --> Construction
     Catalogue --> storage
     Construction --> storage
 ```

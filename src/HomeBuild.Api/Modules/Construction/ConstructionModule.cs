@@ -23,6 +23,7 @@ internal static class ConstructionModule
                 sp.GetRequiredService<HomeBuild.Api.Events.DomainEventDispatcher>()));
         services.AddScoped<HomeBuild.Api.Events.DomainEventDispatcher>();
         services.AddScoped<IBuildProgressQueries, BuildProgressQueries>();
+        services.AddScoped<ISiteQueries, SiteQueries>(); // C10 Lab 3
         services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, SiteAccessHandler>();
         services.AddSingleton<HomeBuild.Api.Storage.UploadSigner>();
 

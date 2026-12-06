@@ -13,6 +13,8 @@ public static class MessageTypes
     public const string ReservationExpired = nameof(ReservationExpired);
     public const string ExtrasUnlocked = nameof(ExtrasUnlocked); // C10 Lab 1
     public const string ExtrasPaid = nameof(ExtrasPaid); // C10 Lab 2
+    public const string HandoverCompleted = nameof(HandoverCompleted); // C10 Lab 3
+    public const string SnagReported = nameof(SnagReported); // C10 Lab 3
 
     // C9 Lab 5: sent by EventBridge Scheduler to homebuild-scheduled. A schedule's SQS target can't set message attributes,
     // so these carry their type in the body (ScheduledMessage.Type), not in the `type` attribute.
@@ -52,3 +54,9 @@ public sealed record ExtrasUnlockedMessage(Guid TenantId, Guid UnitId, Guid Deve
 /// </summary>
 public sealed record ExtrasPaidMessage(Guid TenantId, Guid UnitId, Guid ReservationId, Guid BasketId, string SessionId,
     IReadOnlyList<string> Extras, long AmountMinor, string Currency, DateTimeOffset PaidAt);
+
+/// <summary>C10 Lab 3: a home was handed over; its defects period runs until <paramref name="DefectsPeriodEndsOn"/>.</summary>
+public sealed record HandoverCompletedMessage(Guid TenantId, Guid UnitId, Guid ReservationId, Guid DevelopmentId, DateTimeOffset HandedOverAt, DateOnly DefectsPeriodEndsOn);
+
+/// <summary>C10 Lab 3: a buyer reported a snag (Draft → Reported). Lab 5's reminder starts from it.</summary>
+public sealed record SnagReportedMessage(Guid TenantId, Guid SnagId, Guid UnitId, Guid DevelopmentId, string Area, string Severity, DateTimeOffset ReportedAt);
