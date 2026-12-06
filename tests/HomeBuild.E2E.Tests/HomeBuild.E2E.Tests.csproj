@@ -10,6 +10,7 @@
     <PackageReference Include="TUnit" />
     <PackageReference Include="TUnit.Playwright" />
     <PackageReference Include="Npgsql" />
+    <PackageReference Include="Stripe.net" /><!-- C10 Lab 6: the API version the webhook endpoint expects -->
   </ItemGroup>
 
   <ItemGroup>

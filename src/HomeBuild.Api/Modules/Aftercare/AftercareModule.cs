@@ -31,6 +31,7 @@ internal static class AftercareModule
                 sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         services.AddOutboxRelay<AftercareDbContext>();
         services.Configure<AftercareOptions>(configuration.GetSection("Aftercare"));
+        services.AddAftercareClock(); // C10 Lab 6
         services.AddScoped<Snags>();
         // C10 Lab 5: the time rules, reminders on the scheduled queue (in memory without the scheduling stack's outputs).
         services.AddSingleton(sp => new HomeBuild.Domain.Aftercare.AftercareTime(
