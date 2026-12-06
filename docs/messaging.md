@@ -58,3 +58,17 @@ within the host's 30-second shutdown timeout, and releases buffered ones (visibi
 The worker's user-secrets: `ConnectionStrings:HomeBuild` (as `homebuild_app`), `Messaging:TopicArn`, `Messaging:RoleArn`
 and `Contracts:RoleArn` (`homebuild-worker-contracts`), `Contracts:QueueUrl`, `Contracts:BucketName`. Run
 `dotnet ef database update --project src/HomeBuild.Workers` with the owner's connection to create the schema.
+
+## Scheduled work (C9 Lab 5)
+
+`HomeBuild-Scheduling` adds the `homebuild-scheduled` queue (DLQ after 5 receives), the `homebuild` schedule group and the `homebuild-scheduler` role, which EventBridge Scheduler assumes to send to that queue and nowhere else. A schedule's SQS target can't set message attributes, so the type is in the body: `{"type":"ReservationExpiryDue","tenantId":…,"reservationId":…}`.
+
+| Schedule | When | Handler (`ScheduledConsumer`, in the API) |
+| --- | --- | --- |
+| `reservation-{id}` (one-time, deletes itself) | the hold's end | expires the reservation if still held and due; `ReservationExpired` through Sales' outbox |
+| `homebuild-reconcile-nightly` | 02:30 Europe/London | C8's Stripe comparison (last two days, summary logged); expires overdue held reservations whose schedule never fired |
+| `homebuild-cleanup-hourly` | :05 every hour | idempotency keys older than 24 h; outbox rows published more than 7 days ago |
+
+The API creates a reservation's schedule after the commit and deletes it after a payment or a cancellation commits, both on a best-effort basis: every handler reads current state, so a schedule that fires late, twice or after a payment changes nothing. API settings: `Scheduling:QueueUrl`, `Scheduling:QueueArn`, `Scheduling:SchedulerRoleArn` (user-secrets).
+
+Pause the recurring schedules between labs: `aws scheduler update-schedule … --state DISABLED` (an unchanged `cdk deploy` doesn't re-enable them).

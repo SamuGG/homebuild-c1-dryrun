@@ -163,7 +163,7 @@ public sealed class OutboxTests(PostgresFixture postgres)
         await using (var scope = api.Services.CreateAsyncScope())
         {
             scope.ServiceProvider.GetRequiredService<TenantContext>().TenantId = Tenants.Demo;
-            var (expired, _) = await scope.ServiceProvider.GetRequiredService<HomeBuild.Api.Modules.Sales.ReservationExpiry>().ExpireStaleAsync(DateTimeOffset.UtcNow, cancellationToken);
+            var expired = await scope.ServiceProvider.GetRequiredService<HomeBuild.Api.Modules.Sales.ReservationExpiry>().ExpireOverdueAsync(Tenants.Demo, DateTimeOffset.UtcNow, cancellationToken);
             await Assert.That(expired).IsEqualTo(1);
         }
 

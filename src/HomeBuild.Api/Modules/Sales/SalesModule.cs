@@ -27,6 +27,14 @@ internal static class SalesModule
         services.AddSingleton<RaceWindow>();
         // Scoped: works through the scoped SalesDbContext.
         services.AddScoped<ReservationExpiry>();
+        // C9 Lab 5: one-time expiry schedules on EventBridge Scheduler when Scheduling:QueueArn is set, otherwise in memory.
+        // Chosen at resolve time from the options, so a test host's overrides win over a developer's user-secrets.
+        services.Configure<SchedulingOptions>(configuration.GetSection("Scheduling"));
+        services.AddSingleton<InMemoryReservationSchedules>();
+        services.AddSingleton<IReservationSchedules>(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<SchedulingOptions>>().Value.UsesAws
+            ? ActivatorUtilities.CreateInstance<EventBridgeReservationSchedules>(sp)
+            : sp.GetRequiredService<InMemoryReservationSchedules>());
+        services.AddScoped<ReservationScheduling>();
         // Keyed singletons: stateless strategies, chosen per development by its DepositStrategy key.
         services.AddKeyedSingleton<IMinimumDepositStrategy, FixedMinimumDeposit>("fixed");
         services.AddKeyedSingleton<IMinimumDepositStrategy, PercentageMinimumDeposit>("percentage");

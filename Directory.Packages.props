@@ -8,6 +8,7 @@
     <PackageVersion Include="TUnit.Core" Version="1.90.2" />
     <PackageVersion Include="TUnit.Playwright" Version="1.90.2" />
     <PackageVersion Include="AWSSDK.S3" Version="4.1.3" />
+    <PackageVersion Include="AWSSDK.Scheduler" Version="4.1.1.3" />
     <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.1.1" />
     <PackageVersion Include="AWSSDK.SimpleNotificationService" Version="4.1.0.3" />
     <PackageVersion Include="AWSSDK.SQS" Version="4.1.0.3" />

@@ -1,0 +1,86 @@
+using Amazon.CDK;
+using Amazon.CDK.AWS.IAM;
+using Amazon.CDK.AWS.Scheduler;
+using Amazon.CDK.AWS.SQS;
+using Constructs;
+
+namespace Infra;
+
+#pragma warning disable CA1711 // CDK names stacks "...Stack" by convention
+public sealed class SchedulingStack : Stack
+#pragma warning restore CA1711
+{
+    public SchedulingStack(Construct scope, string id, IStackProps props, IRole apiRole) : base(scope, id, props)
+    {
+        var dlq = new Queue(this, "ScheduledDlq", new QueueProps
+        {
+            QueueName = "homebuild-scheduled-dlq",
+            RetentionPeriod = Duration.Days(14),
+            Encryption = QueueEncryption.SQS_MANAGED,
+            EnforceSSL = true,
+        });
+        var queue = new Queue(this, "Scheduled", new QueueProps
+        {
+            QueueName = "homebuild-scheduled",
+            VisibilityTimeout = Duration.Seconds(300), // reconciliation reads Stripe and every tenant
+            Encryption = QueueEncryption.SQS_MANAGED,
+            EnforceSSL = true,
+            DeadLetterQueue = new DeadLetterQueue { Queue = dlq, MaxReceiveCount = 5 },
+        });
+
+        // Individual schedules can't be tagged; the group can, and the teardown finds schedules through it.
+        var group = new CfnScheduleGroup(this, "Group", new CfnScheduleGroupProps
+        {
+            Name = "homebuild",
+            Tags = [new CfnTag { Key = "project", Value = "homebuild" }, new CfnTag { Key = "lab", Value = "c09" }],
+        });
+
+        // EventBridge Scheduler assumes this role to deliver; it may send to one queue and nothing else.
+        var schedulerRole = new Role(this, "SchedulerRole", new RoleProps
+        {
+            RoleName = "homebuild-scheduler",
+            AssumedBy = new ServicePrincipal("scheduler.amazonaws.com"),
+        });
+        queue.GrantSendMessages(schedulerRole);
+
+        // The API creates and deletes one-time schedules in its group, hands them the role above, and consumes the queue.
+        apiRole.AddToPrincipalPolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "ManageReservationSchedules",
+            Actions = ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:GetSchedule"],
+            Resources = [Arn.Format(new ArnComponents { Service = "scheduler", Resource = "schedule", ResourceName = "homebuild/*" }, this)],
+        }));
+        apiRole.AddToPrincipalPolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Sid = "PassOnlyTheSchedulerRole",
+            Actions = ["iam:PassRole"],
+            Resources = [schedulerRole.RoleArn],
+        }));
+        queue.GrantConsumeMessages(apiRole);
+
+        Recurring("homebuild-reconcile-nightly", "cron(30 2 * * ? *)", "ReconciliationDue");
+        Recurring("homebuild-cleanup-hourly", "cron(5 * * * ? *)", "CleanupDue");
+
+        void Recurring(string name, string expression, string type)
+        {
+            var schedule = new CfnSchedule(this, name, new CfnScheduleProps
+            {
+                Name = name,
+                GroupName = group.Name,
+                ScheduleExpression = expression,
+                ScheduleExpressionTimezone = "Europe/London",
+                FlexibleTimeWindow = new CfnSchedule.FlexibleTimeWindowProperty { Mode = "OFF" },
+                Target = new CfnSchedule.TargetProperty
+                {
+                    Arn = queue.QueueArn,
+                    RoleArn = schedulerRole.RoleArn,
+                    Input = $$"""{"type":"{{type}}"}""",
+                },
+            });
+            schedule.Node.AddDependency(group);
+        }
+
+        _ = new CfnOutput(this, "ScheduledQueueUrl", new CfnOutputProps { Value = queue.QueueUrl });
+        _ = new CfnOutput(this, "SchedulerRoleArn", new CfnOutputProps { Value = schedulerRole.RoleArn });
+    }
+}

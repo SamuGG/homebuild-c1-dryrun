@@ -142,7 +142,8 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
         // C9 Lab 2: the API's user-secrets reach the test host too. Without these, a developer's real topic got every test's
         // events (two test MilestoneCompleted messages reached homebuild-payments). Tests use the in-memory bus; real AWS
         // tests opt in and build their own clients. As settings, not the collection above, so a test's own UseSetting wins.
-        foreach (var key in new[] { "Messaging:TopicArn", "Messaging:RoleArn", "Messaging:PaymentsQueueUrl", "Storage:BucketName", "Storage:UploadRoleArn" })
+        foreach (var key in new[] { "Messaging:TopicArn", "Messaging:RoleArn", "Messaging:PaymentsQueueUrl", "Storage:BucketName", "Storage:UploadRoleArn",
+            "Scheduling:QueueUrl", "Scheduling:QueueArn", "Scheduling:SchedulerRoleArn" })
         {
             builder.UseSetting(key, "");
         }

@@ -14,5 +14,6 @@ var domainPrefix = app.Node.TryGetContext("domainPrefix") as string
 _ = new IdentityStack(app, "HomeBuild-Identity", new StackProps { Env = env }, domainPrefix);
 // C5 Lab 7. Dry run on a shared account: deployed as HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).
 var storage = new StorageStack(app, "HomeBuild-Storage-C5", new StackProps { Env = env }, webOrigins: ["http://localhost:5266"]);
-_ = new MessagingStack(app, "HomeBuild-Messaging", new StackProps { Env = env }, storage.Bucket.BucketName);
+var messaging = new MessagingStack(app, "HomeBuild-Messaging", new StackProps { Env = env }, storage.Bucket.BucketName);
+_ = new SchedulingStack(app, "HomeBuild-Scheduling", new StackProps { Env = env }, messaging.ApiRole);
 app.Synth();

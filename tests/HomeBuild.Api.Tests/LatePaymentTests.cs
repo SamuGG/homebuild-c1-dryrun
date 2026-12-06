@@ -32,12 +32,12 @@ public sealed class LatePaymentTests(PostgresFixture postgres)
         return JsonElement.Parse(await response.Content.ReadAsStringAsync(cancellationToken)).GetProperty("id").GetGuid();
     }
 
-    /// <summary>The hold passes: C3's expiry (C9 schedules it) runs as if eight days later.</summary>
+    /// <summary>The hold passes: C9's expiry handler runs as if eight days later (reconciliation's overdue pass).</summary>
     private static async Task ExpireHoldsAsync(ApiFactory api, CancellationToken cancellationToken)
     {
         await using var scope = api.Services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<TenantContext>().TenantId = Tenants.Demo;
-        await scope.ServiceProvider.GetRequiredService<ReservationExpiry>().ExpireStaleAsync(DateTimeOffset.UtcNow.AddDays(8), cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<ReservationExpiry>().ExpireOverdueAsync(Tenants.Demo, DateTimeOffset.UtcNow.AddDays(8), cancellationToken);
     }
 
     private static async Task<HttpStatusCode> PayAsync(ApiFactory api, string eventId, string sessionId, Guid reservation, CancellationToken cancellationToken)
