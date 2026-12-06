@@ -1,14 +1,14 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
-namespace HomeBuild.Api.Messaging;
+namespace HomeBuild.Messaging;
 
 /// <summary>
 /// C9 Lab 2: a message written in the same transaction as the change it reports, published later by <see cref="OutboxRelay{TContext}"/>.
 /// One <c>outbox_messages</c> table per publishing module schema. No row-level security: the relay has no tenant and reads
 /// every tenant's rows; the tenant travels in the payload.
 /// </summary>
-internal sealed class OutboxMessage
+public sealed class OutboxMessage
 {
     public Guid Id { get; init; }
 
@@ -36,7 +36,7 @@ internal sealed class OutboxMessage
     };
 }
 
-internal interface IHasOutbox
+public interface IHasOutbox
 {
     DbSet<OutboxMessage> OutboxMessages { get; }
 
@@ -44,12 +44,12 @@ internal interface IHasOutbox
     string OutboxSchema { get; }
 }
 
-internal static class MessageJson
+public static class MessageJson
 {
     public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 }
 
-internal static class OutboxModel
+public static class OutboxModel
 {
     public static void AddOutbox(this ModelBuilder modelBuilder) => modelBuilder.Entity<OutboxMessage>(o =>
     {

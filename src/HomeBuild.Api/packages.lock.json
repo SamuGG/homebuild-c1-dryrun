@@ -49,24 +49,6 @@
           "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
         }
       },
-      "AWSSDK.SimpleNotificationService": {
-        "type": "Direct",
-        "requested": "[4.1.0.3, )",
-        "resolved": "4.1.0.3",
-        "contentHash": "zxfcCli9FMuRvGsZSHyleWcoYR6mvmDB3pSxDUV7gHXVprI+fqPoMcmzoAfBzQS+wYzBDL20eV2axDf3e3Zl6g==",
-        "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
-        }
-      },
-      "AWSSDK.SQS": {
-        "type": "Direct",
-        "requested": "[4.1.0.3, )",
-        "resolved": "4.1.0.3",
-        "contentHash": "V/87vHbRHhgbeqf8dDLKbCkTS9H7DTzGAnX/Y+Tuzkz88MOM9nbLez6e2R7jvYQiZx9bC6uV4pQ9Xr9GkRI6+w==",
-        "dependencies": {
-          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
-        }
-      },
       "EFCore.NamingConventions": {
         "type": "Direct",
         "requested": "[11.0.0, )",
@@ -453,6 +435,16 @@
       "homebuild.domain": {
         "type": "Project"
       },
+      "homebuild.messaging": {
+        "type": "Project",
+        "dependencies": {
+          "AWSSDK.SQS": "[4.1.0.3, )",
+          "AWSSDK.SecurityToken": "[4.1.1.1, )",
+          "AWSSDK.SimpleNotificationService": "[4.1.0.3, )",
+          "HomeBuild.Messaging.Contracts": "[1.0.0, )",
+          "Microsoft.EntityFrameworkCore.Relational": "[11.0.0, )"
+        }
+      },
       "homebuild.messaging.contracts": {
         "type": "Project"
       },
@@ -468,6 +460,24 @@
           "HomeBuild.Payments.Core": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )",
           "Stripe.net": "[53.2.0, )"
+        }
+      },
+      "AWSSDK.SimpleNotificationService": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.0.3, )",
+        "resolved": "4.1.0.3",
+        "contentHash": "zxfcCli9FMuRvGsZSHyleWcoYR6mvmDB3pSxDUV7gHXVprI+fqPoMcmzoAfBzQS+wYzBDL20eV2axDf3e3Zl6g==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
+        }
+      },
+      "AWSSDK.SQS": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.0.3, )",
+        "resolved": "4.1.0.3",
+        "contentHash": "V/87vHbRHhgbeqf8dDLKbCkTS9H7DTzGAnX/Y+Tuzkz88MOM9nbLez6e2R7jvYQiZx9bC6uV4pQ9Xr9GkRI6+w==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.3, 5.0.0)"
         }
       },
       "Npgsql": {

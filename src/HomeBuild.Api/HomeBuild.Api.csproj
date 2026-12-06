@@ -5,6 +5,7 @@
     <ProjectReference Include="..\Payments\HomeBuild.Payments.Core\HomeBuild.Payments.Core.csproj" />
     <ProjectReference Include="..\Payments\HomeBuild.Payments.Infrastructure\HomeBuild.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\HomeBuild.Messaging.Contracts\HomeBuild.Messaging.Contracts.csproj" />
+    <ProjectReference Include="..\HomeBuild.Messaging\HomeBuild.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -13,8 +14,6 @@
     <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="AWSSDK.SecurityToken" />
-    <PackageReference Include="AWSSDK.SimpleNotificationService" />
-    <PackageReference Include="AWSSDK.SQS" />
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

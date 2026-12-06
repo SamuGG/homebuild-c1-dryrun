@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using HomeBuild.Api.Events;
 using HomeBuild.Api.Messaging;
+using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Extras;

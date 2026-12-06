@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- C9 Lab 3: the outbox, the relay, publishing, queues and the inbox, shared by the API and the worker host. -->
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.SecurityToken" />
+    <PackageReference Include="AWSSDK.SimpleNotificationService" />
+    <PackageReference Include="AWSSDK.SQS" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HomeBuild.Messaging.Contracts\HomeBuild.Messaging.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -5,13 +5,13 @@ using Amazon.SQS;
 using Amazon.SQS.Model;
 using HomeBuild.Messaging.Contracts;
 
-namespace HomeBuild.Api.Messaging;
+namespace HomeBuild.Messaging;
 
 /// <summary>C9 Lab 2: a received message. <see cref="MessageId"/> is the outbox row's ID (the <c>message_id</c> attribute), not SQS's.</summary>
-internal sealed record ReceivedMessage(string ReceiptHandle, Guid MessageId, string Type, string Body, int ReceiveCount);
+public sealed record ReceivedMessage(string ReceiptHandle, Guid MessageId, string Type, string Body, int ReceiveCount);
 
 /// <summary>The SQS operations a consumer uses, so CI can run consumers on the in-memory bus.</summary>
-internal interface IQueueClient
+public interface IQueueClient
 {
     Task<IReadOnlyList<ReceivedMessage>> ReceiveAsync(string queue, int maxMessages, TimeSpan wait, CancellationToken cancellationToken);
 
@@ -20,7 +20,7 @@ internal interface IQueueClient
     Task ChangeVisibilityAsync(string queue, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken);
 }
 
-internal sealed class SqsQueueClient(MessagingOptions options) : IQueueClient, IDisposable
+public sealed class SqsQueueClient(MessagingOptions options) : IQueueClient, IDisposable
 {
     private readonly AmazonSQSClient sqs = new(MessagingCredentials.For(options), RegionEndpoint.GetBySystemName(options.Region));
 
@@ -56,7 +56,7 @@ internal sealed class SqsQueueClient(MessagingOptions options) : IQueueClient, I
 /// A received message is in flight until deleted; changing its visibility returns it to the queue. Queues are named
 /// <c>homebuild-{name}</c> as in AWS.
 /// </summary>
-internal sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
+public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
 {
     public static readonly IReadOnlyDictionary<string, string[]> Routes = new Dictionary<string, string[]>
     {
@@ -69,6 +69,16 @@ internal sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
     private readonly ConcurrentDictionary<string, Channel<Envelope>> queues = new();
     private readonly ConcurrentDictionary<string, (string Queue, Envelope Envelope)> inFlight = new();
     private readonly ConcurrentQueue<(Guid MessageId, string Type, string Payload)> published = new();
+
+    private int deleted;
+
+    /// <summary>Messages waiting in the queue (not received, or released).</summary>
+    public int Waiting(string queue) => Queue(queue).Reader.Count;
+
+    /// <summary>Messages received from the queue and neither deleted nor released.</summary>
+    public int InFlight(string queue) => inFlight.Values.Count(m => m.Queue == queue);
+
+    public int Deleted => Volatile.Read(ref deleted);
 
     /// <summary>Every publish, in order, duplicates included.</summary>
     public IReadOnlyCollection<(Guid MessageId, string Type, string Payload)> Published => published;
@@ -112,7 +122,11 @@ internal sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
 
     public Task DeleteAsync(string queue, string receiptHandle, CancellationToken cancellationToken)
     {
-        inFlight.TryRemove(receiptHandle, out _);
+        if (inFlight.TryRemove(receiptHandle, out _))
+        {
+            Interlocked.Increment(ref deleted);
+        }
+
         return Task.CompletedTask;
     }
 

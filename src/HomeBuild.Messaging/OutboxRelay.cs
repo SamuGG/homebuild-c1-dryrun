@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace HomeBuild.Api.Messaging;
+namespace HomeBuild.Messaging;
 
 /// <summary>
 /// C9 Lab 2: publishes one module's outbox. Each batch is one transaction: select up to 50 unpublished rows in order with
@@ -9,7 +12,7 @@ namespace HomeBuild.Api.Messaging;
 /// transaction, on purpose: the row locks keep concurrent relays apart, and a crash between publish and commit leaves the
 /// rows unpublished, so they are published again (a duplicate, which consumers expect), never lost.
 /// </summary>
-internal sealed partial class OutboxRelay<TContext>(IServiceScopeFactory scopes, IMessagePublisher publisher, TimeProvider clock,
+public sealed partial class OutboxRelay<TContext>(IServiceScopeFactory scopes, IMessagePublisher publisher, TimeProvider clock,
     IOptions<MessagingOptions> options, ILogger<OutboxRelay<TContext>> logger) : BackgroundService
     where TContext : DbContext, IHasOutbox
 {

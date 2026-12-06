@@ -1,5 +1,6 @@
 using System.Data.Common;
 using HomeBuild.Api.Messaging;
+using HomeBuild.Messaging;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;

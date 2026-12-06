@@ -1,4 +1,5 @@
 using HomeBuild.Api.Messaging;
+using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;

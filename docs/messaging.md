@@ -34,3 +34,27 @@ where there is one. One relay per outbox (`OutboxRelay<TContext>`) publishes up 
 SKIP LOCKED`, sending `message_id` (the row's ID) and `type` as message attributes. Settings: `Messaging:TopicArn`,
 `Messaging:RoleArn` (`homebuild-api-messaging`), `Messaging:PaymentsQueueUrl`; with no topic the API uses the in-memory bus,
 which routes as the table above. Test hosts always use the in-memory bus and have the relays off unless a test turns them on.
+
+## The worker host and the contract consumer (C9 Lab 3)
+
+`HomeBuild.Messaging` holds what the API and the worker share: the outbox and relay, the publisher, the queue client (SQS or
+in memory), the inbox and `QueueConsumer`. `HomeBuild.Workers` is a separate host with one `BackgroundService` per queue,
+registered with `AddSingleton<IHostedService>` (not `AddHostedService`, which keeps one per type). It owns only the
+`contracts` schema and never touches a module's tables.
+
+`ContractConsumer` reads `homebuild-contracts` (`DepositPaid`):
+
+1. writes the contract pack to `contracts/{tenantId}/{reservationId}.pdf` in C5's bucket (outside any transaction; a retry
+   overwrites the same key);
+2. in one transaction, with `app.tenant_id` set from the message: inserts `inbox_messages` (key: `message_id`, the outbox
+   row's ID), the contract (one per reservation) and `ContractIssued` in `contracts.outbox_messages`; a duplicate hits a key
+   and changes nothing;
+3. deletes the message only after that commit.
+
+`QueueConsumer` long-polls (20 s, up to 10 messages) into a bounded channel read by a fixed number of processors (4), so a
+burst waits in the queue, not in memory or the connection pool. On shutdown it stops receiving, finishes in-flight messages
+within the host's 30-second shutdown timeout, and releases buffered ones (visibility 0).
+
+The worker's user-secrets: `ConnectionStrings:HomeBuild` (as `homebuild_app`), `Messaging:TopicArn`, `Messaging:RoleArn`
+and `Contracts:RoleArn` (`homebuild-worker-contracts`), `Contracts:QueueUrl`, `Contracts:BucketName`. Run
+`dotnet ef database update --project src/HomeBuild.Workers` with the owner's connection to create the schema.

@@ -16,9 +16,12 @@ public sealed class ReferenceTests
         ["HomeBuild.Payments.Core"] = ["HomeBuild.Domain"],
         ["HomeBuild.Payments.Infrastructure"] = ["HomeBuild.Payments.Core"],
         // C7 Lab 6: the API hosts Payments, so as composition root it references the adapters too.
-        ["HomeBuild.Api"] = ["HomeBuild.Domain", "HomeBuild.Messaging.Contracts", "HomeBuild.Payments.Core", "HomeBuild.Payments.Infrastructure"],
+        ["HomeBuild.Api"] = ["HomeBuild.Domain", "HomeBuild.Messaging", "HomeBuild.Messaging.Contracts", "HomeBuild.Payments.Core", "HomeBuild.Payments.Infrastructure"],
         // C9 Lab 2: message contracts are plain values, readable by any process without the publisher's assembly.
         ["HomeBuild.Messaging.Contracts"] = [],
+        // C9 Lab 3: the outbox, relay and queues, shared by the API and the worker host, which can't reference the API.
+        ["HomeBuild.Messaging"] = ["HomeBuild.Messaging.Contracts"],
+        ["HomeBuild.Workers"] = ["HomeBuild.Messaging", "HomeBuild.Messaging.Contracts"],
         ["HomeBuild.Web"] = [],
     };
 

@@ -5,15 +5,15 @@ using Amazon.SecurityToken;
 using Amazon.SimpleNotificationService;
 using Amazon.SimpleNotificationService.Model;
 
-namespace HomeBuild.Api.Messaging;
+namespace HomeBuild.Messaging;
 
 /// <summary>C9 Lab 2: one outbox row, published with its ID and type as message attributes (the filter policies route on type).</summary>
-internal interface IMessagePublisher
+public interface IMessagePublisher
 {
     Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken);
 }
 
-internal sealed class MessagingOptions
+public sealed class MessagingOptions
 {
     /// <summary>The <c>HomeBuild-Messaging</c> topic. Unset: the in-memory bus (tests, CI, a machine without AWS).</summary>
     public string? TopicArn { get; set; }
@@ -35,7 +35,7 @@ internal sealed class MessagingOptions
 }
 
 /// <summary>Credentials of the configured role, refreshed by the SDK before they expire; the caller's own without a role.</summary>
-internal static class MessagingCredentials
+public static class MessagingCredentials
 {
     public static AWSCredentials For(MessagingOptions options) =>
         string.IsNullOrEmpty(options.RoleArn)
@@ -44,7 +44,7 @@ internal static class MessagingCredentials
                 new AssumeRoleAWSCredentialsOptions { DurationSeconds = 3600 });
 }
 
-internal sealed class SnsMessagePublisher(MessagingOptions options) : IMessagePublisher, IDisposable
+public sealed class SnsMessagePublisher(MessagingOptions options) : IMessagePublisher, IDisposable
 {
     private readonly AmazonSimpleNotificationServiceClient sns = new(MessagingCredentials.For(options), RegionEndpoint.GetBySystemName(options.Region));
 
