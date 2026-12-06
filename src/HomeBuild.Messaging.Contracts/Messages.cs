@@ -21,3 +21,6 @@ public sealed record DepositPaidMessage(Guid TenantId, Guid ReservationId, Guid?
 
 /// <summary>Sales: a held reservation expired.</summary>
 public sealed record ReservationExpiredMessage(Guid TenantId, Guid ReservationId, Guid UnitId, DateTimeOffset ExpiredAt);
+
+/// <summary>Contracts (worker host): the contract pack for a reservation is ready at <see cref="DocumentKey"/>.</summary>
+public sealed record ContractIssuedMessage(Guid TenantId, Guid ReservationId, Guid UnitId, string DocumentKey, DateTimeOffset IssuedAt);

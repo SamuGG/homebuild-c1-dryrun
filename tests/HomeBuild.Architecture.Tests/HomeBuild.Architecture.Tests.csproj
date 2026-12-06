@@ -15,6 +15,9 @@
     <ProjectReference Include="..\..\src\HomeBuild.Web\HomeBuild.Web.csproj" />
     <ProjectReference Include="..\..\src\Payments\HomeBuild.Payments.Core\HomeBuild.Payments.Core.csproj" />
     <ProjectReference Include="..\..\src\Payments\HomeBuild.Payments.Infrastructure\HomeBuild.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\HomeBuild.Workers\HomeBuild.Workers.csproj" />
+    <ProjectReference Include="..\..\src\HomeBuild.Messaging\HomeBuild.Messaging.csproj" />
+    <ProjectReference Include="..\..\src\HomeBuild.Messaging.Contracts\HomeBuild.Messaging.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

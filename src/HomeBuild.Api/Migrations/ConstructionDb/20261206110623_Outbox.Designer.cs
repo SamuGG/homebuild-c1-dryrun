@@ -27,7 +27,7 @@ partial class _20261206110623_Outbox
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("HomeBuild.Api.Messaging.OutboxMessage", b =>
+        modelBuilder.Entity("HomeBuild.Messaging.OutboxMessage", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
