@@ -11,7 +11,7 @@ flowchart LR
         Construction["Construction<br/>BuildProgress, site assignments, diary, board"]
         Payments["Payments<br/>host for Payments.Core: stage payments"]
         Extras["Extras<br/>stub: extras unlocked"]
-        Notifications["Notifications<br/>stub: buyer messages"]
+        Notifications["Notifications<br/>reads the Lambda's S3 notifications for My Home"]
     end
 
     subgraph shared [Shared in HomeBuild.Api]
@@ -33,7 +33,6 @@ flowchart LR
     Construction -. "MilestoneCompleted" .-> events
     events -. "MilestoneCompleted" .-> Payments
     events -. "MilestoneCompleted" .-> Extras
-    events -. "MilestoneCompleted" .-> Notifications
     Catalogue --> storage
     Construction --> storage
 ```

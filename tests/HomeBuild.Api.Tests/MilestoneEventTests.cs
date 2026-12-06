@@ -8,7 +8,6 @@ using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Extras;
-using HomeBuild.Api.Modules.Notifications;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
@@ -72,9 +71,9 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
             }
         }
 
-        // C9 Lab 2: two in-process handlers remain (Extras, Notifications); Payments consumes the queue, so deliver its
-        // message twice the same way.
-        await Assert.That(handlers.Distinct().Count()).IsEqualTo(2);
+        // C9 Lab 2: Payments consumes the queue, so deliver its message twice the same way. C9 Lab 6: Notifications moved to the
+        // Lambda (NotificationHandlerTests), so Extras is the one in-process handler left.
+        await Assert.That(handlers.Distinct().Count()).IsEqualTo(1);
         var consumer = api.Services.GetRequiredService<PaymentsConsumer>();
         var message = new ReceivedMessage("r", Guid.CreateVersion7(), MessageTypes.MilestoneCompleted,
             System.Text.Json.JsonSerializer.Serialize(new MilestoneCompletedMessage(Tenants.Demo, completed.UnitId.Value, "Roof", completed.CompletedAt, 1), MessageJson.Options), 1);
@@ -82,7 +81,6 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         await consumer.HandleAsync(message with { ReceiveCount = 2 }, cancellationToken);
         await Assert.That(await StagePaymentsAsync(api.ConnectionString, cancellationToken)).IsEquivalentTo([("Roof", 79_500.00m, "GBP")]);
         await Assert.That(api.Services.GetRequiredService<ExtrasUnlocks>().All.Count(u => u.UnitId == completed.UnitId)).IsEqualTo(1);
-        await Assert.That(api.Services.GetRequiredService<BuyerMessages>().All.Count(m => m.UnitId == completed.UnitId)).IsEqualTo(1);
     }
 
     [Test]
@@ -117,7 +115,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         }
     }
 
-    /// <summary>C7 Lab 5 Break: a handler that throws, registered before Extras' and Notifications'.</summary>
+    /// <summary>C7 Lab 5 Break: a handler that throws, registered before Extras'.</summary>
     private sealed class ThrowingHandler : IDomainEventHandler<MilestoneCompleted>
     {
         public Task HandleAsync(MilestoneCompleted domainEvent, CancellationToken cancellationToken) =>
@@ -143,7 +141,6 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         // The stage payment arrives through the outbox and the payments queue, unaffected by the in-process failure.
         await Assert.That(await OutboxTests.EventuallyAsync(() => StagePaymentsAsync(api.ConnectionString, cancellationToken), r => r.Count > 0, cancellationToken)).Count().IsEqualTo(1);
         await Assert.That(api.Services.GetRequiredService<ExtrasUnlocks>().All).Count().IsEqualTo(1);
-        await Assert.That(api.Services.GetRequiredService<BuyerMessages>().All).Count().IsEqualTo(1);
         await using var connection = new NpgsqlConnection(api.ConnectionString);
         await connection.OpenAsync(cancellationToken);
         await using var status = new NpgsqlCommand($"SELECT milestones->2->>'Status' FROM construction.build_progress WHERE unit_id = '{Plot2}'", connection);
