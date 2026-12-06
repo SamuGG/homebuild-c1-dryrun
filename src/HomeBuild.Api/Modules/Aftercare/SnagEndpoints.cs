@@ -46,7 +46,7 @@ internal static class SnagEndpoints
             : await db.Handovers.AsNoTracking().FirstOrDefaultAsync(h => h.ReservationId == reservationId.Value, cancellationToken);
     }
 
-    static async Task<Results<Created<BuyerSnag>, NotFound, Conflict<ProblemDetails>>> Create(ReservationId reservationId, NewSnag body, ClaimsPrincipal user,
+    static async Task<Results<Created<BuyerSnag>, NotFound, Conflict<ProblemDetails>, ProblemHttpResult>> Create(ReservationId reservationId, NewSnag body, ClaimsPrincipal user,
         IReservationQueries reservations, AftercareDbContext db, Snags snags, CancellationToken cancellationToken)
     {
         if (await OwnHandoverAsync(reservationId, user, reservations, db, cancellationToken) is not { } handover)
@@ -58,6 +58,10 @@ internal static class SnagEndpoints
         {
             SnagOutcome.Done done => TypedResults.Created($"/v2/snags/{done.Snag.Id}", BuyerSnag.From(done.Snag)),
             SnagOutcome.Refused refused => TypedResults.Conflict(new ProblemDetails { Title = "The snag can't be reported", Detail = refused.Reason }),
+            SnagOutcome.Invalid invalid => TypedResults.Problem(new HttpValidationProblemDetails(new Dictionary<string, string[]> { [invalid.Field] = [invalid.Reason] })
+            {
+                Title = "The snag can't be reported", Detail = invalid.Reason, Status = StatusCodes.Status422UnprocessableEntity,
+            }),
             _ => TypedResults.NotFound(),
         };
     }

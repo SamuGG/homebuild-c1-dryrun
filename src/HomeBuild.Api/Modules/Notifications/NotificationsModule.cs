@@ -88,6 +88,11 @@ internal sealed class S3NotificationReader(IConfiguration configuration, IOption
         {
             using var response = await s3.GetObjectAsync(bucket, item.Key, cancellationToken);
             using var document = await JsonDocument.ParseAsync(response.ResponseStream, cancellationToken: cancellationToken);
+            if (!BuyerWords.IsForBuyer(document.RootElement))
+            {
+                continue; // C10 Lab 5: the site manager's reminders are stored by unit too, but aren't the buyer's to read
+            }
+
             result.Add(BuyerWords.For(unitId.Value, document.RootElement, item.LastModified ?? DateTime.UtcNow));
         }
 
@@ -107,6 +112,8 @@ internal static class BuyerWords
         ["UtilitiesConnected"] = "Utilities are connected", ["PracticalCompletion"] = "Your home is ready to hand over",
     };
 
+    public static bool IsForBuyer(JsonElement notification) => notification.GetProperty("type").GetString() != "SnagAcknowledgementOverdue";
+
     public static BuyerNotification For(Guid unitId, JsonElement notification, DateTime written)
     {
         var type = notification.GetProperty("type").GetString() ?? "";
@@ -119,6 +126,7 @@ internal static class BuyerWords
             // C10 Labs 1 and 2: the "case" the doc asks the notifications function to gain.
             "ExtrasUnlocked" => $"New extras are open for your home: {string.Join(", ", e.GetProperty("extras").EnumerateArray().Select(x => x.GetString()))}",
             "ExtrasPaid" => $"Thank you: your extras are paid ({string.Join(", ", e.GetProperty("extras").EnumerateArray().Select(x => x.GetString()))})",
+            "SnagVisitTomorrow" => $"Reminder: we're visiting tomorrow ({e.GetProperty("visitOn").GetString()}) about your snag: {e.GetProperty("area").GetString()}",
             _ => "An update about your home",
         };
         return new BuyerNotification(unitId, type, text, new DateTimeOffset(written.ToUniversalTime()));

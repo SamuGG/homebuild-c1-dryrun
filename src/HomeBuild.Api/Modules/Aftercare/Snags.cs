@@ -31,7 +31,7 @@ internal abstract record SnagOutcome
 /// C10 Lab 3: creating snags and moving them through <see cref="SnagLifecycle"/>. Each change locks the snag's row, applies
 /// the table, writes the timeline line, and (on Report) <c>SnagReported</c> to the outbox, in one transaction.
 /// </summary>
-internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantContext tenant, TimeProvider clock)
+internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantContext tenant, TimeProvider clock, SnagReminderScheduling reminders)
 {
     /// <summary>Which party the caller is for this snag, or null if neither (then the snag is not found for them).</summary>
     public async Task<SnagActor?> ActorAsync(Snag snag, ClaimsPrincipal user, CancellationToken cancellationToken)
@@ -53,9 +53,11 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
     public async Task<SnagOutcome> CreateAsync(Handover handover, ClaimsPrincipal user, NewSnag body, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        if (DateOnly.FromDateTime(now.UtcDateTime) > handover.DefectsPeriodEndsOn)
+        // C10 Lab 5: the last day counts, by the London date (not the UTC date: 00:30 BST on the next day is still the last day in UTC).
+        if (!AftercareTime.InDefectsPeriod(handover.DefectsPeriodEndsOn, now))
         {
-            return new SnagOutcome.Refused($"The defects period ended on {handover.DefectsPeriodEndsOn:d MMMM yyyy}.");
+            return new SnagOutcome.Invalid("defectsPeriod", string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"Your defects period ended on {handover.DefectsPeriodEndsOn:d MMMM yyyy}, so new snags can't be reported. Please raise a maintenance request instead."));
         }
 
         if (string.IsNullOrWhiteSpace(body.Area) || string.IsNullOrWhiteSpace(body.Description) || !Enum.TryParse<SnagSeverity>(body.Severity, true, out var severity))
@@ -77,10 +79,27 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        if (body.Report == true)
+        {
+            await reminders.AfterAsync(tenant.TenantId!.Value, snag, SnagAction.Report, cancellationToken);
+        }
+
         return new SnagOutcome.Done(snag, SnagActor.Buyer);
     }
 
-    public async Task<SnagOutcome> ActAsync(Guid snagId, SnagAction action, DateOnly? visitOn, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+    public async Task<SnagOutcome> ActAsync(Guid snagId, SnagAction action, DateOnly? visitOn, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var outcome = await MoveAsync(snagId, action, visitOn, user, cancellationToken);
+        if (outcome is SnagOutcome.Done done)
+        {
+            // After the commit (C9 Lab 5): a schedule never points at a change that rolled back.
+            await reminders.AfterAsync(tenant.TenantId!.Value, done.Snag, action, cancellationToken);
+        }
+
+        return outcome;
+    }
+
+    private async Task<SnagOutcome> MoveAsync(Guid snagId, SnagAction action, DateOnly? visitOn, ClaimsPrincipal user, CancellationToken cancellationToken) =>
         await LockedAsync(snagId, user, async (snag, actor) =>
         {
             switch (SnagLifecycle.Apply(SnagState.Parse(snag.State), action, actor))
@@ -92,7 +111,7 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
                 case SnagMoved moved:
                     if (action == SnagAction.Schedule)
                     {
-                        if (visitOn is not { } date || date < DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime))
+                        if (visitOn is not { } date || date < AftercareTime.LondonDate(clock.GetUtcNow()))
                         {
                             return new SnagOutcome.Refused("Scheduling needs a visit date that isn't in the past.");
                         }
