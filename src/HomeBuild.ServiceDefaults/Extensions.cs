@@ -69,6 +69,7 @@ public static class Extensions
             {
                 tracing.AddSource(builder.Environment.ApplicationName)
                     .AddSource("Npgsql") // C11 Lab 3: Npgsql's own ActivitySource, so SQL statements appear in the trace
+                    .AddSource("HomeBuild.Messaging") // C11 Lab 6: the outbox relay's and the queue consumers' spans
                     .AddAspNetCoreInstrumentation(tracing =>
                         // Exclude health check requests from tracing
                         tracing.Filter = context =>

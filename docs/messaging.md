@@ -72,3 +72,16 @@ and `Contracts:RoleArn` (`homebuild-worker-contracts`), `Contracts:QueueUrl`, `C
 The API creates a reservation's schedule after the commit and deletes it after a payment or a cancellation commits, both on a best-effort basis: every handler reads current state, so a schedule that fires late, twice or after a payment changes nothing. API settings: `Scheduling:QueueUrl`, `Scheduling:QueueArn`, `Scheduling:SchedulerRoleArn` (user-secrets).
 
 Pause the recurring schedules between labs: `aws scheduler update-schedule … --state DISABLED` (an unchanged `cdk deploy` doesn't re-enable them).
+
+## Traces (C11 Lab 6)
+
+`HomeBuild.Messaging` has an `ActivitySource` (`MessagingTelemetry.SourceName`, registered in ServiceDefaults). Each span
+carries `messaging.message.id` and `homebuild.message.type`.
+
+| Span | Kind | Where its trace stops |
+| --- | --- | --- |
+| `publish {type}` (outbox relay) | Producer | Starts a **new trace**: the relay polls the outbox on its own loop, so the request that wrote the row ended at commit. Child: the SNS `POST`. Nothing is sent onward: SNS and SQS carry no `traceparent`. |
+| `process {type}` (queue consumer) | Consumer | Starts a **new trace** (no parent, `Activity.Current` cleared): the context doesn't cross SNS and SQS. Children: the handler's SQL and any SNS/S3 calls. |
+
+So a completed milestone is three traces: the staff request (ends at commit), the relay's publish, and each consumer's
+processing. They join only by the message ID tag. C14 carries the context across (message attributes and span links).

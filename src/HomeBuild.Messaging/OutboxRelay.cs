@@ -70,6 +70,7 @@ public sealed partial class OutboxRelay<TContext>(IServiceScopeFactory scopes, I
                 foreach (var message in batch)
                 {
                     failing = message.Id;
+                    using var span = MessagingTelemetry.StartPublish(message.Id, message.Type); // C11 Lab 6
                     await publisher.PublishAsync(message.Id, message.Type, message.Payload, ct);
                     message.PublishedAt = now;
                     message.Attempts++;

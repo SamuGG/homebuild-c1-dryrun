@@ -193,7 +193,7 @@ public sealed class OutboxTests(PostgresFixture postgres)
         }
     }
 
-    private static async Task<List<Guid>> InsertOutboxRowsAsync(string connectionString, int count, CancellationToken cancellationToken)
+    internal static async Task<List<Guid>> InsertOutboxRowsAsync(string connectionString, int count, CancellationToken cancellationToken)
     {
         var ids = Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7()).ToList();
         await using var connection = new NpgsqlConnection(connectionString);
@@ -218,7 +218,7 @@ public sealed class OutboxTests(PostgresFixture postgres)
     }
 
     /// <summary>Records every publish; optionally slow, or throwing after the Nth publish (it reached SNS, then the process died).</summary>
-    private sealed class RecordingPublisher : IMessagePublisher
+    internal sealed class RecordingPublisher : IMessagePublisher
     {
         private int remainingBeforeFailure = -1;
 
