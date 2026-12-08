@@ -1,17 +1,18 @@
 // C11 Lab 3: one command runs HomeBuild locally. PostgreSQL replaces C3's compose.yaml; the apps connect as homebuild_app
 // (row-level security applies), never as the superuser WithReference(database) would give them.
+using Amazon;
+using Amazon.CDK;
+using Amazon.Runtime.CredentialManagement;
+using Amazon.SecurityToken;
+using Amazon.SecurityToken.Model;
+
+using Infra;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 // The app role's password: an AppHost secret in Aspire's secret store (`dotnet aspire secret set Parameters:app-password`),
 // passed to migrations and the apps.
 var appPassword = builder.AddParameter("app-password", secret: true);
-
-// Cognito (C4): the authority and every client allowed to call the API (the web app and C4's homebuild-dev-tools, which
-// Bruno's sign-in uses). Values in appsettings.json under Parameters; they are identifiers, not secrets.
-var cognitoIssuer = builder.AddParameter("cognito-issuer");
-var cognitoDomain = builder.AddParameter("cognito-domain");
-var webClientId = builder.AddParameter("cognito-web-client-id");
-var devToolsClientId = builder.AddParameter("cognito-dev-tools-client-id");
 
 // The superuser's password and host port are fixed so the owner connection the journeys' helpers need
 // (HOMEBUILD_E2E_OWNER_CONNECTION, docs/testing.md) is stable: port 5432, and the password Aspire keeps in its own secret
@@ -32,6 +33,36 @@ var endpoint = postgres.Resource.PrimaryEndpoint;
 var appConnection = ReferenceExpression.Create(
     $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database=homebuild;Username=homebuild_app;Password={appPassword}");
 
+// C11 Lab 4: the dev AWS resources. The AppHost deploys its own synthesis of each stack as soon as it starts, so the
+// stacks come from the CDK app's own factory (HomeBuildStacks) with the same names, context, tags and account.
+// `--synth-only` writes that synthesis to cdk.out and exits, for `npx cdk diff --app` before any `aspire run`.
+const string awsProfile = "claude";
+var awsRegion = RegionEndpoint.EUWest2;
+var awsConfig = builder.AddAWSSDKConfig().WithProfile(awsProfile).WithRegion(awsRegion);
+var repositoryRoot = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "..", ".."));
+var domainPrefix = builder.Configuration["Parameters:cognito-domain-prefix"]
+    ?? throw new InvalidOperationException("Set Parameters:cognito-domain-prefix (the -c domainPrefix the stacks were deployed with)");
+var awsAccount = await AwsAccountAsync();
+HomeBuildStacks? stacks = null;
+HomeBuildStacks Stacks(Constructs.Construct scope) =>
+    stacks ??= HomeBuildStacks.Create((App)scope, awsAccount, domainPrefix, repositoryRoot);
+
+// In deployment order (Messaging reads Scheduling's and Storage's outputs). Every value a project needs is a CfnOutput,
+// mapped below to the project's own setting name; WithReference(stack) would put them under AWS:Resources instead.
+var identity = builder.AddAWSCDKStack("HomeBuild-Identity", scope => Stacks(scope).Identity).WithReference(awsConfig);
+var storage = builder.AddAWSCDKStack("HomeBuild-Storage-C5", scope => Stacks(scope).Storage).WithReference(awsConfig);
+var scheduling = builder.AddAWSCDKStack("HomeBuild-Scheduling", scope => Stacks(scope).Scheduling).WithReference(awsConfig);
+var messaging = builder.AddAWSCDKStack("HomeBuild-Messaging", scope => Stacks(scope).Messaging).WithReference(awsConfig);
+var notifications = builder.AddAWSCDKStack("HomeBuild-Notifications", scope => Stacks(scope).Notifications)
+    .WithReference(awsConfig);
+
+if (args.Contains("--synth-only"))
+{
+    var assembly = ((App)identity.Resource.Stack.Node.Root).Synth();
+    Console.WriteLine($"Synthesized {assembly.Stacks.Length} stack(s) to {assembly.Directory}");
+    return;
+}
+
 // C3's bundles, built for this machine, applied as the owner before anything connects.
 var migrations = builder.AddExecutable("migrations", "bash", "../..", "scripts/migrate-local.sh")
     .WithEnvironment("OWNER_CONNECTION", database.Resource.ConnectionStringExpression)
@@ -43,22 +74,56 @@ var migrations = builder.AddExecutable("migrations", "bash", "../..", "scripts/m
 var api = builder.AddDotnetProject("api", "../HomeBuild.Api/HomeBuild.Api.csproj")
     .WithEndpoint("http", e => e.Port = 5080)
     .WithEnvironment("ConnectionStrings__HomeBuild", appConnection)
-    .WithEnvironment("Cognito__Issuer", cognitoIssuer)
-    .WithEnvironment("Cognito__AllowedClientIds__0", webClientId)
-    .WithEnvironment("Cognito__AllowedClientIds__1", devToolsClientId)
+    // Cognito (C4): the authority and every client allowed to call the API (the web app and C4's homebuild-dev-tools,
+    // which Bruno's sign-in uses), or signed-in calls from the missing client are a 401.
+    .WithEnvironment("Cognito__Issuer", identity.GetOutput("Issuer"))
+    .WithEnvironment("Cognito__AllowedClientIds__0", identity.GetOutput("WebClientId"))
+    .WithEnvironment("Cognito__AllowedClientIds__1", identity.GetOutput("DevToolsClientId"))
+    .WithReference(awsConfig)
+    .WithEnvironment("Messaging__TopicArn", messaging.GetOutput("TopicArn"))
+    .WithEnvironment("Messaging__RoleArn", messaging.GetOutput("ApiRoleArn"))
+    .WithEnvironment("Messaging__PaymentsQueueUrl", messaging.GetOutput("PaymentsQueueUrl"))
+    .WithEnvironment("Messaging__ExtrasQueueUrl", messaging.GetOutput("ExtrasQueueUrl"))
+    .WithEnvironment("Storage__BucketName", storage.GetOutput("BucketName"))
+    .WithEnvironment("Storage__UploadRoleArn", storage.GetOutput("UploadRoleArn"))
+    .WithEnvironment("Scheduling__QueueUrl", scheduling.GetOutput("ScheduledQueueUrl"))
+    .WithEnvironment("Scheduling__QueueArn", scheduling.GetOutput("ScheduledQueueArn"))
+    .WithEnvironment("Scheduling__SchedulerRoleArn", scheduling.GetOutput("SchedulerRoleArn"))
+    .WaitFor(identity).WaitFor(storage).WaitFor(scheduling).WaitFor(messaging).WaitFor(notifications)
     .WaitForCompletion(migrations);
 
 builder.AddDotnetProject("web", "../HomeBuild.Web/HomeBuild.Web.csproj")
     .WithEndpoint("http", e => e.Port = 5266)
     .WithEnvironment("Api__BaseUrl", ReferenceExpression.Create($"{api.GetEndpoint("http")}/"))
-    .WithEnvironment("Cognito__Issuer", cognitoIssuer)
-    .WithEnvironment("Cognito__Domain", cognitoDomain)
-    .WithEnvironment("Cognito__ClientId", webClientId)
+    .WithEnvironment("Cognito__Issuer", identity.GetOutput("Issuer"))
+    .WithEnvironment("Cognito__Domain", identity.GetOutput("ManagedLoginDomain"))
+    .WithEnvironment("Cognito__ClientId", identity.GetOutput("WebClientId"))
     .WaitFor(api);
 
 builder.AddDotnetProject("workers", "../HomeBuild.Workers/HomeBuild.Workers.csproj")
     .WithHttpEndpoint()
+    // No launch profile, so nothing else makes it Development like the API and web app (it ran as Production).
+    .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
     .WithEnvironment("ConnectionStrings__HomeBuild", appConnection)
+    .WithReference(awsConfig)
+    .WithEnvironment("Messaging__TopicArn", messaging.GetOutput("TopicArn"))
+    .WithEnvironment("Messaging__RoleArn", messaging.GetOutput("ContractsWorkerRoleArn"))
+    .WithEnvironment("Contracts__RoleArn", messaging.GetOutput("ContractsWorkerRoleArn"))
+    .WithEnvironment("Contracts__QueueUrl", messaging.GetOutput("ContractsQueueUrl"))
+    .WithEnvironment("Contracts__BucketName", storage.GetOutput("BucketName"))
+    .WaitFor(storage).WaitFor(messaging)
     .WaitForCompletion(migrations);
 
 builder.Build().Run();
+
+// The account the CDK CLI passes as CDK_DEFAULT_ACCOUNT: stacks synthesized without it differ from the deployed ones.
+async Task<string> AwsAccountAsync()
+{
+    if (!new CredentialProfileStoreChain().TryGetAWSCredentials(awsProfile, out var credentials))
+    {
+        throw new InvalidOperationException($"AWS profile '{awsProfile}' not found");
+    }
+
+    using var sts = new AmazonSecurityTokenServiceClient(credentials, awsRegion);
+    return (await sts.GetCallerIdentityAsync(new GetCallerIdentityRequest())).Account;
+}

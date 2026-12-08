@@ -70,6 +70,8 @@ public sealed class SchedulingStack : Stack
                 GroupName = group.Name,
                 ScheduleExpression = expression,
                 ScheduleExpressionTimezone = "Europe/London",
+                // C11 Lab 4: disabled since C10 outside CloudFormation; pinned here so no deploy (AppHost or cdk) turns them on.
+                State = "DISABLED",
                 FlexibleTimeWindow = new CfnSchedule.FlexibleTimeWindowProperty { Mode = "OFF" },
                 Target = new CfnSchedule.TargetProperty
                 {
@@ -82,6 +84,7 @@ public sealed class SchedulingStack : Stack
         }
 
         _ = new CfnOutput(this, "ScheduledQueueUrl", new CfnOutputProps { Value = queue.QueueUrl });
+        _ = new CfnOutput(this, "ScheduledQueueArn", new CfnOutputProps { Value = queue.QueueArn }); // C11 Lab 4
         _ = new CfnOutput(this, "SchedulerRoleArn", new CfnOutputProps { Value = schedulerRole.RoleArn });
     }
 }

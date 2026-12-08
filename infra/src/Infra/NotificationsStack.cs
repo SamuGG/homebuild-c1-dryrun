@@ -14,7 +14,8 @@ namespace Infra;
 public sealed class NotificationsStack : Stack
 #pragma warning restore CA1711
 {
-    public NotificationsStack(Construct scope, string id, IStackProps props, IQueue queue, IRole apiRole, string filesBucketName)
+    public NotificationsStack(Construct scope, string id, IStackProps props, IQueue queue, IRole apiRole, string filesBucketName,
+        string lambdaZipPath)
         : base(scope, id, props)
     {
         var files = Bucket.FromBucketName(this, "Files", filesBucketName);
@@ -33,7 +34,7 @@ public sealed class NotificationsStack : Stack
             Runtime = Runtime.PROVIDED_AL2023,
             Architecture = Architecture.ARM_64,
             Handler = "bootstrap",
-            Code = Code.FromAsset("../artifacts/notifications-lambda.zip"),
+            Code = Code.FromAsset(lambdaZipPath),
             MemorySize = 256,
             Timeout = Duration.Seconds(30), // the queue's visibility timeout is six times this (Lab 1)
             LogGroup = logs,
