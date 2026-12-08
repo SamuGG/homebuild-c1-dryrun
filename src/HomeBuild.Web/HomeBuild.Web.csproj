@@ -1,6 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
+    <!-- C11 Lab 1: chiseled Ubuntu 26.04 base for .NET 11 (no shell, no package manager, non-root) -->
+    <ContainerFamily>resolute-chiseled</ContainerFamily>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <UserSecretsId>5baf1e5c-0bc2-4360-9dd9-0b8abc11e980</UserSecretsId>
   </PropertyGroup>

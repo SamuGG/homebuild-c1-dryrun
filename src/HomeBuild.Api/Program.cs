@@ -83,6 +83,7 @@ builder.Services.AddRateLimiter(o =>
     };
 });
 builder.Services.AddValidation();
+builder.Services.AddHealthChecks(); // C11 Lab 1: /alive for the container; Lab 5 adds readiness
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
     c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
@@ -146,6 +147,7 @@ versioned.MapAftercare(); // C10 Lab 3
 versioned.MapNotificationsModule(); // C9 Lab 6: GET /me/notifications
 app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
 app.MapAftercareClock(); // C10 Lab 6: /dev/clock, Debug builds in Development only (compiled out of Release)
+app.MapHealthChecks("/alive").AllowAnonymous().DisableRateLimiting(); // C11 Lab 1: unversioned, so no tenant; anonymous
 
 app.Run();
 return 0;
