@@ -1,4 +1,5 @@
 using System.Text.Json;
+
 using Amazon.Lambda.SQSEvents;
 
 namespace HomeBuild.Notifications.Lambda;

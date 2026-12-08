@@ -1,6 +1,8 @@
 using System.Globalization;
+
 using HomeBuild.Domain;
 using HomeBuild.Api.Tenancy;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Sales;

@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+
 using HomeBuild.Testing;
+
 using Microsoft.Playwright;
+
 using TUnit.Playwright;
 
 namespace HomeBuild.E2E.Tests;
@@ -90,7 +93,10 @@ public sealed partial class PhaseJourneys : BrowserTest
         var parts = row!.Split(' ');
         await PhaseJourneyData.DeliverPaidWebhookAsync(parts[1], long.Parse(parts[2], CultureInfo.InvariantCulture), new Dictionary<string, string>
         {
-            ["kind"] = "extras", ["tenant_id"] = PhaseJourneyData.Tenant.ToString(), ["basket_id"] = parts[0], ["reservation_id"] = reservation,
+            ["kind"] = "extras",
+            ["tenant_id"] = PhaseJourneyData.Tenant.ToString(),
+            ["basket_id"] = parts[0],
+            ["reservation_id"] = reservation,
         }, parts[0]);
 
         await ReloadUntilVisibleAsync(buyer, basket.GetByText("Paid", new() { Exact = true }));

@@ -1,9 +1,12 @@
 using System.Text;
 using System.Text.Json;
+
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+
 using Npgsql;
 
 namespace HomeBuild.Workers.Contracts;
@@ -45,8 +48,12 @@ internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQue
             db.InboxMessages.Add(new InboxMessage { MessageId = message.MessageId, Type = message.Type, ProcessedAt = now });
             db.Contracts.Add(new ContractRow
             {
-                Id = Guid.CreateVersion7(now), TenantId = paid.TenantId, ReservationId = paid.ReservationId, UnitId = paid.UnitId!.Value,
-                DocumentKey = key, IssuedAt = now,
+                Id = Guid.CreateVersion7(now),
+                TenantId = paid.TenantId,
+                ReservationId = paid.ReservationId,
+                UnitId = paid.UnitId!.Value,
+                DocumentKey = key,
+                IssuedAt = now,
             });
             db.OutboxMessages.Add(OutboxMessage.Create(MessageTypes.ContractIssued, paid.TenantId,
                 new ContractIssuedMessage(paid.TenantId, paid.ReservationId, paid.UnitId!.Value, key, now), now));

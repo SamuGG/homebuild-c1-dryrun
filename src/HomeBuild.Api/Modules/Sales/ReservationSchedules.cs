@@ -1,12 +1,15 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
+
 using Amazon;
 using Amazon.Scheduler;
 using Amazon.Scheduler.Model;
+
 using HomeBuild.Domain;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+
 using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Modules.Sales;

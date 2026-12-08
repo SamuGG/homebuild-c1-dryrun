@@ -3,8 +3,10 @@ using HomeBuild.Domain;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 using HomeBuild.Payments;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+
 using Npgsql;
 
 namespace HomeBuild.Api.Modules.Extras;
@@ -189,9 +191,15 @@ internal sealed partial class ExtrasCheckout(ExtrasDbContext db, IPaymentGateway
 
             var order = new ExtrasOrder
             {
-                SessionId = sessionId, BasketId = basketId, UnitId = basket?.UnitId ?? Guid.Empty, AmountMinor = amountMinor,
-                Currency = currency.ToUpperInvariant(), PaymentIntentId = paymentIntentId, RecordedAt = now,
-                Status = reason is null ? OrderStatus.Paid : OrderStatus.RefundPending, Reason = reason,
+                SessionId = sessionId,
+                BasketId = basketId,
+                UnitId = basket?.UnitId ?? Guid.Empty,
+                AmountMinor = amountMinor,
+                Currency = currency.ToUpperInvariant(),
+                PaymentIntentId = paymentIntentId,
+                RecordedAt = now,
+                Status = reason is null ? OrderStatus.Paid : OrderStatus.RefundPending,
+                Reason = reason,
             };
             db.Orders.Add(order);
             if (reason is null)
@@ -297,8 +305,13 @@ internal sealed partial class ExtrasCheckout(ExtrasDbContext db, IPaymentGateway
 
                     basket = new Basket
                     {
-                        Id = Guid.CreateVersion7(), ReservationId = home.ReservationId, UnitId = home.UnitId, BuyerId = home.BuyerId,
-                        DevelopmentId = development, State = BasketState.Open, CreatedAt = clock.GetUtcNow(),
+                        Id = Guid.CreateVersion7(),
+                        ReservationId = home.ReservationId,
+                        UnitId = home.UnitId,
+                        BuyerId = home.BuyerId,
+                        DevelopmentId = development,
+                        State = BasketState.Open,
+                        CreatedAt = clock.GetUtcNow(),
                     };
                     db.Baskets.Add(basket);
                 }

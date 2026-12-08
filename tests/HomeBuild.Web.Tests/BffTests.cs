@@ -1,6 +1,8 @@
 using System.Net;
 using System.Security.Claims;
+
 using HomeBuild.Web.Auth;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -39,7 +41,7 @@ public sealed class BffTests
             var form = await request.Content!.ReadAsStringAsync(cancellationToken);
             await Assert.That(form).Contains("grant_type=refresh_token");
             await Assert.That(request.Headers.Authorization?.Scheme).IsEqualTo("Basic"); // confidential client
-                        return new HttpResponseMessage(HttpStatusCode.OK)
+            return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""{"access_token":"new-access","id_token":"x","expires_in":3600,"token_type":"Bearer"}"""),
             };

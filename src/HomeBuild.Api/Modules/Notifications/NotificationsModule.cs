@@ -1,12 +1,15 @@
 using System.Security.Claims;
 using System.Text.Json;
+
 using Amazon;
 using Amazon.S3;
 using Amazon.S3.Model;
+
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Messaging;
+
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 
@@ -107,9 +110,14 @@ internal static class BuyerWords
     // Buyer words, as on the buyer's progress view: no site detail.
     private static readonly Dictionary<string, string> Milestones = new(StringComparer.Ordinal)
     {
-        ["Foundations"] = "Groundwork is done", ["Frame"] = "The frame is up", ["Roof"] = "The roof is on",
-        ["FirstFix"] = "Wiring and plumbing are in", ["Plastering"] = "The walls are plastered", ["SecondFix"] = "The inside is finished",
-        ["UtilitiesConnected"] = "Utilities are connected", ["PracticalCompletion"] = "Your home is ready to hand over",
+        ["Foundations"] = "Groundwork is done",
+        ["Frame"] = "The frame is up",
+        ["Roof"] = "The roof is on",
+        ["FirstFix"] = "Wiring and plumbing are in",
+        ["Plastering"] = "The walls are plastered",
+        ["SecondFix"] = "The inside is finished",
+        ["UtilitiesConnected"] = "Utilities are connected",
+        ["PracticalCompletion"] = "Your home is ready to hand over",
     };
 
     public static bool IsForBuyer(JsonElement notification) => notification.GetProperty("type").GetString() != "SnagAcknowledgementOverdue";

@@ -1,4 +1,5 @@
 using HomeBuild.Domain.Construction;
+
 using static HomeBuild.Testing.TestData;
 
 namespace HomeBuild.Domain.Tests.Construction;

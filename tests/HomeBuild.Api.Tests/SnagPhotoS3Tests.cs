@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
+
 using HomeBuild.Api.Modules.Aftercare;
 using HomeBuild.Api.Storage;
+
 using Microsoft.Extensions.Configuration;
 
 namespace HomeBuild.Api.Tests;

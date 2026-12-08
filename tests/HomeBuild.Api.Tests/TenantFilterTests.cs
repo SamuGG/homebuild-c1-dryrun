@@ -1,6 +1,7 @@
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Tests;

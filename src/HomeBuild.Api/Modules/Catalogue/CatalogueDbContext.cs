@@ -1,6 +1,8 @@
 using HomeBuild.Domain;
 using HomeBuild.Api.Tenancy;
+
 using Microsoft.EntityFrameworkCore;
+
 using NpgsqlTypes;
 
 namespace HomeBuild.Api.Modules.Catalogue;
