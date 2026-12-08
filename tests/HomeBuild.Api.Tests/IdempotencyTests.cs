@@ -101,13 +101,13 @@ public sealed class IdempotencyTests(PostgresFixture postgres)
         await Assert.That(await StoredKeysAsync(api.ConnectionString, cancellationToken)).IsEqualTo(0L);
     }
 
-    /// <summary>Holds the first request inside the endpoint, so the second arrives while the key is in progress.</summary>
-    private sealed class SlowCatalogue(ICatalogueQueries inner, TaskCompletionSource entered, TimeSpan delay) : ICatalogueQueries
+    /// <summary>Holds the first request inside the endpoint until released, so the second arrives while the key is in progress.</summary>
+    private sealed class SlowCatalogue(ICatalogueQueries inner, TaskCompletionSource entered, TaskCompletionSource release) : ICatalogueQueries
     {
         public async Task<string> FindDepositStrategyAsync(DevelopmentId id, CancellationToken cancellationToken)
         {
             entered.TrySetResult(); // the key is claimed and the endpoint is running
-            await Task.Delay(delay, cancellationToken);
+            await release.Task.WaitAsync(cancellationToken); // a signal, not a sleep (C8 Lab 3)
             return await inner.FindDepositStrategyAsync(id, cancellationToken);
         }
 
@@ -123,11 +123,12 @@ public sealed class IdempotencyTests(PostgresFixture postgres)
         var database = await postgres.NewDatabaseAsync();
         var app = await postgres.AppConnectionStringAsync(database);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var slow = new ApiFactory(database, app, b => b.ConfigureTestServices(services =>
         {
             var real = services.Single(d => d.ServiceType == typeof(ICatalogueQueries));
             services.Remove(real);
-            services.AddScoped<ICatalogueQueries>(sp => new SlowCatalogue((ICatalogueQueries)ActivatorUtilities.CreateInstance(sp, real.ImplementationType!), entered, TimeSpan.FromMilliseconds(1500)));
+            services.AddScoped<ICatalogueQueries>(sp => new SlowCatalogue((ICatalogueQueries)ActivatorUtilities.CreateInstance(sp, real.ImplementationType!), entered, release));
         }));
         using var fast = new ApiFactory(database, app);
         using var a = slow.CreateClient();
@@ -137,6 +138,7 @@ public sealed class IdempotencyTests(PostgresFixture postgres)
         var first = a.SendAsync(Reserve(key), cancellationToken);
         await entered.Task.WaitAsync(cancellationToken); // A has claimed the key and is inside the endpoint
         using var second = await b.SendAsync(Reserve(key), cancellationToken);
+        release.SetResult(); // only now may A finish
         using var firstResponse = await first;
         using var retry = await b.SendAsync(Reserve(key), cancellationToken);
 
