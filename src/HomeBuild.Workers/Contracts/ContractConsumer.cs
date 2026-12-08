@@ -5,6 +5,7 @@ using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 using Npgsql;
@@ -18,13 +19,14 @@ namespace HomeBuild.Workers.Contracts;
 /// A duplicate hits the inbox key (or the one-contract-per-reservation key) and changes nothing.
 /// </summary>
 internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQueueClient queues, IContractDocuments documents,
-    TimeProvider clock, IOptions<ContractOptions> options, ILogger<ContractConsumer> logger)
+    TimeProvider clock, IOptions<ContractOptions> options, ReadinessCache readiness, ILogger<ContractConsumer> logger)
     : QueueConsumer(queues, new QueueConsumerOptions(string.IsNullOrEmpty(options.Value.QueueUrl) ? "homebuild-contracts" : options.Value.QueueUrl)
     {
         Processors = options.Value.Processors,
         Buffer = options.Value.Processors,
         VisibilityTimeout = TimeSpan.FromSeconds(120), // the stack's contracts queue (Lab 1)
         RetryBaseDelay = options.Value.RetryBaseDelay,
+        WaitUntilReady = readiness.WaitUntilReadyAsync, // C11 Lab 5: no receiving while not ready
     }, logger)
 {
     public static string DocumentKey(Guid tenantId, Guid reservationId) => $"contracts/{tenantId}/{reservationId}.pdf";

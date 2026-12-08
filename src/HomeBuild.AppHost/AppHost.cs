@@ -71,8 +71,10 @@ var migrations = builder.AddExecutable("migrations", "bash", "../..", "scripts/m
 
 // Ports earlier courses depend on are pinned here, not left to the launch profiles: the API on 5080 (the web app's
 // Api:BaseUrl, stripe listen), the web app on 5266 (Cognito's callback, C5's CORS origin, C8's Payments:WebBaseUrl).
+// C11 Lab 5: the dashboard's health state comes from liveness, as an orchestrator's restarts would.
 var api = builder.AddDotnetProject("api", "../HomeBuild.Api/HomeBuild.Api.csproj")
     .WithEndpoint("http", e => e.Port = 5080)
+    .WithHttpHealthCheck("/alive")
     .WithEnvironment("ConnectionStrings__HomeBuild", appConnection)
     // Cognito (C4): the authority and every client allowed to call the API (the web app and C4's homebuild-dev-tools,
     // which Bruno's sign-in uses), or signed-in calls from the missing client are a 401.
@@ -94,6 +96,7 @@ var api = builder.AddDotnetProject("api", "../HomeBuild.Api/HomeBuild.Api.csproj
 
 builder.AddDotnetProject("web", "../HomeBuild.Web/HomeBuild.Web.csproj")
     .WithEndpoint("http", e => e.Port = 5266)
+    .WithHttpHealthCheck("/alive")
     .WithEnvironment("Api__BaseUrl", ReferenceExpression.Create($"{api.GetEndpoint("http")}/"))
     .WithEnvironment("Cognito__Issuer", identity.GetOutput("Issuer"))
     .WithEnvironment("Cognito__Domain", identity.GetOutput("ManagedLoginDomain"))
@@ -102,6 +105,7 @@ builder.AddDotnetProject("web", "../HomeBuild.Web/HomeBuild.Web.csproj")
 
 builder.AddDotnetProject("workers", "../HomeBuild.Workers/HomeBuild.Workers.csproj")
     .WithHttpEndpoint()
+    .WithHttpHealthCheck("/alive")
     // No launch profile, so nothing else makes it Development like the API and web app (it ran as Production).
     .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
     .WithEnvironment("ConnectionStrings__HomeBuild", appConnection)

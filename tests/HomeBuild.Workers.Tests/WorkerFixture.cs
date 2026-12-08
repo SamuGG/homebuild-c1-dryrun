@@ -3,6 +3,8 @@ using HomeBuild.Workers.Contracts;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -50,7 +52,8 @@ public sealed class WorkerFixture : IAsyncInitializer, IAsyncDisposable
     }
 
     /// <summary>The contract consumer over its own database, the in-memory bus and in-memory documents.</summary>
-    internal async Task<ContractWorker> NewWorkerAsync(int processors = 4, IContractDocuments? documents = null, TimeSpan? retryBaseDelay = null)
+    internal async Task<ContractWorker> NewWorkerAsync(int processors = 4, IContractDocuments? documents = null, TimeSpan? retryBaseDelay = null,
+        ReadinessCache? readiness = null)
     {
         var (owner, app) = await NewDatabaseAsync();
         var services = new ServiceCollection();
@@ -63,8 +66,17 @@ public sealed class WorkerFixture : IAsyncInitializer, IAsyncDisposable
         services.AddSingleton(documents ?? memory);
         services.AddSingleton<IOptions<ContractOptions>>(Microsoft.Extensions.Options.Options.Create(new ContractOptions { Processors = processors, RetryBaseDelay = retryBaseDelay ?? TimeSpan.FromSeconds(10) }));
         services.AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton(readiness ?? Ready());
         services.AddSingleton<ContractConsumer>();
         return new ContractWorker(services.BuildServiceProvider(), owner);
+    }
+
+    /// <summary>C11 Lab 5: a readiness cache that has seen one healthy report, so the consumer receives at once.</summary>
+    internal static ReadinessCache Ready()
+    {
+        var readiness = new ReadinessCache();
+        readiness.PublishAsync(new HealthReport(new Dictionary<string, HealthReportEntry>(), TimeSpan.Zero), CancellationToken.None).GetAwaiter().GetResult();
+        return readiness;
     }
 
     private string Database(string name) => new NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = name }.ConnectionString;

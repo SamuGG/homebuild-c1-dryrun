@@ -26,6 +26,13 @@ public sealed record QueueConsumerOptions(string Queue)
 
     public TimeSpan RetryMaxDelay { get; init; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// C11 Lab 5: awaited before every receive; returns once the host is ready (its readiness checks pass). Until then the
+    /// consumer receives nothing, and messages wait in the queue instead of failing against a database that is down.
+    /// Null: always ready.
+    /// </summary>
+    public Func<CancellationToken, Task>? WaitUntilReady { get; init; }
+
     public TimeSpan RetryDelay(int receiveCount) =>
         TimeSpan.FromTicks(Math.Min(RetryMaxDelay.Ticks, RetryBaseDelay.Ticks * (1L << Math.Clamp(receiveCount - 1, 0, 20))));
 }
@@ -75,6 +82,11 @@ public abstract partial class QueueConsumer(IQueueClient queues, QueueConsumerOp
             IReadOnlyList<ReceivedMessage> received;
             try
             {
+                if (Options.WaitUntilReady is { } waitUntilReady)
+                {
+                    await waitUntilReady(stoppingToken);
+                }
+
                 received = await queues.ReceiveAsync(Options.Queue, Options.MaxMessagesPerReceive, Options.LongPoll, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

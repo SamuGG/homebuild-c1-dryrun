@@ -11,8 +11,22 @@ using Microsoft.Extensions.Options;
 // Contracts:QueueUrl, Contracts:BucketName and Contracts:RoleArn.
 // C11 Lab 1: a slim web host (was Host.CreateApplicationBuilder), so the image runs on the aspnet base and answers /alive.
 var builder = WebApplication.CreateSlimBuilder(args);
-builder.AddServiceDefaults(); // C11 Lab 3
-builder.Services.AddHealthChecks();
+builder.AddServiceDefaults(); // C11 Lab 3; Lab 5: /alive and /ready
+// C11 Lab 5: ready when the contracts schema is migrated and the queue answers; the consumer waits for it.
+builder.Services.AddHealthChecks()
+    .AddReadinessCheck("database", async (sp, ct) =>
+    {
+        var pending = (await sp.GetRequiredService<ContractsDbContext>().Database.GetPendingMigrationsAsync(ct)).ToList();
+        if (pending.Count > 0)
+        {
+            throw new InvalidOperationException($"ContractsDbContext: {pending.Count} migration(s) not applied");
+        }
+    })
+    .AddReadinessCheck("queue", (sp, ct) =>
+    {
+        var queue = sp.GetRequiredService<IOptions<ContractOptions>>().Value.QueueUrl;
+        return string.IsNullOrEmpty(queue) ? Task.CompletedTask : sp.GetRequiredService<IQueueClient>().ApproximateDepthAsync(queue, ct);
+    });
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<ContractOptions>(builder.Configuration.GetSection("Contracts"));
 builder.Services.AddDbContext<ContractsDbContext>(o => o
@@ -34,7 +48,7 @@ builder.Services.AddSingleton<IHostedService, HomeBuild.Workers.DlqDepthCheck>()
 builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
 var app = builder.Build();
-app.MapHealthChecks("/alive");
+app.MapDefaultEndpoints(); // C11 Lab 5
 await app.RunAsync();
 
 public partial class Program;
