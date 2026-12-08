@@ -133,6 +133,7 @@ public abstract partial class QueueConsumer(IQueueClient queues, QueueConsumerOp
 
             // In flight: finish it even if shutdown starts meanwhile (the host's shutdown timeout bounds it). Lab 4: while it works,
             // keep it hidden, so a slow message isn't handed to a second processor when the visibility timeout runs out.
+            using var span = MessagingTelemetry.StartProcess(message, Options.Queue); // C11 Lab 6
             using var heartbeat = new CancellationTokenSource();
             var extending = ExtendWhileWorkingAsync(message, heartbeat.Token);
             try
@@ -146,6 +147,7 @@ public abstract partial class QueueConsumer(IQueueClient queues, QueueConsumerOp
             {
                 await heartbeat.CancelAsync();
                 await extending;
+                span?.SetStatus(System.Diagnostics.ActivityStatusCode.Error, e.Message);
                 PermanentFailure(logger, Options.Queue, message.MessageId, message.ReceiveCount, e.Message);
                 await ReleaseAsync(message); // straight back: five quick receives, then the DLQ
             }
@@ -153,6 +155,7 @@ public abstract partial class QueueConsumer(IQueueClient queues, QueueConsumerOp
             {
                 await heartbeat.CancelAsync();
                 await extending;
+                span?.SetStatus(System.Diagnostics.ActivityStatusCode.Error, e.GetType().Name);
                 var delay = Options.RetryDelay(message.ReceiveCount);
                 HandleFailed(logger, e, Options.Queue, message.MessageId, message.ReceiveCount, delay);
                 await HideAsync(message, delay); // transient: back off, then let it reappear
