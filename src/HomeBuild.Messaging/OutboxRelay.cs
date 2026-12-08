@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -71,7 +73,16 @@ public sealed partial class OutboxRelay<TContext>(IServiceScopeFactory scopes, I
                 {
                     failing = message.Id;
                     using var span = MessagingTelemetry.StartPublish(message.Id, message.Type); // C11 Lab 6
-                    await publisher.PublishAsync(message.Id, message.Type, message.Payload, ct);
+                    try
+                    {
+                        await publisher.PublishAsync(message.Id, message.Type, message.Payload, ct);
+                    }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    {
+                        span?.SetStatus(ActivityStatusCode.Error, e.Message);
+                        throw;
+                    }
+
                     message.PublishedAt = now;
                     message.Attempts++;
                 }
