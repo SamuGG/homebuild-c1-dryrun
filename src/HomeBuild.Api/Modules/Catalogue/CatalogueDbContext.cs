@@ -12,7 +12,7 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
 {
     // C3 Lab 7: a context built with a tenant filters and stamps rows by it, and runs every save in a transaction
     // (the transaction interceptor sets app.tenant_id there). One built without (design time, test set-up) does neither.
-    public bool FilterByTenant { get; } = tenant?.TenantId is not null;
+    public bool FilterByTenant => tenant?.TenantId is not null;
 
     public Guid CurrentTenantId => tenant?.TenantId ?? Guid.Empty;
 
