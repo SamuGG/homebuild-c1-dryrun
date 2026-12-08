@@ -1,4 +1,5 @@
 using System.Text.Json;
+
 using HomeBuild.Api.Idempotency;
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Payments.Reconciliation;
@@ -7,6 +8,7 @@ using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 

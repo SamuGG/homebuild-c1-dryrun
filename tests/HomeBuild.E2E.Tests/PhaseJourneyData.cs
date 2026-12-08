@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+
 using Npgsql;
 
 namespace HomeBuild.E2E.Tests;
@@ -36,9 +37,11 @@ internal static class PhaseJourneyData
     {
         var progress = new JsonArray(Milestones.Select((m, i) => (JsonNode)new JsonObject
         {
-            ["Status"] = i == 0 ? "Completed" : i == 1 ? "InProgress" : "NotStarted", ["Milestone"] = m,
+            ["Status"] = i == 0 ? "Completed" : i == 1 ? "InProgress" : "NotStarted",
+            ["Milestone"] = m,
             ["PlannedOn"] = new DateOnly(2026, 6 + Math.Min(i, 6), 1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["CompletedAt"] = i == 0 ? "2026-06-04T00:00:00+00:00" : null, ["CompletedBy"] = i == 0 ? "site-manager" : null,
+            ["CompletedAt"] = i == 0 ? "2026-06-04T00:00:00+00:00" : null,
+            ["CompletedBy"] = i == 0 ? "site-manager" : null,
         }).ToArray());
         await SqlAsync($"""
             UPDATE sales.reservations SET state = 'Cancelled|' || to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"')
@@ -99,15 +102,27 @@ internal static class PhaseJourneyData
 
         var payload = new JsonObject
         {
-            ["id"] = $"evt_e2e_{Guid.NewGuid():N}", ["object"] = "event", ["api_version"] = Stripe.StripeConfiguration.ApiVersion,
-            ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), ["livemode"] = false, ["pending_webhooks"] = 1,
-            ["request"] = new JsonObject { ["id"] = null, ["idempotency_key"] = null }, ["type"] = "checkout.session.completed",
+            ["id"] = $"evt_e2e_{Guid.NewGuid():N}",
+            ["object"] = "event",
+            ["api_version"] = Stripe.StripeConfiguration.ApiVersion,
+            ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            ["livemode"] = false,
+            ["pending_webhooks"] = 1,
+            ["request"] = new JsonObject { ["id"] = null, ["idempotency_key"] = null },
+            ["type"] = "checkout.session.completed",
             ["data"] = new JsonObject
             {
                 ["object"] = new JsonObject
                 {
-                    ["id"] = sessionId, ["object"] = "checkout.session", ["client_reference_id"] = reservationId, ["metadata"] = meta,
-                    ["amount_total"] = amountMinor, ["currency"] = "gbp", ["mode"] = "payment", ["payment_status"] = "paid", ["status"] = "complete",
+                    ["id"] = sessionId,
+                    ["object"] = "checkout.session",
+                    ["client_reference_id"] = reservationId,
+                    ["metadata"] = meta,
+                    ["amount_total"] = amountMinor,
+                    ["currency"] = "gbp",
+                    ["mode"] = "payment",
+                    ["payment_status"] = "paid",
+                    ["status"] = "complete",
                     ["payment_intent"] = $"pi_e2e_{Guid.NewGuid():N}",
                 },
             },

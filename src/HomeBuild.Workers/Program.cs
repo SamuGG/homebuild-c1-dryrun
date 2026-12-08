@@ -1,5 +1,6 @@
 using HomeBuild.Messaging;
 using HomeBuild.Workers.Contracts;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 

@@ -4,6 +4,7 @@ using HomeBuild.Api.Modules.Construction.Diary;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Construction;

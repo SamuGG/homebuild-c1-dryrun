@@ -1,4 +1,5 @@
 using System.Net;
+
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,7 +39,10 @@ public sealed class ApiTokenTests
         var token = WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(page, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value);
         using var response = await client.PostAsync($"/units/{FakeCatalogue.Plot1}", new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["_handler"] = "reserve", ["Model.Deposit"] = "20000", ["Model.AcceptTerms"] = "true", ["__RequestVerificationToken"] = token,
+            ["_handler"] = "reserve",
+            ["Model.Deposit"] = "20000",
+            ["Model.AcceptTerms"] = "true",
+            ["__RequestVerificationToken"] = token,
         }), cancellationToken);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Redirect);

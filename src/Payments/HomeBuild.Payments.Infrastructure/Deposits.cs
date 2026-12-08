@@ -1,5 +1,7 @@
 using HomeBuild.Domain;
+
 using Microsoft.EntityFrameworkCore;
+
 using Npgsql;
 
 namespace HomeBuild.Payments.Infrastructure;
@@ -146,8 +148,14 @@ public sealed class DepositRecords(PaymentsDbContext db)
     {
         db.Refunds.Add(new RefundRow
         {
-            SessionId = sessionId, ReservationId = reservationId.Value, PaymentIntentId = paymentIntentId, AmountMinor = amountMinor,
-            Currency = currency, Reason = reason, Status = nameof(RefundStatus.Pending), RequestedAt = now,
+            SessionId = sessionId,
+            ReservationId = reservationId.Value,
+            PaymentIntentId = paymentIntentId,
+            AmountMinor = amountMinor,
+            Currency = currency,
+            Reason = reason,
+            Status = nameof(RefundStatus.Pending),
+            RequestedAt = now,
         });
         await db.SaveChangesAsync(cancellationToken);
     }

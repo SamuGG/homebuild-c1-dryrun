@@ -1,8 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+
 using Npgsql;
+
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
+
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+
 using Amazon.Lambda.SQSEvents;
+
 using HomeBuild.Notifications.Lambda;
 
 namespace HomeBuild.Notifications.Tests;
