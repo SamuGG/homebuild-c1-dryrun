@@ -51,7 +51,7 @@ jobs:
       - name: API contract is up to date
         run: git diff --exit-code contracts/
       # C2 Lab 5: the Bruno collection, against the API started in the CI environment.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 26
           cache: npm
