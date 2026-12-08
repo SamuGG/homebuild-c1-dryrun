@@ -163,6 +163,10 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
         // (OutboxTests.RelayOn) to follow a message end to end.
         builder.UseSetting("Messaging:RelayEnabled", "false");
 
+        // C11 Lab 5: the readiness checks run on a schedule and query every schema's migration history; in a test that
+        // counts commands they showed up (CI: "8 queries"). Not within a test's lifetime unless it sets its own (HealthTests).
+        builder.UseSetting("Health:Delay", "01:00:00");
+
         // C4 Lab 3: validate tokens from the test issuer instead of Cognito's (no metadata download).
         builder.ConfigureTestServices(services => services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
         {
