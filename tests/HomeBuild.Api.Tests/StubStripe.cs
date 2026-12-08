@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
+
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+
 using Stripe;
 
 namespace HomeBuild.Api.Tests;
@@ -34,16 +36,27 @@ public sealed class StubStripe : HttpMessageHandler
     /// <summary>A paid HomeBuild Checkout Session as Stripe lists it.</summary>
     public void AddPaidSession(string sessionId, Guid reservationId, Guid tenantId, long amountMinor) => StripeSessions.Add(new()
     {
-        ["id"] = sessionId, ["object"] = "checkout.session", ["client_reference_id"] = reservationId.ToString(),
+        ["id"] = sessionId,
+        ["object"] = "checkout.session",
+        ["client_reference_id"] = reservationId.ToString(),
         ["metadata"] = new System.Text.Json.Nodes.JsonObject { ["tenant_id"] = tenantId.ToString(), ["reservation_id"] = reservationId.ToString() },
-        ["amount_total"] = amountMinor, ["currency"] = "gbp", ["payment_status"] = "paid", ["status"] = "complete",
-        ["payment_intent"] = $"pi_{sessionId}", ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+        ["amount_total"] = amountMinor,
+        ["currency"] = "gbp",
+        ["payment_status"] = "paid",
+        ["status"] = "complete",
+        ["payment_intent"] = $"pi_{sessionId}",
+        ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
     });
 
     public void AddRefund(string refundId, string paymentIntent, long amountMinor) => StripeRefunds.Add(new()
     {
-        ["id"] = refundId, ["object"] = "refund", ["payment_intent"] = paymentIntent, ["amount"] = amountMinor,
-        ["currency"] = "gbp", ["status"] = "succeeded", ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+        ["id"] = refundId,
+        ["object"] = "refund",
+        ["payment_intent"] = paymentIntent,
+        ["amount"] = amountMinor,
+        ["currency"] = "gbp",
+        ["status"] = "succeeded",
+        ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
     });
 
     public IEnumerable<IReadOnlyDictionary<string, string>> RefundForms => Requests.Where(r => r.Path == "/v1/refunds").Select(r => r.Form);

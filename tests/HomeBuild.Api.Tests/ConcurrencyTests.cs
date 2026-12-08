@@ -1,11 +1,14 @@
 using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Domain;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+
 using Npgsql;
 
 namespace HomeBuild.Api.Tests;

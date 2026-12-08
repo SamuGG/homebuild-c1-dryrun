@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+
 using Npgsql;
 
 // C8 Lab 5: race scenarios against running API instances.
@@ -132,15 +133,26 @@ internal sealed class Race(Uri[] apis, byte[] signingKey, string webhookSecret, 
     {
         var payload = new JsonObject
         {
-            ["id"] = eventId, ["object"] = "event", ["api_version"] = "2026-10-28.endive", ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            ["livemode"] = false, ["pending_webhooks"] = 1, ["type"] = "checkout.session.completed",
+            ["id"] = eventId,
+            ["object"] = "event",
+            ["api_version"] = "2026-10-28.endive",
+            ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            ["livemode"] = false,
+            ["pending_webhooks"] = 1,
+            ["type"] = "checkout.session.completed",
             ["data"] = new JsonObject
             {
                 ["object"] = new JsonObject
                 {
-                    ["id"] = sessionId, ["object"] = "checkout.session", ["client_reference_id"] = reservation.ToString(),
+                    ["id"] = sessionId,
+                    ["object"] = "checkout.session",
+                    ["client_reference_id"] = reservation.ToString(),
                     ["metadata"] = new JsonObject { ["tenant_id"] = DemoTenant.ToString(), ["reservation_id"] = reservation.ToString() },
-                    ["amount_total"] = 100_000, ["currency"] = "gbp", ["mode"] = "payment", ["payment_status"] = "paid", ["status"] = "complete",
+                    ["amount_total"] = 100_000,
+                    ["currency"] = "gbp",
+                    ["mode"] = "payment",
+                    ["payment_status"] = "paid",
+                    ["status"] = "complete",
                     ["payment_intent"] = $"pi_race_{Guid.CreateVersion7():N}",
                 },
             },
@@ -207,8 +219,14 @@ internal sealed class Race(Uri[] apis, byte[] signingKey, string webhookSecret, 
         var header = B64(Encoding.UTF8.GetBytes("""{"alg":"HS256","typ":"JWT"}"""));
         var payload = B64(Encoding.UTF8.GetBytes(new JsonObject
         {
-            ["iss"] = Issuer, ["sub"] = sub.ToString(), ["token_use"] = "access", ["client_id"] = ClientId,
-            ["cognito:groups"] = new JsonArray("buyer"), ["iat"] = now, ["nbf"] = now, ["exp"] = now + 900,
+            ["iss"] = Issuer,
+            ["sub"] = sub.ToString(),
+            ["token_use"] = "access",
+            ["client_id"] = ClientId,
+            ["cognito:groups"] = new JsonArray("buyer"),
+            ["iat"] = now,
+            ["nbf"] = now,
+            ["exp"] = now + 900,
         }.ToJsonString()));
         return $"{header}.{payload}.{B64(HMACSHA256.HashData(signingKey, Encoding.ASCII.GetBytes($"{header}.{payload}")))}";
     }

@@ -1,10 +1,12 @@
 using System.Security.Claims;
+
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -70,9 +72,15 @@ internal static class HandoverEndpoints
         var now = clock.GetUtcNow();
         var handover = new Handover
         {
-            UnitId = unitId.Value, ReservationId = reservation.Id.Value, BuyerId = reservation.BuyerId.Value, DevelopmentId = development.Value,
-            SiteManager = sub, HandedOverAt = now, DefectsPeriodEndsOn = DateOnly.FromDateTime(now.UtcDateTime).AddMonths(options.Value.DefectsPeriodMonths),
-            Checklist = [.. Checklist], Warranties = [.. warranties.Select(w => w.Trim())],
+            UnitId = unitId.Value,
+            ReservationId = reservation.Id.Value,
+            BuyerId = reservation.BuyerId.Value,
+            DevelopmentId = development.Value,
+            SiteManager = sub,
+            HandedOverAt = now,
+            DefectsPeriodEndsOn = DateOnly.FromDateTime(now.UtcDateTime).AddMonths(options.Value.DefectsPeriodMonths),
+            Checklist = [.. Checklist],
+            Warranties = [.. warranties.Select(w => w.Trim())],
         };
         db.Handovers.Add(handover);
         // HandoverCompleted joins the handover's transaction through the outbox (SaveChanges is one transaction).

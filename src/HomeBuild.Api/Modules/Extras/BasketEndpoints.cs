@@ -1,7 +1,9 @@
 using System.Security.Claims;
+
 using HomeBuild.Api.Modules.Payments;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Domain;
+
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;

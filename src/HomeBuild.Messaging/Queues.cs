@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
+
 using Amazon;
 using Amazon.SQS;
 using Amazon.SQS.Model;
+
 using HomeBuild.Messaging.Contracts;
 
 namespace HomeBuild.Messaging;

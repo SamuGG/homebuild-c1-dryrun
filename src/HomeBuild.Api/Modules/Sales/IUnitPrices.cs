@@ -1,5 +1,7 @@
 using System.Data.Common;
+
 using HomeBuild.Domain;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Sales;

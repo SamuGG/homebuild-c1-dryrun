@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
+
 using Amazon;
 using Amazon.Runtime;
 using Amazon.Runtime.Credentials;
 using Amazon.S3;
 using Amazon.S3.Model;
+
 using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Workers.Contracts;
