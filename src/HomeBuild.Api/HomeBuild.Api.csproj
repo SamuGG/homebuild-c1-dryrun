@@ -32,6 +32,8 @@
   </ItemGroup>
 
   <PropertyGroup>
+    <!-- C11 Lab 1: chiseled Ubuntu 26.04 base for .NET 11 (no shell, no package manager, non-root) -->
+    <ContainerFamily>resolute-chiseled</ContainerFamily>
     <!-- C2 Lab 5: write openapi.json at build time, next to the project, so it's committed and diffed. -->
     <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../contracts</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>

@@ -2,8 +2,15 @@
 
   <!-- C9 Lab 3: the worker host. One BackgroundService per queue; it owns only the contracts schema. -->
   <PropertyGroup>
+    <!-- C11 Lab 1: chiseled Ubuntu 26.04 base for .NET 11 (no shell, no package manager, non-root) -->
+    <ContainerFamily>resolute-chiseled</ContainerFamily>
     <UserSecretsId>homebuild-workers-c9</UserSecretsId>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- C11 Lab 1: a slim web host for /alive, on the aspnet base image -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" />
@@ -13,7 +20,6 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 

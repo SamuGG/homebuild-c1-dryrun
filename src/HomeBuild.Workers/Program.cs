@@ -1,13 +1,17 @@
 using HomeBuild.Messaging;
 using HomeBuild.Workers.Contracts;
 
+using Microsoft.AspNetCore.Builder;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 // C9 Lab 3: the worker host. Its own user-secrets: ConnectionStrings:HomeBuild as homebuild_app (never the owner),
 // Messaging:TopicArn and Messaging:RoleArn (homebuild-worker-contracts, to publish ContractIssued from its outbox),
 // Contracts:QueueUrl, Contracts:BucketName and Contracts:RoleArn.
-var builder = Host.CreateApplicationBuilder(args);
+// C11 Lab 1: a slim web host (was Host.CreateApplicationBuilder), so the image runs on the aspnet base and answers /alive.
+var builder = WebApplication.CreateSlimBuilder(args);
+builder.Services.AddHealthChecks();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<ContractOptions>(builder.Configuration.GetSection("Contracts"));
 builder.Services.AddDbContext<ContractsDbContext>(o => o
@@ -28,6 +32,8 @@ builder.Services.AddSingleton<IHostedService, HomeBuild.Workers.DlqDepthCheck>()
 // Graceful shutdown: in-flight messages finish within this; buffered ones are released at once.
 builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
-await builder.Build().RunAsync();
+var app = builder.Build();
+app.MapHealthChecks("/alive");
+await app.RunAsync();
 
 public partial class Program;

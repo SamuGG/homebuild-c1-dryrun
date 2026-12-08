@@ -26,6 +26,7 @@ builder.Services.AddScoped<IProgressClient, ProgressClient>();
 builder.Services.AddScoped<IExtrasClient, ExtrasClient>(); // C10 Lab 2
 builder.Services.AddScoped<IAftercareClient, AftercareClient>(); // C10 Lab 3
 builder.Services.AddScoped<FloorPlanClient>();
+builder.Services.AddHealthChecks(); // C11 Lab 1: /alive for the container; Lab 5 adds readiness
 
 var app = builder.Build();
 
@@ -43,6 +44,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
+app.MapHealthChecks("/alive").AllowAnonymous(); // C11 Lab 1
 app.MapStaticAssets();
 app.MapBffEndpoints();
 app.MapFloorPlanEndpoints();

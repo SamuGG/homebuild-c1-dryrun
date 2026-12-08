@@ -8,4 +8,21 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
+  <!-- C11 Lab 1: container image name, tags and labels shared by API, web and workers (used only by /t:PublishContainer). -->
+  <PropertyGroup>
+    <ContainerRepository>$(MSBuildProjectName.ToLowerInvariant().Replace('.', '-'))</ContainerRepository>
+    <ContainerImageTags>latest</ContainerImageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ContainerLabel Include="org.opencontainers.image.source" Value="https://github.com/SamuGG/homebuild-c1-dryrun" />
+  </ItemGroup>
+  <!-- The commit isn't known at evaluation time: tag with it once source control information is in (git SHA and latest, local only). -->
+  <Target Name="HomeBuildContainerTags" BeforeTargets="ComputeContainerConfig" DependsOnTargets="InitializeSourceControlInformation">
+    <PropertyGroup>
+      <ContainerImageTags Condition="'$(SourceRevisionId)' != ''">$(SourceRevisionId.Substring(0, 7));latest</ContainerImageTags>
+    </PropertyGroup>
+    <ItemGroup>
+      <ContainerLabel Include="org.opencontainers.image.revision" Value="$(SourceRevisionId)" Condition="'$(SourceRevisionId)' != ''" />
+    </ItemGroup>
+  </Target>
 </Project>
