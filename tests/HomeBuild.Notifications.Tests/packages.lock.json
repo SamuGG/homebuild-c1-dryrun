@@ -4,24 +4,23 @@
     "net11.0": {
       "TUnit": {
         "type": "Direct",
-        "requested": "[1.90.2, )",
-        "resolved": "1.90.2",
-        "contentHash": "1LURcXP0oMIwnrDbB2069yV06WBnSfKig+LELIYGD90fLweWNAi4LCB2mH1X4SeVTyMKjtgWaGb3EGd/h6do3Q==",
+        "requested": "[1.90.6, )",
+        "resolved": "1.90.6",
+        "contentHash": "eggqWPqIlte4LmDDySobT5t0Q+B7tdt4L6OzksaO6ESb+iYal/ZQgLnRSsfkcCCSAFoWHs6GSeNny4hTUVXvxw==",
         "dependencies": {
           "Microsoft.Testing.Extensions.CodeCoverage": "18.12.0",
           "Microsoft.Testing.Extensions.Telemetry": "2.5.3",
           "Microsoft.Testing.Extensions.TrxReport": "2.5.3",
-          "TUnit.Assertions": "1.90.2",
-          "TUnit.Engine": "1.90.2"
+          "TUnit.Assertions": "1.90.6",
+          "TUnit.Engine": "1.90.6"
         }
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.1.1.1",
-        "contentHash": "paZNy+g/hXMCsEpWvmOFr14x9gVzIY2JRSzSk+nXpKcnaASxEFBMWE4CNBuI/WwGN1ygTwojRTsPRn3yXuhSYQ==",
+        "resolved": "4.1.2",
+        "contentHash": "AGRWhHs2x2m8f7DdghQ28whJ8zPFljwpFFJgNkKzuN3g2aXy3CuFZay/ewGuTSYkEL1lk+U5XgOIvMqaOW++Ag==",
         "dependencies": {
-          "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
-          "System.IO.Hashing": "11.0.0"
+          "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)"
         }
       },
       "AWSSDK.Extensions.Numerics": {
@@ -104,31 +103,26 @@
         "resolved": "1.0.2",
         "contentHash": "clcAZGAb8sbtIuynOPiZkpHLdSb3RGxHJjSPyecgRh55fFY0KynqA7GEtrVL/sAUgO9jvC0IMhPXBRcJuFWrAA=="
       },
-      "System.IO.Hashing": {
-        "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "U+Bv2qCYt6eONi+arSP0QIp4uTO6os6uceBsqiAwruZ+Wo2HrRhO/0tj38M9URJtS+4DhAtT3ka2TGNFYsnhyQ=="
-      },
       "TUnit.Assertions": {
         "type": "Transitive",
-        "resolved": "1.90.2",
-        "contentHash": "gC/aepCyeMkX2+0iTIihmd2DGwNxQkqUFKeQxfK+aGgQBScya/oTFShGmRdtm5WXlTa5VE0AAZYfr4fmhE3Mlg=="
+        "resolved": "1.90.6",
+        "contentHash": "el5I5ZZocgb0COes8lXI5d6sbTOupqX9FP3qTVIMvX007igABRpSxmusetoDXjI/dP825fUa/qWwplR+9BcqeQ=="
       },
       "TUnit.Engine": {
         "type": "Transitive",
-        "resolved": "1.90.2",
-        "contentHash": "u/guKK5QFCWYwTAAx8AakAiz8Q+em0CJlG/l0JBDBI91EStG+2RQH9OIDksobgo6qzw7rvwySrR9GO0TP+tnBA==",
+        "resolved": "1.90.6",
+        "contentHash": "7kQWSCpKOWjDcYcysZ/WL7gTUHY4JZWrAkKVCdrVBlKBQBxfC+30ioJnpezgnkxFY7Okwjnu7ClLYELF5zJggA==",
         "dependencies": {
           "Microsoft.Testing.Extensions.TrxReport.Abstractions": "2.5.3",
           "Microsoft.Testing.Platform": "2.5.3",
           "Microsoft.Testing.Platform.MSBuild": "2.5.3",
-          "TUnit.Core": "1.90.2"
+          "TUnit.Core": "1.90.6"
         }
       },
       "bootstrap": {
         "type": "Project",
         "dependencies": {
-          "AWSSDK.S3": "[4.1.3, )",
+          "AWSSDK.S3": "[4.1.4.1, )",
           "Amazon.Lambda.Core": "[3.4.0, )",
           "Amazon.Lambda.RuntimeSupport": "[2.3.2, )",
           "Amazon.Lambda.SQSEvents": "[3.0.1, )",
@@ -168,18 +162,18 @@
       },
       "AWSSDK.S3": {
         "type": "CentralTransitive",
-        "requested": "[4.1.3, )",
-        "resolved": "4.1.3",
-        "contentHash": "bVRNcMUNNUcQBjd/H6uZrknMFqdbXsCWbWsPi5WVMgVimagS6bzv4mtpiBXLn9feoMiLOkCBSMqHQkArmI8rVQ==",
+        "requested": "[4.1.4.1, )",
+        "resolved": "4.1.4.1",
+        "contentHash": "7BE9TbQuynQL9JZmqjGQFVSBT7cIIfcD/Da9Sa89aapFlNSfgS1i65wE9MQ4FGlKHjPFxp5n9AN+tPZSHQDXvw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.2, 5.0.0)"
         }
       },
       "TUnit.Core": {
         "type": "CentralTransitive",
         "requested": "[1.90.2, )",
-        "resolved": "1.90.2",
-        "contentHash": "ukqlCFuNd89ybUh4I40kFKlqUKC3794+r0M2V5iDH8Qr7b/rXHrT9rjdwa4cBWof3s4hyfcNHw+2ocTrTEl4jg=="
+        "resolved": "1.90.6",
+        "contentHash": "lnixF890JXRW2GGyeK9aHq3tqgoLkHDH6f4n7q0+njzdfv2ka1FXVOeU3zaqBvwZiOhZf+BtxtXhw4kZFyFVgw=="
       }
     }
   }
