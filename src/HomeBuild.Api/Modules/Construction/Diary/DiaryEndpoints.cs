@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+
 using HomeBuild.Api.Storage;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Authorization.Infrastructure;

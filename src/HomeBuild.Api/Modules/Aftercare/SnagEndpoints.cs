@@ -1,8 +1,10 @@
 using System.Security.Claims;
+
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Aftercare;
+
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -60,7 +62,9 @@ internal static class SnagEndpoints
             SnagOutcome.Refused refused => TypedResults.Conflict(new ProblemDetails { Title = "The snag can't be reported", Detail = refused.Reason }),
             SnagOutcome.Invalid invalid => TypedResults.Problem(new HttpValidationProblemDetails(new Dictionary<string, string[]> { [invalid.Field] = [invalid.Reason] })
             {
-                Title = "The snag can't be reported", Detail = invalid.Reason, Status = StatusCodes.Status422UnprocessableEntity,
+                Title = "The snag can't be reported",
+                Detail = invalid.Reason,
+                Status = StatusCodes.Status422UnprocessableEntity,
             }),
             _ => TypedResults.NotFound(),
         };

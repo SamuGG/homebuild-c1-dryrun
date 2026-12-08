@@ -1,4 +1,5 @@
 using Amazon.CDK;
+
 using Infra;
 
 var app = new App();

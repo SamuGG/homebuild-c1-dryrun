@@ -7,9 +7,11 @@ using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Payments;
 using HomeBuild.Payments.Infrastructure;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
+
 using Stripe;
 using Stripe.Checkout;
 
