@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.DataProtection;
 using Npgsql;
 
 namespace HomeBuild.Api.Tests;
@@ -80,5 +81,21 @@ public sealed class KeysetPagingTests(PostgresFixture postgres)
 
         var forged = await client.GetAsync($"/v2/developments/{Riverside}/units?after=250000|{first.Items[0].Id}", cancellationToken);
         await Assert.That(forged.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    [Test]
+    public async Task Stale_cursor_returns_400(CancellationToken cancellationToken)
+    {
+        await using var api = await postgres.NewApiAsync();
+        var client = api.CreateClient();
+        var first = (await client.GetFromJsonAsync<Page>($"/v2/developments/{Riverside}/units?size=1", cancellationToken))!;
+
+        // A well-formed cursor protected by another key ring, as after a restart that created new keys locally.
+        var otherKeys = new EphemeralDataProtectionProvider().CreateProtector("HomeBuild.Catalogue.UnitsCursor.v1");
+        var stale = otherKeys.Protect($"250000|{first.Items[0].Id}");
+        var response = await client.GetAsync($"/v2/developments/{Riverside}/units?after={Uri.EscapeDataString(stale)}", cancellationToken);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+        await Assert.That(response.Content.Headers.ContentType?.MediaType).IsEqualTo("application/problem+json");
     }
 }
