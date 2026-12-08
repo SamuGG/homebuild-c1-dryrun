@@ -6,7 +6,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- C11 Lab 3: migrate-local.sh builds bundles for this machine (a runtime-specific restore), which would rewrite the
+         committed lock files with that runtime and break CI's locked restore; it sets HomeBuildLocalBundle so they go under obj/. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetLockFilePath Condition="'$(HomeBuildLocalBundle)' == 'true'">$(MSBuildProjectDirectory)/obj/local-bundle.packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <!-- C11 Lab 1: container image name, tags and labels shared by API, web and workers (used only by /t:PublishContainer). -->
   <PropertyGroup>

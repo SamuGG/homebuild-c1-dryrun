@@ -6,6 +6,7 @@
     <ProjectReference Include="..\Payments\HomeBuild.Payments.Infrastructure\HomeBuild.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\HomeBuild.Messaging.Contracts\HomeBuild.Messaging.Contracts.csproj" />
     <ProjectReference Include="..\HomeBuild.Messaging\HomeBuild.Messaging.csproj" />
+    <ProjectReference Include="..\HomeBuild.ServiceDefaults\HomeBuild.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,6 +3,7 @@ using HomeBuild.Web.Auth;
 using HomeBuild.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults(); // C11 Lab 3: OpenTelemetry, service discovery, resilience (no retries for unsafe methods)
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
