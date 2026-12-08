@@ -6,10 +6,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AWS" />
+    <PackageReference Include="AWSSDK.SecurityToken" />
     <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Valkey" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- C11 Lab 4: the CDK stacks, built by the same factory as the CDK app. -->
+    <ProjectReference Include="../../infra/src/Infra/Infra.csproj" IsAspireProjectResource="false" />
   </ItemGroup>
 
 </Project>

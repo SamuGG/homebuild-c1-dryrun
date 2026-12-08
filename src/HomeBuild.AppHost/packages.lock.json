@@ -35,6 +35,36 @@
           "YamlDotNet": "18.1.0"
         }
       },
+      "Aspire.Hosting.AWS": {
+        "type": "Direct",
+        "requested": "[17.0.0, )",
+        "resolved": "17.0.0",
+        "contentHash": "6rTBrqR6aFCbqql16HfLG3vHXVCqMGaSMj0wr5WsBb5u28+dRMoXMna0cH2OQP72w0gO9sqOfA2XSClBO2cb6Q==",
+        "dependencies": {
+          "AWS.AgentCore.Testing": "1.0.2",
+          "AWSSDK.BedrockAgentCore": "4.1.3",
+          "AWSSDK.CloudFormation": "4.1.3",
+          "AWSSDK.Core": "4.1.1.2",
+          "AWSSDK.Extensions.NETCore.Setup": "4.1.0.3",
+          "AWSSDK.Lambda": "4.1.4",
+          "AWSSDK.S3": "4.1.2.1",
+          "AWSSDK.SSO": "4.1.0.3",
+          "AWSSDK.SSOOIDC": "4.1.0.3",
+          "AWSSDK.SecurityToken": "4.1.1.1",
+          "Amazon.CDK.Lib": "2.278.0",
+          "Aspire.Hosting": "17.0.0",
+          "Aspire.Hosting.Dotnet": "17.0.0",
+          "Aspire.Hosting.Redis": "17.0.0",
+          "Aspire.Hosting.Valkey": "17.0.0",
+          "MessagePack": "2.5.307",
+          "Microsoft.CodeAnalysis.CSharp": "4.14.0",
+          "Microsoft.Extensions.DependencyInjection": "10.0.15",
+          "Microsoft.Extensions.Hosting": "10.0.15",
+          "Microsoft.Extensions.Http": "10.0.15",
+          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.18.0",
+          "OpenTelemetry.Extensions.Hosting": "1.18.0"
+        }
+      },
       "Aspire.Hosting.Dotnet": {
         "type": "Direct",
         "requested": "[17.0.1, )",
@@ -137,6 +167,50 @@
           "YamlDotNet": "18.1.0"
         }
       },
+      "AWSSDK.SecurityToken": {
+        "type": "Direct",
+        "requested": "[4.1.1.1, )",
+        "resolved": "4.1.1.1",
+        "contentHash": "kPtMCvLbVqG/vwsdXwNlwVTkxNcfIBh9MnXacfv8rrdZaZrbLCxRqdGCdGY2Ccc08ySqkwThMLHKu6jUyA88OA==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+        }
+      },
+      "Amazon.CDK.Asset.AwsCliV1": {
+        "type": "Transitive",
+        "resolved": "2.2.297",
+        "contentHash": "qVD7skXaGQnjvTLcKNPIG6Bh/NctuMc57CGVAQfLCdCRASJ9XyxXFAaxQoej4d+p6lXgTYoK9hPRYuySr5SwSg==",
+        "dependencies": {
+          "Amazon.JSII.Runtime": "[1.142.0, 2.0.0)"
+        }
+      },
+      "Amazon.CDK.Asset.NodeProxyAgentV6": {
+        "type": "Transitive",
+        "resolved": "2.1.3",
+        "contentHash": "+EtIvWJ2P+PBkYcV9LVbOpepCT7TCon9gHaMXikBdlkgLBbM8eBPbCRJpniZKbZ7h7jGuMCyZ6JNAOHalklTCQ==",
+        "dependencies": {
+          "Amazon.JSII.Runtime": "[1.140.0, 2.0.0)"
+        }
+      },
+      "Amazon.CDK.CloudAssembly.Schema": {
+        "type": "Transitive",
+        "resolved": "55.6.0",
+        "contentHash": "iBLQ0ScrZnqpn3HSL2L0GfpRw57MrCZWEZw+VenEqj4cls0i88QW+TbDmP1mOZxPvmuONRmJhoDNWY1rI07f+w==",
+        "dependencies": {
+          "Amazon.JSII.Runtime": "[1.142.0, 2.0.0)"
+        }
+      },
+      "Amazon.JSII.Runtime": {
+        "type": "Transitive",
+        "resolved": "1.143.0",
+        "contentHash": "wLBinmA30fsDEKou5W1ZSBuYEEVYYLLkDjRJYSg8KBukA+QR4ohjLEkApJYofjrhf8pycQ5NTnFKzWAmdqhksA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "9.0.1",
+          "Microsoft.Extensions.Logging": "9.0.1",
+          "Microsoft.Extensions.Logging.Console": "9.0.1",
+          "Newtonsoft.Json": "13.0.3"
+        }
+      },
       "Aspire.Hosting": {
         "type": "Transitive",
         "resolved": "17.0.1",
@@ -168,6 +242,40 @@
           "YamlDotNet": "18.1.0"
         }
       },
+      "Aspire.Hosting.Redis": {
+        "type": "Transitive",
+        "resolved": "17.0.0",
+        "contentHash": "I93B99UCAzpOzDUtXUQljQQR5RjYNN/NjdxosAVGkGE1qvNz9wg530L786WFmyMHeDm78z5GAy3NcAlWcnNo4w==",
+        "dependencies": {
+          "AspNetCore.HealthChecks.Redis": "9.0.0",
+          "AspNetCore.HealthChecks.Uris": "9.0.0",
+          "Aspire.Hosting": "17.0.0",
+          "Google.Protobuf": "3.36.1",
+          "Grpc.AspNetCore": "2.83.0",
+          "Grpc.Net.ClientFactory": "2.83.0",
+          "Grpc.Tools": "2.83.0",
+          "Hex1b": "0.173.0",
+          "KubernetesClient": "19.0.2",
+          "MessagePack": "2.5.307",
+          "Microsoft.Extensions.Configuration.Binder": "10.0.15",
+          "Microsoft.Extensions.Configuration.EnvironmentVariables": "10.0.15",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.15",
+          "Microsoft.Extensions.FileSystemGlobbing": "10.0.15",
+          "Microsoft.Extensions.Hosting": "10.0.15",
+          "Microsoft.Extensions.Http": "10.0.15",
+          "Microsoft.Extensions.Logging": "10.0.15",
+          "ModelContextProtocol": "1.4.1",
+          "Newtonsoft.Json": "13.0.4",
+          "OpenTelemetry.Exporter.OpenTelemetryProtocol": "1.18.0",
+          "OpenTelemetry.Extensions.Hosting": "1.18.0",
+          "Polly.Core": "8.7.0",
+          "Semver": "3.0.0",
+          "StackExchange.Redis": "2.13.17",
+          "StreamJsonRpc": "2.25.29",
+          "System.IO.Hashing": "10.0.15",
+          "YamlDotNet": "18.1.0"
+        }
+      },
       "AspNetCore.HealthChecks.NpgSql": {
         "type": "Transitive",
         "resolved": "9.0.0",
@@ -193,6 +301,78 @@
         "dependencies": {
           "Microsoft.Extensions.Diagnostics.HealthChecks": "8.0.11",
           "Microsoft.Extensions.Http": "8.0.0"
+        }
+      },
+      "AWS.AgentCore.Testing": {
+        "type": "Transitive",
+        "resolved": "1.0.2",
+        "contentHash": "mN9EnWOBY6FLvg8LKv5W6Kcp4ojmKjtHuly+Grfx+Alz5+D3s3z7zrVqTvLcIN8R/80TqQPKbThju+h3aHzYjw==",
+        "dependencies": {
+          "AWSSDK.BedrockAgentCore": "4.0.23.3",
+          "AWSSDK.Extensions.NETCore.Setup": "4.0.3.40",
+          "Microsoft.Extensions.FileProviders.Embedded": "10.0.8"
+        }
+      },
+      "AWSSDK.BedrockAgentCore": {
+        "type": "Transitive",
+        "resolved": "4.1.3",
+        "contentHash": "SF0iXIP/+8HWPuHB+CpEJa54GlKOm9h71hCVbXcJvzPxQP5yVPHTep778Bm0eUg7ZJhGR+6RLJ7+L/k/FAchxw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.CloudFormation": {
+        "type": "Transitive",
+        "resolved": "4.1.3",
+        "contentHash": "m7HARJLGpnff6yUlsh8g1R3Qe44+8KPk1GTYlgSewRP82XIW+aQjtpDOKU0fVi5AD94Ur7HFPCz+EbwNrBDKtw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.Core": {
+        "type": "Transitive",
+        "resolved": "4.1.1.2",
+        "contentHash": "RETCWprYHiCwwL6mgLnhCF/w7gwpHaGVIKU+Th+xDs0yzs2b7rgz09nicLT5+k0qm7OJxze6fqiU4ZdmC3tu5A==",
+        "dependencies": {
+          "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
+          "System.IO.Hashing": "11.0.0"
+        }
+      },
+      "AWSSDK.Extensions.NETCore.Setup": {
+        "type": "Transitive",
+        "resolved": "4.1.0.3",
+        "contentHash": "SVJfEZPUE6/KodsEE/JwGsc2BbS0lfsPA7USW9e/Mv6Uf0p39XrUurpagYDJKUKjIGd/8Gn0hNA7VCL+nKCdOQ==",
+        "dependencies": {
+          "AWSSDK.Core": "4.1.1.1"
+        }
+      },
+      "AWSSDK.Extensions.Numerics": {
+        "type": "Transitive",
+        "resolved": "4.1.0",
+        "contentHash": "hhoiXT1aUyVgIiQbQoqG3L1EEneqXDh2GKyH5izUlO6Rzi9GAAi8S6mlLiVwow23+EGg77zHjdmUi+ia3RSUTg=="
+      },
+      "AWSSDK.Lambda": {
+        "type": "Transitive",
+        "resolved": "4.1.4",
+        "contentHash": "0+fyGHsAGBe31/mvNy488TO8NkL6LZKXkS1M1oyOnTXiyPTDkTNB9KtqykJHWiXe1fuX/6NZh4Q+NUAaAulj8w==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.SSO": {
+        "type": "Transitive",
+        "resolved": "4.1.0.3",
+        "contentHash": "W4ZsWiFYZ2zlUkmd0oO4U4vdBvD1AdKGnC7HgvIqdpZ508AWnPoDSRxsvdujOFNh8W0xZezr2hOc8nnia9rlCw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
+        }
+      },
+      "AWSSDK.SSOOIDC": {
+        "type": "Transitive",
+        "resolved": "4.1.0.3",
+        "contentHash": "fWs/qHL9dJ0iUcQIaxyhBkTSfFzGzn3ZNfU9gIY5wwF/h73qjaOxgWQbJonOyl0q4QipafjCEe/Cs1JQPQPb5Q==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.2, 5.0.0)"
         }
       },
       "Fractions": {
@@ -298,6 +478,28 @@
         "resolved": "2.5.307",
         "contentHash": "kIGiwydfCKWRim1ZoFbZ1qVHDHrQfXdJ+FEFVPEqse/XzvPT7lVUjIb1LOuocP3Tx1+PtFEdEandRhxB64Xd4A=="
       },
+      "Microsoft.CodeAnalysis.Analyzers": {
+        "type": "Transitive",
+        "resolved": "3.11.0",
+        "contentHash": "v/EW3UE8/lbEYHoC2Qq7AR/DnmvpgdtAMndfQNmpuIMx/Mto8L5JnuCfdBYtgvalQOtfNCnxFejxuRrryvUTsg=="
+      },
+      "Microsoft.CodeAnalysis.Common": {
+        "type": "Transitive",
+        "resolved": "4.14.0",
+        "contentHash": "PC3tuwZYnC+idaPuoC/AZpEdwrtX7qFpmnrfQkgobGIWiYmGi5MCRtl5mx6QrfMGQpK78X2lfIEoZDLg/qnuHg==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "3.11.0"
+        }
+      },
+      "Microsoft.CodeAnalysis.CSharp": {
+        "type": "Transitive",
+        "resolved": "4.14.0",
+        "contentHash": "568a6wcTivauIhbeWcCwfWwIn7UV7MeHEBvFB2uzGIpM2OhJ4eM/FZ8KS0yhPoNxnSpjGzz7x7CIjTxhslojQA==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "3.11.0",
+          "Microsoft.CodeAnalysis.Common": "[4.14.0]"
+        }
+      },
       "Microsoft.Extensions.AI.Abstractions": {
         "type": "Transitive",
         "resolved": "10.5.2",
@@ -385,6 +587,11 @@
         "type": "Transitive",
         "resolved": "11.0.0",
         "contentHash": "O6Yxj7A2ciRF2NdG80gCAFhWSiVJ0bps+QyFhjWmV/zJktD8NFuEawmm7byrQ/y4oWifs5M6zk4/klEKC1xf5Q=="
+      },
+      "Microsoft.Extensions.FileProviders.Embedded": {
+        "type": "Transitive",
+        "resolved": "10.0.8",
+        "contentHash": "Wv9s0rmrmUEma268HCqqcHGgJI30O9mqMxnORZ/QFxtbjoTFEuMvnqL2kIfbZcOGD6XF6II47Hc6YSff0jKGkw=="
       },
       "Microsoft.Extensions.FileProviders.Physical": {
         "type": "Transitive",
@@ -628,6 +835,44 @@
         "type": "Transitive",
         "resolved": "18.1.0",
         "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw=="
+      },
+      "infra": {
+        "type": "Project",
+        "dependencies": {
+          "Amazon.CDK.Lib": "[2.278.0, )",
+          "Constructs": "[10.8.1, )"
+        }
+      },
+      "Amazon.CDK.Lib": {
+        "type": "CentralTransitive",
+        "requested": "[2.278.0, )",
+        "resolved": "2.278.0",
+        "contentHash": "8i/eXDrO+FaLatN4+P9mrSUiEYGlyPEK3fztO4eV1OSpd/J+uIIZM/zUceTrPzolcvkf2xpT82uKuVag2LoW/A==",
+        "dependencies": {
+          "Amazon.CDK.Asset.AwsCliV1": "[2.2.297]",
+          "Amazon.CDK.Asset.NodeProxyAgentV6": "[2.1.3, 3.0.0)",
+          "Amazon.CDK.CloudAssembly.Schema": "[55.6.0, 56.0.0)",
+          "Amazon.JSII.Runtime": "[1.143.0, 2.0.0)",
+          "Constructs": "[10.5.0, 11.0.0)"
+        }
+      },
+      "AWSSDK.S3": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.3, )",
+        "resolved": "4.1.2.1",
+        "contentHash": "5NYXkjBc8uQz5RFtpubw6NcjFahIiVTIq4rucZv6y8q9QSaO33PWsJHnkxrtmXRCXft0Fke1gnv6gvMP5wR1nw==",
+        "dependencies": {
+          "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+        }
+      },
+      "Constructs": {
+        "type": "CentralTransitive",
+        "requested": "[10.8.1, )",
+        "resolved": "10.8.1",
+        "contentHash": "wiMExIBUAPh/7giqGJip5LTYr96qsQX5M8CDsx0fff7vo5hT0yXL6WqAuMMw51PNOVq4HhDbBkGhKJqSwBi9cQ==",
+        "dependencies": {
+          "Amazon.JSII.Runtime": "[1.139.0, 2.0.0)"
+        }
       },
       "Microsoft.Extensions.Hosting": {
         "type": "CentralTransitive",
