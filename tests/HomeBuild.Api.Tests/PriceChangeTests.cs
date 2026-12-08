@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
@@ -26,5 +27,23 @@ public sealed class PriceChangeTests(PostgresFixture postgres)
 
         await Assert.That(new[] { first.StatusCode, second.StatusCode, sameAgain.StatusCode }).All().Satisfy(s => s.IsEqualTo(HttpStatusCode.NoContent));
         await Assert.That(changes!.Select(c => (c.PlotNumber, c.CurrentPrice, c.Changes))).IsEquivalentTo([(1, 249_500m, 2)]);
+    }
+
+    [Test]
+    [AsStaff("admin")]
+    public async Task Price_edit_updates_the_sales_copy_in_the_same_request(CancellationToken cancellationToken)
+    {
+        // C5 Lab 5: Sales computes deposits from its own copy of the price (C3 Lab 1), so the edit must change both.
+        using var api = await postgres.NewApiAsync();
+        using var client = api.CreateClient();
+
+        using var edit = await client.PutAsJsonAsync($"/v2/units/{Plot1}", new { price = 262_500m, description = "Corner plot." }, cancellationToken);
+
+        await using var connection = new NpgsqlConnection(api.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var read = new NpgsqlCommand("SELECT price_amount FROM sales.units WHERE id = @id", connection);
+        read.Parameters.AddWithValue("id", Guid.Parse(Plot1));
+        await Assert.That(edit.StatusCode).IsEqualTo(HttpStatusCode.NoContent);
+        await Assert.That((decimal)(await read.ExecuteScalarAsync(cancellationToken))!).IsEqualTo(262_500m);
     }
 }

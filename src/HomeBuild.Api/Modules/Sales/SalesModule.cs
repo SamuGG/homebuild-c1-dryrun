@@ -22,6 +22,7 @@ internal static class SalesModule
             .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(), sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         // Scoped: it reads through the scoped SalesDbContext.
         services.AddScoped<IUnitAvailability, UnitAvailability>();
+        services.AddScoped<IUnitPrices, UnitPrices>();
         services.AddScoped<IReservationQueries, ReservationQueries>();
         services.AddScoped<IReservationConfirmations, ReservationConfirmations>();
         services.AddSingleton<RaceWindow>();
