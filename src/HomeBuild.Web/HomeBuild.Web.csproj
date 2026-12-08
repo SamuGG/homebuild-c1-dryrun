@@ -29,6 +29,10 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\HomeBuild.ServiceDefaults\HomeBuild.ServiceDefaults.csproj" />
+  </ItemGroup>
+
   <Target Name="Tailwind" BeforeTargets="BeforeBuild" Inputs="@(TailwindSources)" Outputs="$(TailwindOutput);$(TailwindStamp)">
     <Exec Command="bash &quot;$(MSBuildProjectDirectory)/../../scripts/tailwind.sh&quot;" ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="TailwindCli" />

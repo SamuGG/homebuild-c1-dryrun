@@ -161,12 +161,12 @@ internal sealed partial class DomainEventDispatcher(IServiceProvider services, I
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     HandlerFailed(logger, e is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : e,
-                        handler!.GetType().Name, domainEvent);
+                        handler!.GetType().Name, domainEvent.ToString()!);
                 }
             }
         }
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Domain event handler {Handler} failed for {Event}; the change it reacts to is committed")]
-    private static partial void HandlerFailed(ILogger logger, Exception exception, string handler, IDomainEvent @event);
+    private static partial void HandlerFailed(ILogger logger, Exception exception, string handler, string @event); // C11 Lab 3: the extended logging generator (via ServiceDefaults) needs a formattable type (LOGGEN036)
 }

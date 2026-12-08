@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 // Contracts:QueueUrl, Contracts:BucketName and Contracts:RoleArn.
 // C11 Lab 1: a slim web host (was Host.CreateApplicationBuilder), so the image runs on the aspnet base and answers /alive.
 var builder = WebApplication.CreateSlimBuilder(args);
+builder.AddServiceDefaults(); // C11 Lab 3
 builder.Services.AddHealthChecks();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<ContractOptions>(builder.Configuration.GetSection("Contracts"));

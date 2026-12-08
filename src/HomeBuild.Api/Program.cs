@@ -82,6 +82,7 @@ builder.Services.AddRateLimiter(o =>
         });
     };
 });
+builder.AddServiceDefaults(); // C11 Lab 3: OpenTelemetry to the Aspire dashboard (health endpoints stay ours until Lab 5)
 builder.Services.AddValidation();
 builder.Services.AddHealthChecks(); // C11 Lab 1: /alive for the container; Lab 5 adds readiness
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>

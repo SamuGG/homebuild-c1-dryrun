@@ -12,7 +12,7 @@ TENANTS=(a b)
 # C4 Lab 5: tenant a is C2's demo tenant (the fixed data); tenant b is the first of the C3 seed's 20 tenants.
 tenant_id() { case "$1" in a) echo 0199a4f0-0000-7000-8003-000000000001 ;; b) echo 0199a4f0-0000-7000-8004-000000000001 ;; esac; }
 # Memberships go into the local database as the owner (the app role can only read them).
-PSQL=(docker compose exec -T postgres psql -U homebuild -d homebuild -qv ON_ERROR_STOP=1)
+PSQL=(scripts/local-psql.sh -q) # C11 Lab 3: the AppHost's PostgreSQL (was docker compose exec postgres)
 
 POOL_ID=$(aws cloudformation describe-stacks --stack-name "$STACK" --region "$REGION" \
   --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" --output text)
