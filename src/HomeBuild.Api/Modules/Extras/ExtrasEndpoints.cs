@@ -1,6 +1,8 @@
 using System.Security.Claims;
+
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Domain;
+
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 

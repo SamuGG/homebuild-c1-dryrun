@@ -1,7 +1,9 @@
 using System.Text.Json;
+
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 using HomeBuild.Workers.Contracts;
+
 using Npgsql;
 
 namespace HomeBuild.Workers.Tests;

@@ -1,5 +1,7 @@
 using System.Globalization;
+
 using HomeBuild.Domain;
+
 using Stripe;
 using Stripe.Checkout;
 

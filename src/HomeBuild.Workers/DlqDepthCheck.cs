@@ -1,5 +1,6 @@
 using HomeBuild.Messaging;
 using HomeBuild.Workers.Contracts;
+
 using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Workers;

@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+
 using HomeBuild.Api.Modules.Notifications;
 using HomeBuild.Domain;
 using HomeBuild.Api.Tenancy;
+
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 

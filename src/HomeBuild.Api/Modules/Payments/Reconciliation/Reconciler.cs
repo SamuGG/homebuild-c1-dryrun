@@ -1,9 +1,12 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Payments.Infrastructure;
+
 using Microsoft.EntityFrameworkCore;
+
 using Stripe;
 using Stripe.Checkout;
 

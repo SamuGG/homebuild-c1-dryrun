@@ -1,6 +1,7 @@
 using HomeBuild.Domain;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Sales;

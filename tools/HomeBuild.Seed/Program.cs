@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
+
 using Npgsql;
+
 using NpgsqlTypes;
 
 // C3 Lab 4: a deterministic volume seed with binary COPY. Usage: dotnet run --project tools/HomeBuild.Seed -- "<connection>"

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+
 using Stripe;
 
 namespace HomeBuild.Api.Tests;
@@ -26,16 +27,27 @@ public static class StripeWebhooks
 
         return new JsonObject
         {
-            ["id"] = eventId, ["object"] = "event", ["api_version"] = StripeConfiguration.ApiVersion,
-            ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(), ["livemode"] = false, ["pending_webhooks"] = 1,
-            ["request"] = new JsonObject { ["id"] = null, ["idempotency_key"] = null }, ["type"] = type,
+            ["id"] = eventId,
+            ["object"] = "event",
+            ["api_version"] = StripeConfiguration.ApiVersion,
+            ["created"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            ["livemode"] = false,
+            ["pending_webhooks"] = 1,
+            ["request"] = new JsonObject { ["id"] = null, ["idempotency_key"] = null },
+            ["type"] = type,
             ["data"] = new JsonObject
             {
                 ["object"] = new JsonObject
                 {
-                    ["id"] = sessionId, ["object"] = "checkout.session", ["client_reference_id"] = reservationId?.ToString(),
-                    ["metadata"] = metadata, ["amount_total"] = amountMinor, ["currency"] = "gbp", ["mode"] = "payment",
-                    ["payment_status"] = paid ? "paid" : "unpaid", ["status"] = paid ? "complete" : "expired",
+                    ["id"] = sessionId,
+                    ["object"] = "checkout.session",
+                    ["client_reference_id"] = reservationId?.ToString(),
+                    ["metadata"] = metadata,
+                    ["amount_total"] = amountMinor,
+                    ["currency"] = "gbp",
+                    ["mode"] = "payment",
+                    ["payment_status"] = paid ? "paid" : "unpaid",
+                    ["status"] = paid ? "complete" : "expired",
                     ["payment_intent"] = paid ? $"pi_{sessionId}" : null,
                 },
             },

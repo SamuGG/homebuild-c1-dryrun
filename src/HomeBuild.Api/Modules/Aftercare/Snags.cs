@@ -1,10 +1,12 @@
 using System.Security.Claims;
+
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Aftercare;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Aftercare;
@@ -68,9 +70,17 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
 
         var snag = new Snag
         {
-            Id = Guid.CreateVersion7(), UnitId = handover.UnitId, ReservationId = handover.ReservationId, BuyerId = handover.BuyerId,
-            DevelopmentId = handover.DevelopmentId, Area = body.Area.Trim(), Description = body.Description.Trim(), Severity = severity,
-            State = new Draft().Name, CreatedAt = now, UpdatedAt = now,
+            Id = Guid.CreateVersion7(),
+            UnitId = handover.UnitId,
+            ReservationId = handover.ReservationId,
+            BuyerId = handover.BuyerId,
+            DevelopmentId = handover.DevelopmentId,
+            Area = body.Area.Trim(),
+            Description = body.Description.Trim(),
+            Severity = severity,
+            State = new Draft().Name,
+            CreatedAt = now,
+            UpdatedAt = now,
         };
         snag.Timeline.Add(Entry(snag, now, SnagEntryKind.Transition, SnagActor.Buyer, user, null, snag.State, null));
         db.Snags.Add(snag);
@@ -216,8 +226,16 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
 
     private static SnagEntry Entry(Snag snag, DateTimeOffset at, SnagEntryKind kind, SnagActor actor, ClaimsPrincipal user, string? from, string? to, string? text,
         string? photoKey = null) => new()
-    {
-        Id = Guid.CreateVersion7(), SnagId = snag.Id, At = at, Kind = kind, ActorRole = actor == SnagActor.Buyer ? Roles.Buyer : Roles.SiteManager,
-        ActorId = user.FindFirstValue("sub") ?? "", FromState = from, ToState = to, Text = text, PhotoKey = photoKey,
-    };
+        {
+            Id = Guid.CreateVersion7(),
+            SnagId = snag.Id,
+            At = at,
+            Kind = kind,
+            ActorRole = actor == SnagActor.Buyer ? Roles.Buyer : Roles.SiteManager,
+            ActorId = user.FindFirstValue("sub") ?? "",
+            FromState = from,
+            ToState = to,
+            Text = text,
+            PhotoKey = photoKey,
+        };
 }

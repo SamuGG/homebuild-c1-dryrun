@@ -1,10 +1,12 @@
 using System.Text.Json.Serialization;
+
 using Amazon.Lambda.Core;
 using Amazon.Lambda.RuntimeSupport;
 using Amazon.Lambda.Serialization.SystemTextJson;
 using Amazon.Lambda.SQSEvents;
 using Amazon.S3;
 using Amazon.S3.Model;
+
 using HomeBuild.Notifications.Lambda;
 
 // C9 Lab 6: a custom runtime (provided.al2023), so the function runs its own bootstrap loop. Clients are created once, outside
