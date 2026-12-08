@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 
+using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Domain;
 
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace HomeBuild.Api.Modules.Catalogue.EditUnit;
 
@@ -21,7 +23,7 @@ internal static class EditUnitEndpoint
         return app;
     }
 
-    static async Task<Results<NoContent, NotFound>> EditUnit(UnitId unitId, EditUnitRequest request, CatalogueDbContext db, TimeProvider clock,
+    static async Task<Results<NoContent, NotFound>> EditUnit(UnitId unitId, EditUnitRequest request, CatalogueDbContext db, IUnitPrices salesPrices, TimeProvider clock,
         CancellationToken cancellationToken)
     {
         // C7 Lab 6: record the price history (C3's unit_prices) when the price changes, in the same transaction as the edit.
@@ -43,10 +45,11 @@ internal static class EditUnitEndpoint
                 await db.SaveChangesAsync(ct);
             }
 
-            // Catalogue's own copy of the price; Sales keeps its copy for deposits (see the dry-run log: not synchronised in C5).
+            // Catalogue's own copy of the price, then Sales' copy (it computes deposits from its own) in the same transaction.
             var updated = await db.Units.Where(u => u.Id == unitId).ExecuteUpdateAsync(s => s
                 .SetProperty(u => u.Price.Amount, request.Price)
                 .SetProperty(u => EF.Property<string>(u, "Description"), request.Description), ct);
+            await salesPrices.SetPriceAsync(unitId, request.Price, transaction.GetDbTransaction(), ct);
             await transaction.CommitAsync(ct);
             return updated == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
         }, cancellationToken);
