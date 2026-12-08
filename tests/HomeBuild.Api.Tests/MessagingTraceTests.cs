@@ -36,7 +36,7 @@ public sealed class MessagingTraceTests(PostgresFixture postgres)
             var span = spans.SingleOrDefault(s => (string?)s.GetTagItem(MessagingTelemetry.MessageIdTag) == id.ToString());
             await Assert.That(span).IsNotNull();
             await Assert.That(span!.Kind).IsEqualTo(ActivityKind.Producer);
-            await Assert.That(span.GetTagItem(MessagingTelemetry.MessageTypeTag)).IsNotNull();
+            await Assert.That(span.GetTagItem(MessagingTelemetry.MessageTypeTag)).IsEqualTo("MilestoneCompleted");
         }
     }
 }
