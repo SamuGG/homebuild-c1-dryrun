@@ -27,7 +27,15 @@ builder.Services.AddScoped<IProgressClient, ProgressClient>();
 builder.Services.AddScoped<IExtrasClient, ExtrasClient>(); // C10 Lab 2
 builder.Services.AddScoped<IAftercareClient, AftercareClient>(); // C10 Lab 3
 builder.Services.AddScoped<FloorPlanClient>();
-builder.Services.AddHealthChecks(); // C11 Lab 1: /alive for the container; Lab 5 adds readiness
+// C11 Lab 5: ready when the API answers. Its liveness, not its readiness: the API reports its own dependencies, and
+// chaining readiness would take the web app out with every API dependency.
+builder.Services.AddHealthChecks().AddReadinessCheck("api", async (sp, ct) =>
+{
+    // The check's two-second timeout cancels the request, retries included.
+    using var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient("health");
+    http.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"]!);
+    (await http.GetAsync(new Uri("alive", UriKind.Relative), ct)).EnsureSuccessStatusCode();
+});
 
 var app = builder.Build();
 
@@ -45,7 +53,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
 
-app.MapHealthChecks("/alive").AllowAnonymous(); // C11 Lab 1
+app.MapDefaultEndpoints(); // C11 Lab 5: /alive and /ready, anonymous
 app.MapStaticAssets();
 app.MapBffEndpoints();
 app.MapFloorPlanEndpoints();

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Http.Resilience;
@@ -17,7 +19,7 @@ namespace Microsoft.Extensions.Hosting;
 // To learn more about using this project, see https://aka.ms/aspire/service-defaults
 public static class Extensions
 {
-    private const string HealthEndpointPath = "/health";
+    private const string ReadinessEndpointPath = "/ready";
     private const string AlivenessEndpointPath = "/alive";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
@@ -70,7 +72,7 @@ public static class Extensions
                     .AddAspNetCoreInstrumentation(tracing =>
                         // Exclude health check requests from tracing
                         tracing.Filter = context =>
-                            !context.Request.Path.StartsWithSegments(HealthEndpointPath)
+                            !context.Request.Path.StartsWithSegments(ReadinessEndpointPath)
                             && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath)
                     )
                     // Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
@@ -105,27 +107,50 @@ public static class Extensions
     public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         builder.Services.AddHealthChecks()
-            // Add a default liveness check to ensure app is responsive
+            // Liveness: the process can respond. No dependency check ever goes here: a restart can't fix a database outage,
+            // and under ECS or Kubernetes it would restart every container in a loop (C11 Lab 5).
             .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
+
+        // C11 Lab 5: readiness runs on the publisher's schedule, never per probe. Period must be at least one second.
+        builder.Services.AddSingleton<ReadinessCache>();
+        builder.Services.AddSingleton<IHealthCheckPublisher>(sp => sp.GetRequiredService<ReadinessCache>());
+        var health = builder.Configuration.GetSection("Health");
+        builder.Services.Configure<HealthCheckPublisherOptions>(o =>
+        {
+            o.Delay = health.GetValue("Delay", TimeSpan.FromSeconds(1));
+            o.Period = health.GetValue("Period", TimeSpan.FromSeconds(10));
+            o.Timeout = health.GetValue("Timeout", TimeSpan.FromSeconds(5));
+            o.Predicate = r => r.Tags.Contains(ReadinessCache.Tag);
+        });
 
         return builder;
     }
 
+    /// <summary>
+    /// C11 Lab 5: <c>/alive</c> (the <c>live</c> checks only) and <c>/ready</c> (the cached readiness report), both anonymous
+    /// and outside rate limiting. They're mapped in every environment: the container needs them, and C12 exposes them to the
+    /// load balancer's target group only. A probe carries no credentials, so authentication (and C4's membership lookup)
+    /// never runs for it.
+    /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Adding health checks endpoints to applications in non-development environments has security implications.
-        // See https://aka.ms/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-        if (app.Environment.IsDevelopment())
-        {
-            // All health checks must pass for app to be considered ready to accept traffic after starting
-            app.MapHealthChecks(HealthEndpointPath);
+        app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions { Predicate = r => r.Tags.Contains("live") })
+            .AllowAnonymous()
+            .DisableRateLimiting();
 
-            // Only health checks tagged with the "live" tag must pass for app to be considered alive
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
+        app.MapGet(ReadinessEndpointPath, (ReadinessCache readiness) =>
             {
-                Predicate = r => r.Tags.Contains("live")
-            });
-        }
+                var report = readiness.Latest;
+                var body = new
+                {
+                    status = report?.Status.ToString() ?? "Starting",
+                    checks = report?.Entries.ToDictionary(e => e.Key, e => e.Value.Status.ToString()),
+                };
+                return readiness.IsReady ? Results.Ok(body) : Results.Json(body, statusCode: StatusCodes.Status503ServiceUnavailable);
+            })
+            .AllowAnonymous()
+            .DisableRateLimiting()
+            .ExcludeFromDescription();
 
         return app;
     }

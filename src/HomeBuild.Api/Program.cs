@@ -1,3 +1,4 @@
+using HomeBuild.Api.Health;
 using HomeBuild.Api.Messaging;
 using HomeBuild.Messaging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -82,9 +83,9 @@ builder.Services.AddRateLimiter(o =>
         });
     };
 });
-builder.AddServiceDefaults(); // C11 Lab 3: OpenTelemetry to the Aspire dashboard (health endpoints stay ours until Lab 5)
+builder.AddServiceDefaults(); // C11 Lab 3: OpenTelemetry to the Aspire dashboard; Lab 5: /alive and /ready
 builder.Services.AddValidation();
-builder.Services.AddHealthChecks(); // C11 Lab 1: /alive for the container; Lab 5 adds readiness
+builder.Services.AddApiReadiness(); // C11 Lab 5
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
     c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
@@ -148,7 +149,7 @@ versioned.MapAftercare(); // C10 Lab 3
 versioned.MapNotificationsModule(); // C9 Lab 6: GET /me/notifications
 app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
 app.MapAftercareClock(); // C10 Lab 6: /dev/clock, Debug builds in Development only (compiled out of Release)
-app.MapHealthChecks("/alive").AllowAnonymous().DisableRateLimiting(); // C11 Lab 1: unversioned, so no tenant; anonymous
+app.MapDefaultEndpoints(); // C11 Lab 5: /alive and /ready, unversioned (no tenant), anonymous, not rate limited
 
 app.Run();
 return 0;
