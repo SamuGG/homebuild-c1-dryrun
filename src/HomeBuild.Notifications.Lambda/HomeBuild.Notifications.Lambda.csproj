@@ -9,6 +9,13 @@
     <IsAotCompatible>true</IsAotCompatible>
     <InvariantGlobalization>true</InvariantGlobalization>
     <StripSymbols>true</StripSymbols>
+    <!-- C11 Lab 2: an image on runtime-deps (no .NET runtime: the AOT binary is self-contained), built in C9's arm64 build
+         container, which has no Docker, so the image is written as a tarball to docker load on the Mac. -->
+    <ContainerBaseImage>mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled</ContainerBaseImage>
+    <ContainerRepository>homebuild-notifications</ContainerRepository>
+    <ContainerArchiveOutputPath>$(MSBuildProjectDirectory)/../../artifacts/homebuild-notifications.tar.gz</ContainerArchiveOutputPath>
+    <!-- Otherwise bootstrap.dbg (larger than the binary) ends up in the image. -->
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
   </PropertyGroup>
 
   <ItemGroup>

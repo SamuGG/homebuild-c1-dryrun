@@ -11,9 +11,20 @@ using HomeBuild.Notifications.Lambda;
 
 // C9 Lab 6: a custom runtime (provided.al2023), so the function runs its own bootstrap loop. Clients are created once, outside
 // the handler, and reused by every invocation of this instance.
-var bucket = Environment.GetEnvironmentVariable("BUCKET_NAME") ?? throw new InvalidOperationException("BUCKET_NAME is not set.");
-using var s3 = new AmazonS3Client();
-var handler = new NotificationHandler(new S3NotificationStore(s3, bucket));
+// C11 Lab 2: NOTIFICATIONS_STORE=console runs the image outside Lambda (under the Runtime Interface Emulator) with no AWS
+// credentials: each notification is written to standard output instead of S3. In Lambda the variable is unset.
+INotificationStore store;
+if (Environment.GetEnvironmentVariable("NOTIFICATIONS_STORE") == "console")
+{
+    store = new ConsoleNotificationStore();
+}
+else
+{
+    var bucket = Environment.GetEnvironmentVariable("BUCKET_NAME") ?? throw new InvalidOperationException("BUCKET_NAME is not set.");
+    store = new S3NotificationStore(new AmazonS3Client(), bucket);
+}
+
+var handler = new NotificationHandler(store);
 
 await LambdaBootstrapBuilder.Create<SQSEvent, SQSBatchResponse>(
         (batch, context) => handler.HandleAsync(batch, CancellationToken.None),
@@ -37,5 +48,12 @@ namespace HomeBuild.Notifications.Lambda
     {
         public Task PutAsync(string key, string json, CancellationToken cancellationToken) =>
             s3.PutObjectAsync(new PutObjectRequest { BucketName = bucket, Key = key, ContentBody = json, ContentType = "application/json" }, cancellationToken);
+    }
+
+    /// <summary>C11 Lab 2: for the local image test only (see Program).</summary>
+    internal sealed class ConsoleNotificationStore : INotificationStore
+    {
+        public Task PutAsync(string key, string json, CancellationToken cancellationToken) =>
+            Console.Out.WriteLineAsync($"notification {key} {json}".AsMemory(), cancellationToken);
     }
 }
