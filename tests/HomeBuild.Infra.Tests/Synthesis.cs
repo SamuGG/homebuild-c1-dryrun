@@ -77,8 +77,12 @@ internal static class Synthesis
         {
             var json = JsonSerializer.Serialize(Template.FromStack(stack).ToJSON());
             var resources = JsonNode.Parse(json)!["Resources"]!.AsObject();
-            var taggable = stack.Node.FindAll().OfType<CfnResource>().Where(TagManager.IsTaggable)
-                .Select(stack.GetLogicalId).ToList();
+            // TagManager.IsTaggable misses resources CDK writes as raw CfnResource (custom resource providers' functions and
+            // roles), so those types are checked too.
+            string[] alwaysTaggable = ["AWS::Lambda::Function", "AWS::IAM::Role"];
+            var taggable = stack.Node.FindAll().OfType<CfnResource>()
+                .Where(r => TagManager.IsTaggable(r) || alwaysTaggable.Contains(r.CfnResourceType))
+                .Select(stack.GetLogicalId).Distinct().ToList();
             return new SynthesisedStack(stack.StackName, resources, taggable);
         }).ToList();
     }

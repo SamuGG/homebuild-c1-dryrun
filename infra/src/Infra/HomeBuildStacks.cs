@@ -64,14 +64,14 @@ public sealed record HomeBuildStacks(
             messaging.Notifications, messaging.ApiRole, storage.Bucket.BucketName,
             Path.Combine(repositoryRoot, "artifacts", "notifications-lambda.zip"), environment);
 
-        // C12 Lab 1: what only a deployed environment needs (dev's apps run on this machine). Empty until Labs 2 and 3.
+        // C12 Lab 1: what only a deployed environment needs (dev's apps run on this machine). Lab 2: network and database.
         NetworkStack? network = null;
         DataStack? data = null;
         ComputeStack? compute = null;
         if (!environment.IsDev)
         {
-            network = new NetworkStack(app, environment.StackName("Network"), Props());
-            data = new DataStack(app, environment.StackName("Data"), Props());
+            network = new NetworkStack(app, environment.StackName("Network"), Props(), environment);
+            data = new DataStack(app, environment.StackName("Data"), Props(), network, environment);
             compute = new ComputeStack(app, environment.StackName("Compute"), Props());
         }
 

@@ -79,7 +79,8 @@ public sealed class StorageStack : Stack
                     resource.AddPropertyOverride("Tags", new[]
                     {
                         new Dictionary<string, string> { ["Key"] = "project", ["Value"] = "homebuild" },
-                        new Dictionary<string, string> { ["Key"] = "lab", ["Value"] = "c05" },
+                        new Dictionary<string, string> { ["Key"] = "env", ["Value"] = environment.Name },
+                        new Dictionary<string, string> { ["Key"] = "lab", ["Value"] = environment.IsDev ? "c05" : "c12" },
                     });
                 }
             }
