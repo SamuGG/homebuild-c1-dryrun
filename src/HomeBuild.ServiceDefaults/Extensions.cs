@@ -24,6 +24,7 @@ public static class Extensions
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
+        builder.AddDeployedDefaults(); // C12 Lab 3: first, so the merged connection string is there for every module
         builder.ConfigureOpenTelemetry();
 
         builder.AddDefaultHealthChecks();

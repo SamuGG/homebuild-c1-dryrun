@@ -60,7 +60,7 @@ public class TemplateTests
         [
             "HomeBuild-staging-Identity", "HomeBuild-staging-Storage", "HomeBuild-staging-Messaging",
             "HomeBuild-staging-Scheduling", "HomeBuild-staging-Notifications", "HomeBuild-staging-Network",
-            "HomeBuild-staging-Data", "HomeBuild-staging-Compute",
+            "HomeBuild-staging-Data", "HomeBuild-staging-Registry", "HomeBuild-staging-Compute",
         ]);
     }
 

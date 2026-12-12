@@ -157,8 +157,8 @@
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.1.1.3",
-        "contentHash": "3RoXkLV9Fa9We4ZgafbWoBGhYGEeB9XJUWN7Nr0jTgQoJMhI6aIdv1QPZJ849/kl+udW/yiuRjSiA5VrU+S7bw==",
+        "resolved": "4.1.3",
+        "contentHash": "c5x9VvkpLmEFmJlySQslWzPujYqpxqZfGlogl2B7kzqwD3BAbE+62eymYDK1wPvXSWll02FmAAlz6nj07DJvsg==",
         "dependencies": {
           "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
           "System.IO.Hashing": "11.0.0"
@@ -166,10 +166,10 @@
       },
       "AWSSDK.Extensions.NETCore.Setup": {
         "type": "Transitive",
-        "resolved": "4.0.3.25",
-        "contentHash": "VIuOwVg1SQsBcIsJk0scmV8iyYRy4zV06JuJl4WEFBHHjluMOLI9U1IVoTzhL6DYE0oZHy/8/WePFzgdCC6kmQ==",
+        "resolved": "4.1.0.6",
+        "contentHash": "CIAFbJC/FEKavWhzrNhTdO43SZWKsIXWZTERk6GI2k75bji67VQ2+xAYXQBcRzwl63NdzzATGUiT0Nrk05VD0A==",
         "dependencies": {
-          "AWSSDK.Core": "4.0.3.17"
+          "AWSSDK.Core": "4.1.3"
         }
       },
       "AWSSDK.Extensions.Numerics": {
@@ -179,10 +179,10 @@
       },
       "AWSSDK.SimpleSystemsManagement": {
         "type": "Transitive",
-        "resolved": "4.0.7.3",
-        "contentHash": "wEaAauWCBQc/sPdNYgwDC+WPwgRuDHYWRzOEOdo4UktTi84hI31LqMuDLasEI/UVy/N9gJOS5v8XGqx1wUJCzw==",
+        "resolved": "4.1.2.3",
+        "contentHash": "FO45j9EhkudKQyHHd0v4aM6rEF5/Jc8NdR6jnaLkdS+vGvfzROAHhp6vPa8SIojtRLQmb5n2sU/Q4vtBf6ZWgQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.0.3.17, 5.0.0)"
+          "AWSSDK.Core": "[4.1.3, 5.0.0)"
         }
       },
       "Humanizer.Core": {
@@ -582,6 +582,7 @@
       "homebuild.servicedefaults": {
         "type": "Project",
         "dependencies": {
+          "Amazon.AspNetCore.DataProtection.SSM": "[4.1.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
           "Microsoft.Extensions.ServiceDiscovery": "[11.0.1, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
@@ -589,6 +590,16 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
+        }
+      },
+      "Amazon.AspNetCore.DataProtection.SSM": {
+        "type": "CentralTransitive",
+        "requested": "[4.1.0, )",
+        "resolved": "4.1.0",
+        "contentHash": "jjhueEim71Aq9WYlO8FdBAI/NdHO2zOEfFyYlekojT1a3H59SdhSZJy7jsRIULsufoAklS7Y95duBlMmJfzJyw==",
+        "dependencies": {
+          "AWSSDK.Extensions.NETCore.Setup": "4.1.0.6",
+          "AWSSDK.SimpleSystemsManagement": "4.1.2.3"
         }
       },
       "AWSSDK.SimpleNotificationService": {

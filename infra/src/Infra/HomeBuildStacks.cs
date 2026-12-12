@@ -17,6 +17,7 @@ public sealed record HomeBuildStacks(
     NotificationsStack Notifications,
     NetworkStack? Network,
     DataStack? Data,
+    RegistryStack? Registry,
     ComputeStack? Compute)
 {
     /// <summary>Dev's stacks, as the AppHost deploys them (C11 Lab 4): the AppHost keeps using dev, never staging.</summary>
@@ -67,15 +68,17 @@ public sealed record HomeBuildStacks(
         // C12 Lab 1: what only a deployed environment needs (dev's apps run on this machine). Lab 2: network and database.
         NetworkStack? network = null;
         DataStack? data = null;
+        RegistryStack? registry = null;
         ComputeStack? compute = null;
         if (!environment.IsDev)
         {
             network = new NetworkStack(app, environment.StackName("Network"), Props(), environment);
             data = new DataStack(app, environment.StackName("Data"), Props(), network, environment);
+            registry = new RegistryStack(app, environment.StackName("Registry"), Props(), environment);
             compute = new ComputeStack(app, environment.StackName("Compute"), Props());
         }
 
-        return new HomeBuildStacks(identity, storage, messaging, scheduling, notifications, network, data, compute);
+        return new HomeBuildStacks(identity, storage, messaging, scheduling, notifications, network, data, registry, compute);
     }
 
     private static object ToContextValue(JsonElement value) => value.ValueKind switch

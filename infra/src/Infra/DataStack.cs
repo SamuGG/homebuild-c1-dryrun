@@ -1,6 +1,7 @@
 using Amazon.CDK;
 using Amazon.CDK.AWS.EC2;
 using Amazon.CDK.AWS.RDS;
+using Amazon.CDK.AWS.SecretsManager;
 
 using Constructs;
 
@@ -73,6 +74,23 @@ public sealed class DataStack : Stack
             Id = "CloudFormation-Validate::E9006",
             Reason = "CDK's schema predates PostgreSQL 18.7, which RDS offers in eu-west-2.",
         });
+        // C12 Lab 3: homebuild_app's password. The migration task sets it on the role; the apps read it (Database:Password).
+        AppSecret = new Secret(this, "AppPassword", new SecretProps
+        {
+            SecretName = environment.ResourceName("db-app"),
+            Description = "HomeBuild homebuild_app database password",
+            GenerateSecretString = new SecretStringGenerator
+            {
+                SecretStringTemplate = "{\"username\":\"homebuild_app\"}",
+                GenerateStringKey = "password",
+                ExcludePunctuation = true, // ALTER ROLE takes a literal: letters and digits only (HomeBuild.Migrations)
+                PasswordLength = 32,
+            },
+            RemovalPolicy = RemovalPolicy.DESTROY,
+        });
+        Guardrails.Acknowledge(AppSecret, "SMG4", "No automatic rotation: rotating needs a rotation Lambda and the apps to "
+            + "re-read the secret; staging lives for a session.");
+
         Guardrails.Acknowledge(Instance, "RDS3", "Single-AZ by design (brief): a demo database; Multi-AZ doubles the cost.");
         Guardrails.Acknowledge(Instance, "RDS10", "No deletion protection: the environment is destroyed after each session.");
         Guardrails.Acknowledge(Instance, "RDS11", "Default port 5432: the database has no public endpoint and only two "
@@ -82,6 +100,8 @@ public sealed class DataStack : Stack
     public SecurityGroup SecurityGroup { get; }
 
     public CfnDBInstance Instance { get; }
+
+    public Secret AppSecret { get; }
 
     public string Endpoint => Instance.AttrEndpointAddress;
 
