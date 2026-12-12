@@ -11,12 +11,12 @@ public sealed class IdentityStack : Stack
 {
     public static readonly string[] Roles = ["admin", "sales-agent", "site-manager", "buyer"];
 
-    public IdentityStack(Construct scope, string id, IStackProps props, string domainPrefix)
+    public IdentityStack(Construct scope, string id, IStackProps props, string domainPrefix, HomeBuildEnvironment environment)
         : base(scope, id, props)
     {
         var pool = new UserPool(this, "UserPool", new UserPoolProps
         {
-            UserPoolName = "homebuild-dev",
+            UserPoolName = $"homebuild-{environment.Name}",
             FeaturePlan = FeaturePlan.ESSENTIALS, // managed login needs Essentials or Plus
             SignInAliases = new SignInAliases { Email = true },
             SignInCaseSensitive = false,
@@ -37,6 +37,10 @@ public sealed class IdentityStack : Stack
             DeletionProtection = false,
         });
 
+        Guardrails.Acknowledge(pool, "COG8", "Essentials, not Plus: threat protection costs more per active user than a demo "
+            + "with test users needs.");
+        Guardrails.Acknowledge(pool, "COG2", "MFA is optional by design: buyers sign in rarely; staff MFA is a C4 decision.");
+
         foreach (var role in Roles)
         {
             _ = new UserPoolGroup(this, "Group-" + role, new UserPoolGroupProps
@@ -49,7 +53,7 @@ public sealed class IdentityStack : Stack
 
         var devTools = pool.AddClient("DevToolsClient", new UserPoolClientOptions
         {
-            UserPoolClientName = "homebuild-dev-tools",
+            UserPoolClientName = environment.ResourceName("dev-tools"),
             GenerateSecret = false, // public client: Bruno cannot keep a secret, so it uses PKCE
             AuthFlows = new AuthFlow { UserSrp = true },
             OAuth = new OAuthSettings
@@ -70,7 +74,7 @@ public sealed class IdentityStack : Stack
         // web server; the browser only ever holds a session cookie.
         var web = pool.AddClient("WebClient", new UserPoolClientOptions
         {
-            UserPoolClientName = "homebuild-web",
+            UserPoolClientName = environment.ResourceName("web"),
             GenerateSecret = true,
             AuthFlows = new AuthFlow(), // no direct password or SRP sign-in: managed login only
             OAuth = new OAuthSettings

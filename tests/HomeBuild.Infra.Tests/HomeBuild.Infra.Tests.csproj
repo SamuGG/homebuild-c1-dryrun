@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- C12 Lab 1: template tests synthesise the real stack factory, in memory. -->
+    <ProjectReference Include="..\..\infra\src\Infra\Infra.csproj" />
+  </ItemGroup>
+
+</Project>

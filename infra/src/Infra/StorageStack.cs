@@ -12,7 +12,8 @@ public sealed class StorageStack : Stack
 {
     public Bucket Bucket { get; }
 
-    public StorageStack(Construct scope, string id, IStackProps props, string[] webOrigins) : base(scope, id, props)
+    public StorageStack(Construct scope, string id, IStackProps props, string[] webOrigins, HomeBuildEnvironment environment)
+        : base(scope, id, props)
     {
         var bucket = Bucket = new Bucket(this, "FloorPlans", new BucketProps
         {
@@ -37,7 +38,8 @@ public sealed class StorageStack : Stack
         // The API assumes this role to sign uploads and move checked files, and can do nothing else.
         var uploadRole = new Role(this, "UploadRole", new RoleProps
         {
-            RoleName = "homebuild-api-uploads-c5", // dry run: the v1 stack on this account already owns "homebuild-api-uploads"
+            // Dry run: the v1 stack on this account already owns "homebuild-api-uploads", so dev keeps its -c5 name.
+            RoleName = environment.IsDev ? "homebuild-api-uploads-c5" : environment.ResourceName("api-uploads"),
             AssumedBy = new AccountRootPrincipal(),
             MaxSessionDuration = Duration.Hours(1),
         });
@@ -82,6 +84,13 @@ public sealed class StorageStack : Stack
                 }
             }
         }
+
+        Guardrails.Acknowledge(bucket, "S1", "Server access logs need a second bucket; uploads are traced in the app's logs, "
+            + "which is enough for a demo system (design review: no hardening the demo doesn't need).");
+        Guardrails.AcknowledgeAll(uploadRole, "Each statement is limited to one key prefix; object keys are made at upload time, "
+            + "so a trailing wildcard is the narrowest resource.",
+            "IAM5[Resource::<FloorPlansC82CA112.Arn>/incoming/*]", "IAM5[Resource::<FloorPlansC82CA112.Arn>/floor-plans/*]",
+            "IAM5[Resource::<FloorPlansC82CA112.Arn>/diary/*]", "IAM5[Resource::<FloorPlansC82CA112.Arn>/snags/*]");
 
         _ = new CfnOutput(this, "BucketName", new CfnOutputProps { Value = bucket.BucketName });
         _ = new CfnOutput(this, "UploadRoleArn", new CfnOutputProps { Value = uploadRole.RoleArn });

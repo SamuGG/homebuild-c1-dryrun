@@ -58,6 +58,17 @@ jobs:
           cache-dependency-path: api-tests/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: api-tests
+      # C12 Lab 1: both environments synthesise, which runs the guardrail aspects and cdk-nag (any error fails the step).
+      # No AWS credentials: account-agnostic templates. The Lambda zip is built only for deploys, so a placeholder stands in.
+      - name: CDK synth, dev and staging
+        working-directory: infra
+        run: |
+          mkdir -p ../artifacts
+          python3 -c "import zipfile; zipfile.ZipFile('../artifacts/notifications-lambda.zip', 'w').writestr('placeholder.txt', '')"
+          npm ci --no-audit --no-fund
+          APP="dotnet run --no-build -c Release --project src/Infra/Infra.csproj"
+          npx cdk synth --quiet --app "$APP" -c domainPrefix=homebuild-ci
+          npx cdk synth --quiet --app "$APP" -c env=staging -c domainPrefix=homebuild-ci-staging
       # C3 Lab 2: migrations as artefacts. One self-contained linux-arm64 bundle per module (the runner and Graviton
       # are arm64) and an idempotent script; each bundle is applied twice to prove it's repeatable.
       - name: Build migration bundles and idempotent scripts
