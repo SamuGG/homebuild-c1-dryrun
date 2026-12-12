@@ -94,7 +94,9 @@ var api = builder.AddDotnetProject("api", "../HomeBuild.Api/HomeBuild.Api.csproj
     .WaitFor(identity).WaitFor(storage).WaitFor(scheduling).WaitFor(messaging).WaitFor(notifications)
     .WaitForCompletion(migrations);
 
-builder.AddDotnetProject("web", "../HomeBuild.Web/HomeBuild.Web.csproj")
+// The http launch profile: the default profile adds https://localhost:7088, UseHttpsRedirection then sends sign-in
+// there, and Cognito rejects that callback (redirect_mismatch). Cognito allows only http://localhost:5266/signin-oidc.
+builder.AddDotnetProject("web", "../HomeBuild.Web/HomeBuild.Web.csproj", o => o.LaunchProfileName = "http")
     .WithEndpoint("http", e => e.Port = 5266)
     .WithHttpHealthCheck("/alive")
     .WithEnvironment("Api__BaseUrl", ReferenceExpression.Create($"{api.GetEndpoint("http")}/"))
