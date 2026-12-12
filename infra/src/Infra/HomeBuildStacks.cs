@@ -24,8 +24,9 @@ public sealed record HomeBuildStacks(
     public static HomeBuildStacks Create(App app, string? account, string domainPrefix, string repositoryRoot) =>
         Create(app, account, domainPrefix, repositoryRoot, HomeBuildEnvironment.Dev);
 
+    /// <param name="imageTag">C12 Lab 3: the git SHA of the images Compute runs (<c>-c imageTag=…</c>).</param>
     public static HomeBuildStacks Create(App app, string? account, string domainPrefix, string repositoryRoot,
-        HomeBuildEnvironment environment)
+        HomeBuildEnvironment environment, string imageTag = "latest")
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(environment);
@@ -55,10 +56,15 @@ public sealed record HomeBuildStacks(
         var env = new Amazon.CDK.Environment { Account = account, Region = "eu-west-2" };
         StackProps Props() => new() { Env = env };
 
-        var identity = new IdentityStack(app, environment.StackName("Identity"), Props(), domainPrefix, environment);
+        // C12 Lab 3: the web app's address. Dev's runs on this machine; a deployed copy's comes from Express Mode once the
+        // service exists, so it is recorded in cdk.json (homebuild:webUrl:<env>) after the first deploy.
+        var webUrl = environment.IsDev
+            ? "http://localhost:5266"
+            : app.Node.TryGetContext($"homebuild:webUrl:{environment.Name}") as string ?? "http://localhost:5266";
+        var identity = new IdentityStack(app, environment.StackName("Identity"), Props(), domainPrefix, environment, webUrl);
         // C5 Lab 7. Dry run on a shared account: dev is deployed as HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).
         var storage = new StorageStack(app, environment.IsDev ? "HomeBuild-Storage-C5" : environment.StackName("Storage"), Props(),
-            webOrigins: ["http://localhost:5266"], environment);
+            webOrigins: [webUrl], environment);
         var messaging = new MessagingStack(app, environment.StackName("Messaging"), Props(), storage.Bucket.BucketName, environment);
         var scheduling = new SchedulingStack(app, environment.StackName("Scheduling"), Props(), messaging.ApiRole, environment);
         var notifications = new NotificationsStack(app, environment.StackName("Notifications"), Props(),
@@ -75,7 +81,8 @@ public sealed record HomeBuildStacks(
             network = new NetworkStack(app, environment.StackName("Network"), Props(), environment);
             data = new DataStack(app, environment.StackName("Data"), Props(), network, environment);
             registry = new RegistryStack(app, environment.StackName("Registry"), Props(), environment);
-            compute = new ComputeStack(app, environment.StackName("Compute"), Props());
+            compute = new ComputeStack(app, environment.StackName("Compute"), Props(), environment, network, data, registry, imageTag,
+                identity, storage, messaging, scheduling, webUrl);
         }
 
         return new HomeBuildStacks(identity, storage, messaging, scheduling, notifications, network, data, registry, compute);

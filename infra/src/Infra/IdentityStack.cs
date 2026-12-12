@@ -9,9 +9,13 @@ namespace Infra;
 public sealed class IdentityStack : Stack
 #pragma warning restore CA1711
 {
+    /// <summary>C12 Lab 3: every CfnOutput value, for other stacks (Compute) to reference.</summary>
+    public Dictionary<string, string> Outputs { get; } = [];
+
     public static readonly string[] Roles = ["admin", "sales-agent", "site-manager", "buyer"];
 
-    public IdentityStack(Construct scope, string id, IStackProps props, string domainPrefix, HomeBuildEnvironment environment)
+    public IdentityStack(Construct scope, string id, IStackProps props, string domainPrefix, HomeBuildEnvironment environment,
+        string webUrl = "http://localhost:5266")
         : base(scope, id, props)
     {
         var pool = new UserPool(this, "UserPool", new UserPoolProps
@@ -81,8 +85,8 @@ public sealed class IdentityStack : Stack
             {
                 Flows = new OAuthFlows { AuthorizationCodeGrant = true },
                 Scopes = [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE],
-                CallbackUrls = ["http://localhost:5266/signin-oidc"],
-                LogoutUrls = ["http://localhost:5266/"],
+                CallbackUrls = [$"{webUrl}/signin-oidc"],
+                LogoutUrls = [$"{webUrl}/"],
             },
             SupportedIdentityProviders = [UserPoolClientIdentityProvider.COGNITO],
             AccessTokenValidity = Duration.Minutes(60),
@@ -113,10 +117,15 @@ public sealed class IdentityStack : Stack
             UseCognitoProvidedValues = true,
         });
         _ = new CfnOutput(this, "WebClientId", new CfnOutputProps { Value = web.UserPoolClientId });
+        Outputs["WebClientId"] = web.UserPoolClientId;
 
         _ = new CfnOutput(this, "UserPoolId", new CfnOutputProps { Value = pool.UserPoolId });
+        Outputs["UserPoolId"] = pool.UserPoolId;
         _ = new CfnOutput(this, "DevToolsClientId", new CfnOutputProps { Value = devTools.UserPoolClientId });
+        Outputs["DevToolsClientId"] = devTools.UserPoolClientId;
         _ = new CfnOutput(this, "Issuer", new CfnOutputProps { Value = pool.UserPoolProviderUrl });
+        Outputs["Issuer"] = pool.UserPoolProviderUrl;
         _ = new CfnOutput(this, "ManagedLoginDomain", new CfnOutputProps { Value = domain.BaseUrl() });
+        Outputs["ManagedLoginDomain"] = domain.BaseUrl();
     }
 }

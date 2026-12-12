@@ -56,4 +56,31 @@ await using (var connection = new NpgsqlConnection(owner))
 }
 
 Console.WriteLine("homebuild_app can log in");
+
+// C12 Lab 3: a deployed copy's test users. scripts/cognito-users.sh passes "sub,tenant,role;…" (no secrets) when it runs
+// this task; memberships are written as the owner because the app role can only read them.
+var memberships = Environment.GetEnvironmentVariable("Memberships");
+if (!string.IsNullOrWhiteSpace(memberships))
+{
+    await using var connection = new NpgsqlConnection(owner);
+    await connection.OpenAsync();
+    foreach (var entry in memberships.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var parts = entry.Split(',');
+        if (parts.Length != 3 || !Guid.TryParse(parts[1], out var tenant))
+        {
+            Console.Error.WriteLine($"bad membership '{entry}': expected sub,tenant,role");
+            return 1;
+        }
+        await using var upsert = new NpgsqlCommand("""
+            INSERT INTO tenancy.tenant_memberships (sub, tenant_id, roles) VALUES (@sub, @tenant, ARRAY[@role])
+            ON CONFLICT (sub) DO UPDATE SET tenant_id = EXCLUDED.tenant_id, roles = EXCLUDED.roles
+            """, connection);
+        upsert.Parameters.AddWithValue("sub", parts[0]);
+        upsert.Parameters.AddWithValue("tenant", tenant);
+        upsert.Parameters.AddWithValue("role", parts[2]);
+        await upsert.ExecuteNonQueryAsync();
+    }
+    Console.WriteLine($"memberships written: {memberships.Split(';', StringSplitOptions.RemoveEmptyEntries).Length}");
+}
 return 0;
