@@ -124,7 +124,9 @@ public sealed class OutboxTests(PostgresFixture postgres)
         var due = await EventuallyAsync(() => MilestoneEventTests.StagePaymentsAsync(api.ConnectionString, cancellationToken), r => r.Count > 0, cancellationToken);
         await Assert.That(due).IsEquivalentTo([("Roof", 79_500.00m, "GBP")]);
         var bus = api.Services.GetRequiredService<InMemoryMessageBus>();
-        await Assert.That(bus.Published.Select(p => p.Type)).IsEquivalentTo([MessageTypes.MilestoneCompleted]);
+        // Only this module's message: the extras consumer reacts to it with ExtrasUnlocked (C10), which the extras relay
+        // publishes on its own schedule, so the whole bus holds one or two messages depending on timing.
+        await Assert.That(bus.Published.Where(p => p.Type == MessageTypes.MilestoneCompleted).Count()).IsEqualTo(1);
     }
 
     [Test]

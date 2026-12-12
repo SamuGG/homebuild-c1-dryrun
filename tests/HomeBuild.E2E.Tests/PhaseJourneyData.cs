@@ -9,8 +9,8 @@ using Npgsql;
 namespace HomeBuild.E2E.Tests;
 
 /// <summary>
-/// C10 Lab 6: what the extras and aftercare journeys need, set up by the journeys themselves on the journey unit (Riverside
-/// plot 3): the site manager's assignment, a fresh build state, no basket, handover or snags from an earlier run, and the
+/// C10 Lab 6: what the extras and aftercare journeys need, set up by the journeys themselves on their own units (Riverside
+/// plots 2 and 1): the site manager's assignment, a fresh build state, no basket, handover or snags from an earlier run, and the
 /// signed Stripe webhooks the journeys deliver instead of paying on Stripe's page.
 /// </summary>
 internal static class PhaseJourneyData
@@ -29,7 +29,10 @@ internal static class PhaseJourneyData
     private static readonly string[] Milestones = ["Foundations", "Frame", "Roof", "FirstFix", "Plastering", "SecondFix", "UtilitiesConnected", "PracticalCompletion"];
 
     public static readonly Guid ExtrasUnit = Guid.Parse("0199a4f0-0000-7000-8001-000000000002"); // Riverside plot 2
-    public static readonly Guid SnagUnit = JourneyData.JourneyUnit; // Riverside plot 3
+    // Not plot 3: Buyer_reserves_a_unit_and_sees_it_in_My_Home resets and reserves JourneyData.JourneyUnit in parallel, and
+    // the loser of that race never reaches My Home (C12: the "one random journey" timeout). The catalogue journey only reads
+    // plot 1's heading and price, which a reservation or handover doesn't change.
+    public static readonly Guid SnagUnit = Guid.Parse("0199a4f0-0000-7000-8001-000000000001"); // Riverside plot 1
 
     /// <summary>A unit as a fresh journey: no reservation, Foundations done and Frame in progress, no extras, basket, order, handover or snags.
     /// Each journey has its own unit, so they can run side by side.</summary>
