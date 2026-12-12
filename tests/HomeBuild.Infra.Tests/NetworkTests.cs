@@ -62,6 +62,17 @@ public class NetworkTests
         await Assert.That(groups["SecurityGroupIngress"]).IsNull();
         await Assert.That(ingress).Count().IsEqualTo(2);
         await Assert.That(ingress.All(r => r["FromPort"]!.GetValue<int>() == 5432 && r["CidrIp"] is null)).IsTrue();
-        await Assert.That(ingress.Select(r => r["Description"]!.GetValue<string>())).IsEquivalentTo(["App tasks", "Migration task"]);
+        // Each rule's source is a security group exported by the network stack: resolve which one by its group name.
+        var networkGroups = StagingResources("AWS::EC2::SecurityGroup")
+            .Where(r => r.Stack == "HomeBuild-staging-Network")
+            .ToDictionary(r => r.Resource["Properties"]!["GroupName"]!.GetValue<string>(), r => r.Id);
+        var sources = ingress
+            .Select(r => r["SourceSecurityGroupId"]!["Fn::GetStackOutput"]!)
+            .Select(o => (Stack: o["StackName"]!.GetValue<string>(), Output: o["OutputName"]!.GetValue<string>()))
+            .ToList();
+
+        await Assert.That(sources.All(s => s.Stack == "HomeBuild-staging-Network")).IsTrue();
+        await Assert.That(sources.Select(s => networkGroups.Single(g => s.Output.Contains($"FnGetAtt{g.Value}GroupId",
+            StringComparison.Ordinal)).Key)).IsEquivalentTo(["homebuild-staging-app", "homebuild-staging-migration"]);
     }
 }
