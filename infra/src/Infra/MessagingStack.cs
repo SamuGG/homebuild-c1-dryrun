@@ -20,9 +20,14 @@ public sealed class MessagingStack : Stack
     public Queue Extras { get; }
     public Role ApiRole { get; }
 
-    public MessagingStack(Construct scope, string id, IStackProps props, string filesBucketName) : base(scope, id, props)
+    private readonly HomeBuildEnvironment environment;
+
+    public MessagingStack(Construct scope, string id, IStackProps props, string filesBucketName, HomeBuildEnvironment environment)
+        : base(scope, id, props)
     {
-        Events = new Topic(this, "Events", new TopicProps { TopicName = "homebuild-events" });
+        this.environment = environment;
+        // C12 Lab 1 (cdk-nag SNS3): publishers must use TLS.
+        Events = new Topic(this, "Events", new TopicProps { TopicName = environment.ResourceName("events"), EnforceSSL = true });
 
         // Visibility timeout: above the worst-case processing time, or two consumers work on one message.
         // Retention: 4 days (the default) gives a long weekend to fix a stopped consumer.
@@ -41,7 +46,7 @@ public sealed class MessagingStack : Stack
         // The API publishes events and consumes its own module's queues. Nothing else.
         ApiRole = new Role(this, "ApiRole", new RoleProps
         {
-            RoleName = "homebuild-api-messaging",
+            RoleName = environment.ResourceName("api-messaging"),
             AssumedBy = new AccountRootPrincipal(),
             MaxSessionDuration = Duration.Hours(1),
         });
@@ -52,7 +57,7 @@ public sealed class MessagingStack : Stack
         // The contract worker consumes one queue, reads its DLQ's depth (Lab 4) and writes contracts.
         var contractsWorker = new Role(this, "ContractsWorkerRole", new RoleProps
         {
-            RoleName = "homebuild-worker-contracts",
+            RoleName = environment.ResourceName("worker-contracts"),
             AssumedBy = new AccountRootPrincipal(),
             MaxSessionDuration = Duration.Hours(1),
         });
@@ -60,6 +65,16 @@ public sealed class MessagingStack : Stack
         Contracts.DeadLetterQueue!.Queue.Grant(contractsWorker, "sqs:GetQueueAttributes");
         files.GrantPut(contractsWorker, "contracts/*");
         Events.GrantPublish(contractsWorker); // ContractIssued, through the worker's own outbox
+
+        Guardrails.AcknowledgeAll(ApiRole, "Object keys under notifications/* and schedule names in this environment's group are "
+            + "made at run time, so the resource needs a trailing wildcard; the s3:GetObject*/GetBucket*/List* actions come from "
+            + "CDK's GrantRead and are replaced with explicit actions in Lab 4.",
+            Guardrails.FilesObjects(environment, "notifications/*"),
+            $"IAM5[Resource::arn:aws:scheduler:eu-west-2:{(Token.IsUnresolved(Account) ? "<AWS::AccountId>" : Account)}:schedule/{environment.Prefix}/*]",
+            "IAM5[Action::s3:GetBucket*]", "IAM5[Action::s3:GetObject*]", "IAM5[Action::s3:List*]");
+        Guardrails.AcknowledgeAll(contractsWorker, "Contract PDFs get run-time keys under contracts/*; s3:Abort* comes from "
+            + "CDK's GrantPut and is replaced with explicit actions in Lab 4.",
+            Guardrails.FilesObjects(environment, "contracts/*"), "IAM5[Action::s3:Abort*]");
 
         _ = new CfnOutput(this, "TopicArn", new CfnOutputProps { Value = Events.TopicArn });
         _ = new CfnOutput(this, "ApiRoleArn", new CfnOutputProps { Value = ApiRole.RoleArn });
@@ -74,14 +89,14 @@ public sealed class MessagingStack : Stack
     {
         var dlq = new Queue(this, $"{name}-dlq", new QueueProps
         {
-            QueueName = $"homebuild-{name}-dlq",
+            QueueName = environment.ResourceName($"{name}-dlq"),
             RetentionPeriod = Duration.Days(14), // the maximum: a parked message waits for a person
             Encryption = QueueEncryption.SQS_MANAGED,
             EnforceSSL = true,
         });
         return new Queue(this, name, new QueueProps
         {
-            QueueName = $"homebuild-{name}",
+            QueueName = environment.ResourceName(name),
             VisibilityTimeout = visibilityTimeout,
             Encryption = QueueEncryption.SQS_MANAGED,
             EnforceSSL = true,

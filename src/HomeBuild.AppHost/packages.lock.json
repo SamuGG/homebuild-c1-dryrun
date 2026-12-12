@@ -840,6 +840,7 @@
         "type": "Project",
         "dependencies": {
           "Amazon.CDK.Lib": "[2.278.0, )",
+          "Cdklabs.CdkNag": "[3.1.0, )",
           "Constructs": "[10.8.1, )"
         }
       },
@@ -863,6 +864,17 @@
         "contentHash": "bVRNcMUNNUcQBjd/H6uZrknMFqdbXsCWbWsPi5WVMgVimagS6bzv4mtpiBXLn9feoMiLOkCBSMqHQkArmI8rVQ==",
         "dependencies": {
           "AWSSDK.Core": "[4.1.1.1, 5.0.0)"
+        }
+      },
+      "Cdklabs.CdkNag": {
+        "type": "CentralTransitive",
+        "requested": "[3.1.0, )",
+        "resolved": "3.1.0",
+        "contentHash": "eCwfoiRZ6lspeOViOI3V8WsIbEAU0qud8egbFLEstVBEi5cpuecXS8oOjIBweeAnZrMYgAH30lEuYX3UsVnamA==",
+        "dependencies": {
+          "Amazon.CDK.Lib": "[2.257.0, 3.0.0)",
+          "Amazon.JSII.Runtime": "[1.143.0, 2.0.0)",
+          "Constructs": "[10.5.1, 11.0.0)"
         }
       },
       "Constructs": {

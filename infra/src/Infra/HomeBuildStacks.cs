@@ -14,11 +14,20 @@ public sealed record HomeBuildStacks(
     StorageStack Storage,
     MessagingStack Messaging,
     SchedulingStack Scheduling,
-    NotificationsStack Notifications)
+    NotificationsStack Notifications,
+    NetworkStack? Network,
+    DataStack? Data,
+    ComputeStack? Compute)
 {
-    public static HomeBuildStacks Create(App app, string? account, string domainPrefix, string repositoryRoot)
+    /// <summary>Dev's stacks, as the AppHost deploys them (C11 Lab 4): the AppHost keeps using dev, never staging.</summary>
+    public static HomeBuildStacks Create(App app, string? account, string domainPrefix, string repositoryRoot) =>
+        Create(app, account, domainPrefix, repositoryRoot, HomeBuildEnvironment.Dev);
+
+    public static HomeBuildStacks Create(App app, string? account, string domainPrefix, string repositoryRoot,
+        HomeBuildEnvironment environment)
     {
         ArgumentNullException.ThrowIfNull(app);
+        ArgumentNullException.ThrowIfNull(environment);
 
         // The CDK CLI reads cdk.json's context (feature flags) into the app; Aspire's App starts empty, so copy it.
         // Context can only be set before the first stack is added, and the CLI's own values win.
@@ -37,19 +46,36 @@ public sealed record HomeBuildStacks(
             app.Node.SetContext("aws:cdk:version-reporting", true);
         }
 
+        Guardrails.Apply(app); // C12 Lab 1
         Tags.Of(app).Add("project", "homebuild");
-        Tags.Of(app).Add("lab", "c09");
+        Tags.Of(app).Add("env", environment.Name);
+        // Dev's resources have carried lab=c09 since C9; changing it would update every one of them.
+        Tags.Of(app).Add("lab", environment.IsDev ? "c09" : "c12");
         var env = new Amazon.CDK.Environment { Account = account, Region = "eu-west-2" };
+        StackProps Props() => new() { Env = env };
 
-        var identity = new IdentityStack(app, "HomeBuild-Identity", new StackProps { Env = env }, domainPrefix);
-        // C5 Lab 7. Dry run on a shared account: deployed as HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).
-        var storage = new StorageStack(app, "HomeBuild-Storage-C5", new StackProps { Env = env }, webOrigins: ["http://localhost:5266"]);
-        var messaging = new MessagingStack(app, "HomeBuild-Messaging", new StackProps { Env = env }, storage.Bucket.BucketName);
-        var scheduling = new SchedulingStack(app, "HomeBuild-Scheduling", new StackProps { Env = env }, messaging.ApiRole);
-        var notifications = new NotificationsStack(app, "HomeBuild-Notifications", new StackProps { Env = env },
+        var identity = new IdentityStack(app, environment.StackName("Identity"), Props(), domainPrefix, environment);
+        // C5 Lab 7. Dry run on a shared account: dev is deployed as HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).
+        var storage = new StorageStack(app, environment.IsDev ? "HomeBuild-Storage-C5" : environment.StackName("Storage"), Props(),
+            webOrigins: ["http://localhost:5266"], environment);
+        var messaging = new MessagingStack(app, environment.StackName("Messaging"), Props(), storage.Bucket.BucketName, environment);
+        var scheduling = new SchedulingStack(app, environment.StackName("Scheduling"), Props(), messaging.ApiRole, environment);
+        var notifications = new NotificationsStack(app, environment.StackName("Notifications"), Props(),
             messaging.Notifications, messaging.ApiRole, storage.Bucket.BucketName,
-            Path.Combine(repositoryRoot, "artifacts", "notifications-lambda.zip"));
-        return new HomeBuildStacks(identity, storage, messaging, scheduling, notifications);
+            Path.Combine(repositoryRoot, "artifacts", "notifications-lambda.zip"), environment);
+
+        // C12 Lab 1: what only a deployed environment needs (dev's apps run on this machine). Empty until Labs 2 and 3.
+        NetworkStack? network = null;
+        DataStack? data = null;
+        ComputeStack? compute = null;
+        if (!environment.IsDev)
+        {
+            network = new NetworkStack(app, environment.StackName("Network"), Props());
+            data = new DataStack(app, environment.StackName("Data"), Props());
+            compute = new ComputeStack(app, environment.StackName("Compute"), Props());
+        }
+
+        return new HomeBuildStacks(identity, storage, messaging, scheduling, notifications, network, data, compute);
     }
 
     private static object ToContextValue(JsonElement value) => value.ValueKind switch

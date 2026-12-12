@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/infra/">
     <Project Path="infra/src/Infra/Infra.csproj" />
+    <Project Path="tests/HomeBuild.Infra.Tests/HomeBuild.Infra.Tests.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Payments/HomeBuild.Payments.Core/HomeBuild.Payments.Core.csproj" />

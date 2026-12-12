@@ -11,18 +11,19 @@ namespace Infra;
 public sealed class SchedulingStack : Stack
 #pragma warning restore CA1711
 {
-    public SchedulingStack(Construct scope, string id, IStackProps props, IRole apiRole) : base(scope, id, props)
+    public SchedulingStack(Construct scope, string id, IStackProps props, IRole apiRole, HomeBuildEnvironment environment)
+        : base(scope, id, props)
     {
         var dlq = new Queue(this, "ScheduledDlq", new QueueProps
         {
-            QueueName = "homebuild-scheduled-dlq",
+            QueueName = environment.ResourceName("scheduled-dlq"),
             RetentionPeriod = Duration.Days(14),
             Encryption = QueueEncryption.SQS_MANAGED,
             EnforceSSL = true,
         });
         var queue = new Queue(this, "Scheduled", new QueueProps
         {
-            QueueName = "homebuild-scheduled",
+            QueueName = environment.ResourceName("scheduled"),
             VisibilityTimeout = Duration.Seconds(300), // reconciliation reads Stripe and every tenant
             Encryption = QueueEncryption.SQS_MANAGED,
             EnforceSSL = true,
@@ -32,14 +33,14 @@ public sealed class SchedulingStack : Stack
         // Individual schedules can't be tagged; the group can, and the teardown finds schedules through it.
         var group = new CfnScheduleGroup(this, "Group", new CfnScheduleGroupProps
         {
-            Name = "homebuild",
+            Name = environment.Prefix,
             Tags = [new CfnTag { Key = "project", Value = "homebuild" }, new CfnTag { Key = "lab", Value = "c09" }],
         });
 
         // EventBridge Scheduler assumes this role to deliver; it may send to one queue and nothing else.
         var schedulerRole = new Role(this, "SchedulerRole", new RoleProps
         {
-            RoleName = "homebuild-scheduler",
+            RoleName = environment.ResourceName("scheduler"),
             AssumedBy = new ServicePrincipal("scheduler.amazonaws.com"),
         });
         queue.GrantSendMessages(schedulerRole);
@@ -49,7 +50,7 @@ public sealed class SchedulingStack : Stack
         {
             Sid = "ManageReservationSchedules",
             Actions = ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:GetSchedule"],
-            Resources = [Arn.Format(new ArnComponents { Service = "scheduler", Resource = "schedule", ResourceName = "homebuild/*" }, this)],
+            Resources = [Arn.Format(new ArnComponents { Service = "scheduler", Resource = "schedule", ResourceName = $"{environment.Prefix}/*" }, this)],
         }));
         apiRole.AddToPrincipalPolicy(new PolicyStatement(new PolicyStatementProps
         {
@@ -59,8 +60,8 @@ public sealed class SchedulingStack : Stack
         }));
         queue.GrantConsumeMessages(apiRole);
 
-        Recurring("homebuild-reconcile-nightly", "cron(30 2 * * ? *)", "ReconciliationDue");
-        Recurring("homebuild-cleanup-hourly", "cron(5 * * * ? *)", "CleanupDue");
+        Recurring(environment.ResourceName("reconcile-nightly"), "cron(30 2 * * ? *)", "ReconciliationDue");
+        Recurring(environment.ResourceName("cleanup-hourly"), "cron(5 * * * ? *)", "CleanupDue");
 
         void Recurring(string name, string expression, string type)
         {
