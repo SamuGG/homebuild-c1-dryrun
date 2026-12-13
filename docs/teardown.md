@@ -31,6 +31,8 @@ It took 32 minutes in C12 Lab 6: Compute about 16 (the load balancer and Express
 | Task definition `homebuild-staging-homebuild-staging-api:1`, ACTIVE | Express Mode registers its own, outside CDK | `aws ecs list-task-definitions --family-prefix homebuild-staging` | `deregister-task-definition`, then `delete-task-definitions` |
 | INACTIVE `homebuild-staging-*` task definition revisions | ECS keeps deregistered revisions (free) | `aws ecs list-task-definitions --status INACTIVE` | `aws ecs delete-task-definitions` (10 per call) |
 | SSM `/homebuild/staging/data-protection/{api,web,workers}/key-*` | The apps write their key rings at run time. **Untagged**, so the tag query doesn't list them. | `aws ssm describe-parameters --parameter-filters Key=Name,Option=BeginsWith,Values=/homebuild/staging` | `aws ssm delete-parameter --name <name>`; the next staging creates new keys |
+| Retained resources (`RemovalPolicy.RETAIN`) | none: no staging resource uses `RETAIN` (check with `grep -rn RETAIN infra/src`) | `aws cloudformation list-stack-resources` before the destroy | delete by hand with each service's call |
+| Non-empty S3 buckets | none: the files bucket has `AutoDeleteObjects` (CDK's helper Lambda empties it before deletion) | `aws s3api list-buckets --query "Buckets[?contains(Name,'staging')]"` | `aws s3 rm s3://<bucket> --recursive`, then `aws s3api delete-bucket` |
 | ECR images | none: the repositories have `EmptyOnDelete` | `aws ecr describe-repositories` | — |
 | Secrets Manager | none: the RDS master secret and the web client secret go with their stacks | `aws secretsmanager list-secrets --include-planned-deletion` | `delete-secret --force-delete-without-recovery` |
 | Elastic IPs, load balancers, unattached volumes, snapshots | none from the stacks: Express Mode's load balancer goes with its services. Check for anything created by hand. | `describe-addresses`, `elbv2 describe-load-balancers`, `describe-volumes --filters Name=status,Values=available`, `describe-snapshots --owner-ids self` | `release-address`, `delete-load-balancer`, `delete-volume`, `delete-snapshot` |
@@ -48,7 +50,7 @@ It took 32 minutes in C12 Lab 6: Compute about 16 (the load balancer and Express
 1. **Stacks:** `aws cloudformation list-stacks --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE DELETE_FAILED`. Only dev's five stacks and `HomeBuild-CI` remain, plus `CDKToolkit`.
 2. **Tags, in every Region used** (`eu-west-2` for everything, and `us-east-1` for Cost Explorer's anomaly monitor; IAM is global): `get-resources --tag-filters Key=env,Values=staging`. Each ARN listed is either on the kept list or confirmed gone with its own `describe`.
 3. **Untagged leftovers:** the SSM name query above.
-4. **Cost, the next day:** Cost Explorer grouped by tag `env` (`aws ce get-cost-and-usage --group-by Type=TAG,Key=env`). The day after the teardown, `env$staging` should be zero. Cost data lags by up to 24 hours, so the teardown day itself still shows the hours before it.
+4. **Cost, the next day:** Cost Explorer grouped by tag `env` (`aws ce get-cost-and-usage --group-by Type=TAG,Key=env`). The day after the teardown, `env$staging` should be zero. Cost data lags by up to 24 hours, so the teardown day itself still shows the hours before it. **`env` must be an active cost allocation tag** (`aws ce list-cost-allocation-tags`); until it is, Cost Explorer can't group by it, and activation applies only to costs from then on.
 
 ## Finding a leak (resources outside any stack)
 
@@ -67,7 +69,7 @@ Budgets, anomaly monitors and subscriptions don't appear in the tag query, so th
 | --- | --- | --- |
 | AWS Budgets | `homebuild-1usd`, `homebuild-5usd`, `homebuild-10usd` | Email before any real spend grows |
 | Cost Anomaly Detection | monitor `homebuild-monitor`, subscription `homebuild-alerts` (daily summary) | Catches unusual spend the budgets don't |
-| Cost allocation tags | `project`, `lab` (active) | Lets Cost Explorer and the budgets split HomeBuild's spend |
+| Cost allocation tags | `project`, `lab` (active); `env` needed for the staging cost check (see Verifying) | Lets Cost Explorer and the budgets split HomeBuild's spend |
 | CDK bootstrap | stack `CDKToolkit` in `eu-west-2` (bootstrap version 33) | Every `cdk deploy` needs it; costs nothing while the staging bucket is near empty |
 
 `CDKToolkit` holds: the S3 staging bucket and its policy, the ECR container-assets repository, five IAM roles (CloudFormation execution, deployment action, file publishing, image publishing, lookup) with two policies, and the SSM parameter `/cdk-bootstrap/hnb659fds/version`. Only the bucket and the repository can bill, by storage.
