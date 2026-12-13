@@ -9,5 +9,5 @@ var domainPrefix = app.Node.TryGetContext("domainPrefix") as string
 // C12 Lab 1: -c env=staging synthesises staging's stacks; without it, dev's.
 var environment = HomeBuildEnvironment.FromContext(app.Node.TryGetContext("env"));
 _ = HomeBuildStacks.Create(app, System.Environment.GetEnvironmentVariable("CDK_DEFAULT_ACCOUNT"), domainPrefix,
-    Path.GetFullPath(".."), environment);
+    Path.GetFullPath(".."), environment, app.Node.TryGetContext("imageTag") as string ?? "latest");
 app.Synth();

@@ -10,6 +10,9 @@ namespace Infra;
 public sealed class StorageStack : Stack
 #pragma warning restore CA1711
 {
+    /// <summary>C12 Lab 3: every CfnOutput value, for other stacks (Compute) to reference.</summary>
+    public Dictionary<string, string> Outputs { get; } = [];
+
     public Bucket Bucket { get; }
 
     public StorageStack(Construct scope, string id, IStackProps props, string[] webOrigins, HomeBuildEnvironment environment)
@@ -94,6 +97,8 @@ public sealed class StorageStack : Stack
             "IAM5[Resource::<FloorPlansC82CA112.Arn>/diary/*]", "IAM5[Resource::<FloorPlansC82CA112.Arn>/snags/*]");
 
         _ = new CfnOutput(this, "BucketName", new CfnOutputProps { Value = bucket.BucketName });
+        Outputs["BucketName"] = bucket.BucketName;
         _ = new CfnOutput(this, "UploadRoleArn", new CfnOutputProps { Value = uploadRole.RoleArn });
+        Outputs["UploadRoleArn"] = uploadRole.RoleArn;
     }
 }

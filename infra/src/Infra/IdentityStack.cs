@@ -1,5 +1,6 @@
 using Amazon.CDK;
 using Amazon.CDK.AWS.Cognito;
+using Amazon.CDK.AWS.SecretsManager;
 
 using Constructs;
 
@@ -9,9 +10,16 @@ namespace Infra;
 public sealed class IdentityStack : Stack
 #pragma warning restore CA1711
 {
+    /// <summary>C12 Lab 3: every CfnOutput value, for other stacks (Compute) to reference.</summary>
+    public Dictionary<string, string> Outputs { get; } = [];
+
+    /// <summary>C12 Lab 3: a deployed web app's client secret (dev's comes from user-secrets, so dev has none).</summary>
+    public Secret? WebClientSecret { get; }
+
     public static readonly string[] Roles = ["admin", "sales-agent", "site-manager", "buyer"];
 
-    public IdentityStack(Construct scope, string id, IStackProps props, string domainPrefix, HomeBuildEnvironment environment)
+    public IdentityStack(Construct scope, string id, IStackProps props, string domainPrefix, HomeBuildEnvironment environment,
+        string webUrl = "http://localhost:5266")
         : base(scope, id, props)
     {
         var pool = new UserPool(this, "UserPool", new UserPoolProps
@@ -81,8 +89,8 @@ public sealed class IdentityStack : Stack
             {
                 Flows = new OAuthFlows { AuthorizationCodeGrant = true },
                 Scopes = [OAuthScope.OPENID, OAuthScope.EMAIL, OAuthScope.PROFILE],
-                CallbackUrls = ["http://localhost:5266/signin-oidc"],
-                LogoutUrls = ["http://localhost:5266/"],
+                CallbackUrls = [$"{webUrl}/signin-oidc"],
+                LogoutUrls = [$"{webUrl}/"],
             },
             SupportedIdentityProviders = [UserPoolClientIdentityProvider.COGNITO],
             AccessTokenValidity = Duration.Minutes(60),
@@ -113,10 +121,31 @@ public sealed class IdentityStack : Stack
             UseCognitoProvidedValues = true,
         });
         _ = new CfnOutput(this, "WebClientId", new CfnOutputProps { Value = web.UserPoolClientId });
+        Outputs["WebClientId"] = web.UserPoolClientId;
+        if (!environment.IsDev)
+        {
+            // The secret is read at deploy time by CDK's custom resource and never appears in the template.
+            WebClientSecret = new Secret(this, "WebClientSecret", new SecretProps
+            {
+                SecretName = environment.ResourceName("web-client-secret"),
+                SecretStringValue = web.UserPoolClientSecret,
+                RemovalPolicy = RemovalPolicy.DESTROY,
+            });
+            Guardrails.Acknowledge(WebClientSecret, "SMG4", "Cognito owns this value: rotating it means a new app client, not a rotation Lambda.");
+            // UserPoolClientSecret reads the secret through CDK's AwsCustomResource singleton Lambda, which CDK owns.
+            var reader = Node.FindChild("AWS679f53fac002430cb0da5b7982bd2287");
+            Guardrails.Acknowledge(reader, "IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]",
+                "CDK's AwsCustomResource Lambda (reads the client secret at deploy time) comes with this role.");
+            Guardrails.Acknowledge(reader, "L1", "CDK pins the AwsCustomResource Lambda's runtime; it runs only during deploys.");
+        }
 
         _ = new CfnOutput(this, "UserPoolId", new CfnOutputProps { Value = pool.UserPoolId });
+        Outputs["UserPoolId"] = pool.UserPoolId;
         _ = new CfnOutput(this, "DevToolsClientId", new CfnOutputProps { Value = devTools.UserPoolClientId });
+        Outputs["DevToolsClientId"] = devTools.UserPoolClientId;
         _ = new CfnOutput(this, "Issuer", new CfnOutputProps { Value = pool.UserPoolProviderUrl });
+        Outputs["Issuer"] = pool.UserPoolProviderUrl;
         _ = new CfnOutput(this, "ManagedLoginDomain", new CfnOutputProps { Value = domain.BaseUrl() });
+        Outputs["ManagedLoginDomain"] = domain.BaseUrl();
     }
 }

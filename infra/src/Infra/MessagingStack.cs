@@ -13,6 +13,9 @@ namespace Infra;
 public sealed class MessagingStack : Stack
 #pragma warning restore CA1711
 {
+    /// <summary>C12 Lab 3: every CfnOutput value, for other stacks (Compute) to reference.</summary>
+    public Dictionary<string, string> Outputs { get; } = [];
+
     public Topic Events { get; }
     public Queue Contracts { get; }
     public Queue Payments { get; }
@@ -77,12 +80,18 @@ public sealed class MessagingStack : Stack
             Guardrails.FilesObjects(environment, "contracts/*"), "IAM5[Action::s3:Abort*]");
 
         _ = new CfnOutput(this, "TopicArn", new CfnOutputProps { Value = Events.TopicArn });
+        Outputs["TopicArn"] = Events.TopicArn;
         _ = new CfnOutput(this, "ApiRoleArn", new CfnOutputProps { Value = ApiRole.RoleArn });
+        Outputs["ApiRoleArn"] = ApiRole.RoleArn;
         _ = new CfnOutput(this, "ContractsWorkerRoleArn", new CfnOutputProps { Value = contractsWorker.RoleArn });
+        Outputs["ContractsWorkerRoleArn"] = contractsWorker.RoleArn;
         // C11 Lab 4: the queue URLs the AppHost passes to the API and workers (they came from user-secrets before).
         _ = new CfnOutput(this, "PaymentsQueueUrl", new CfnOutputProps { Value = Payments.QueueUrl });
+        Outputs["PaymentsQueueUrl"] = Payments.QueueUrl;
         _ = new CfnOutput(this, "ExtrasQueueUrl", new CfnOutputProps { Value = Extras.QueueUrl });
+        Outputs["ExtrasQueueUrl"] = Extras.QueueUrl;
         _ = new CfnOutput(this, "ContractsQueueUrl", new CfnOutputProps { Value = Contracts.QueueUrl });
+        Outputs["ContractsQueueUrl"] = Contracts.QueueUrl;
     }
 
     private Queue QueueWithDlq(string name, Duration visibilityTimeout)

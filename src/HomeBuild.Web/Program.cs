@@ -38,6 +38,7 @@ builder.Services.AddHealthChecks().AddReadinessCheck("api", async (sp, ct) =>
 });
 
 var app = builder.Build();
+app.UseDeployedForwardedHeaders(); // C12 Lab 3: the load balancer ends TLS; the app sees https and the client
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

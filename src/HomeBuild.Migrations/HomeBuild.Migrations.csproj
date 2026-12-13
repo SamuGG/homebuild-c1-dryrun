@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- C12 Lab 3: the one-off migration task's image. It carries C3's bundles (built for linux-arm64 by
+       scripts/migrations-image.sh into bundles/) and runs them in order; self-contained, on the runtime-deps base. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ContainerFamily>resolute-chiseled</ContainerFamily>
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="bundles/*-bundle" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

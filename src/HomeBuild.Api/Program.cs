@@ -119,7 +119,8 @@ if (args is ["reconcile", ..])
 
 
 // Pipeline order, outermost first:
-app.UseExceptionHandler();   // first, so it catches exceptions from everything after it and answers ProblemDetails
+app.UseDeployedForwardedHeaders(); // C12 Lab 3: before the rate limiter, which partitions by client address
+app.UseExceptionHandler();   // first after forwarded headers, so it catches exceptions from everything after it and answers ProblemDetails
 app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from routing, 405) still gets a ProblemDetails body
 // then everything that depends on routing (authentication and authorisation join here in C4)
 app.UseAuthentication();
