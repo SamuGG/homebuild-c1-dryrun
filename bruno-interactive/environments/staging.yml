@@ -1,7 +1,7 @@
 name: staging
 variables:
   - name: host
-    value: https://ho-d5671dc857914dc99286ef798be3e05d.ecs.eu-west-2.on.aws
+    value: https://ho-d6634df4fbe24bf1b7486b31e5956e76.ecs.eu-west-2.on.aws
   - name: clientId
     value: 75ha4mpa1q9sr08i46m2po34c8
     description: "HomeBuild-staging-Identity output DevToolsClientId"
