@@ -27,10 +27,11 @@ public static class Guardrails
         Validations.Of(app).AddPlugins(new AwsSolutionsChecks(app));
     }
 
-    /// <summary>Acknowledges (suppresses) one AWS Solutions rule on a construct and everything under it, with the reason.</summary>
     /// <summary>C12 Lab 4: one statement with exact actions, for where a CDK grant would add wildcards.</summary>
     public static Amazon.CDK.AWS.IAM.PolicyStatement Allow(string[] actions, params string[] resources) =>
         new(new Amazon.CDK.AWS.IAM.PolicyStatementProps { Actions = actions, Resources = resources });
+
+    /// <summary>Acknowledges (suppresses) one AWS Solutions rule on a construct and everything under it, with the reason.</summary>
 
     public static void Acknowledge(IConstruct scope, string rule, string reason) =>
         Validations.Of(scope).Acknowledge(new Acknowledgment { Id = $"AwsSolutions::AwsSolutions-{rule}", Reason = reason });
