@@ -69,7 +69,7 @@ Budgets, anomaly monitors and subscriptions don't appear in the tag query, so th
 | --- | --- | --- |
 | AWS Budgets | `homebuild-1usd`, `homebuild-5usd`, `homebuild-10usd` | Email before any real spend grows |
 | Cost Anomaly Detection | monitor `homebuild-monitor`, subscription `homebuild-alerts` (daily summary) | Catches unusual spend the budgets don't |
-| Cost allocation tags | `project`, `lab` (active); `env` needed for the staging cost check (see Verifying) | Lets Cost Explorer and the budgets split HomeBuild's spend |
+| Cost allocation tags | `project`, `lab`, `env` (active; `env` since C12 Lab 6, 2026-12-13) | Lets Cost Explorer and the budgets split HomeBuild's spend |
 | CDK bootstrap | stack `CDKToolkit` in `eu-west-2` (bootstrap version 33) | Every `cdk deploy` needs it; costs nothing while the staging bucket is near empty |
 
 `CDKToolkit` holds: the S3 staging bucket and its policy, the ECR container-assets repository, five IAM roles (CloudFormation execution, deployment action, file publishing, image publishing, lookup) with two policies, and the SSM parameter `/cdk-bootstrap/hnb659fds/version`. Only the bucket and the repository can bill, by storage.
