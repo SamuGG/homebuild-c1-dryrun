@@ -9,7 +9,7 @@ public class ComputeTests
 {
     private static IEnumerable<JsonObject> Compute(string type) =>
         Synthesis.Of(HomeBuildEnvironment.Staging)
-            .Where(s => s.Name == "HomeBuild-staging-Compute")
+            .Where(s => s.Name is "HomeBuild-staging-Compute" or "HomeBuild-staging-Migrations") // Lab 5 moved the migrations task
             .SelectMany(s => s.Resources.Select(r => r.Value!))
             .Where(r => r["Type"]!.GetValue<string>() == type)
             .Select(r => r["Properties"]!.AsObject());

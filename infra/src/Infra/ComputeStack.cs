@@ -6,13 +6,11 @@ using Amazon.CDK.AWS.Logs;
 
 using Constructs;
 
-using SecretsManager = Amazon.CDK.AWS.SecretsManager;
 
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 3: staging's apps. One cluster; the migration task definition (run once by hand in Lab 3, before every
-/// deploy from Lab 5); the API and web app as ECS Express Mode services; the workers as a standard Fargate service.
+/// C12 Lab 3: staging's apps. One cluster; the API and web app as ECS Express Mode services; the workers as a standard Fargate service.
 /// Images are pinned by the git SHA passed as context (<c>-c imageTag=…</c>), pushed by scripts/push-images.sh.
 /// </summary>
 #pragma warning disable CA1711 // CDK names stacks "...Stack" by convention
@@ -43,48 +41,8 @@ public sealed class ComputeStack : Stack
             ContainerInsightsV2 = ContainerInsights.DISABLED, // per-metric cost; the apps send traces and logs themselves
         });
 
-        var master = SecretsManager.Secret.FromSecretCompleteArn(this, "MasterSecret", data.SecretArn);
-
-        Migrations = new FargateTaskDefinition(this, "Migrations", new FargateTaskDefinitionProps
-        {
-            Family = environment.ResourceName("migrations"),
-            Cpu = 256,
-            MemoryLimitMiB = 512,
-            RuntimePlatform = new RuntimePlatform
-            {
-                CpuArchitecture = CpuArchitecture.ARM64,
-                OperatingSystemFamily = OperatingSystemFamily.LINUX,
-            },
-        });
-        Migrations.AddContainer("migrations", new ContainerDefinitionOptions
-        {
-            Image = ContainerImage.FromEcrRepository(registry.Repositories["migrations"], imageTag),
-            Logging = LogDriver.AwsLogs(new AwsLogDriverProps
-            {
-                StreamPrefix = "migrations",
-                LogGroup = LogGroup(environment, "migrations"),
-            }),
-            Environment = new Dictionary<string, string>
-            {
-                ["Database__Host"] = data.Endpoint,
-                ["Database__Name"] = "homebuild",
-            },
-            Secrets = new Dictionary<string, Amazon.CDK.AWS.ECS.Secret>
-            {
-                ["Owner__Username"] = Amazon.CDK.AWS.ECS.Secret.FromSecretsManager(master, "username"),
-                ["Owner__Password"] = Amazon.CDK.AWS.ECS.Secret.FromSecretsManager(master, "password"),
-                ["App__Password"] = Amazon.CDK.AWS.ECS.Secret.FromSecretsManager(data.AppSecret, "password"),
-            },
-        });
-
-        // What `aws ecs run-task` needs to start the migration task in the migration security group.
+        // C12 Lab 5: the migration task moved to MigrationsStack, which scripts/deploy.sh runs before this stack changes.
         _ = new CfnOutput(this, "ClusterName", new CfnOutputProps { Value = Cluster.ClusterName });
-        _ = new CfnOutput(this, "MigrationsTaskDefinition", new CfnOutputProps { Value = Migrations.TaskDefinitionArn });
-        _ = new CfnOutput(this, "MigrationsSecurityGroup", new CfnOutputProps { Value = network.MigrationSecurityGroup.SecurityGroupId });
-        _ = new CfnOutput(this, "PublicSubnets", new CfnOutputProps
-        {
-            Value = Fn.Join(",", network.Vpc.PublicSubnets.Select(s => s.SubnetId).ToArray()),
-        });
 
         // The API (C11's image) behind Express Mode's HTTPS load balancer. It assumes C9's ApiRole and C5's UploadRole as in
         // dev; Lab 4 narrows these task roles.
@@ -161,10 +119,6 @@ public sealed class ComputeStack : Stack
         });
 
         Guardrails.Acknowledge(Cluster, "ECS4", "Container Insights bills per metric; the apps send their own traces and logs.");
-        Guardrails.Acknowledge(Migrations.ExecutionRole!, "IAM5[Resource::*]", "ecr:GetAuthorizationToken has no resource-level "
-            + "permissions: AWS allows it only on *.");
-        Guardrails.Acknowledge(Migrations, "ECS2", "Environment variables hold only the database host and name; every "
-            + "secret is injected from Secrets Manager.");
     }
 
     private readonly HomeBuildEnvironment environment;
@@ -177,8 +131,6 @@ public sealed class ComputeStack : Stack
     public CfnExpressGatewayService? Web { get; private set; }
 
     public FargateService? Workers { get; private set; }
-
-    public FargateTaskDefinition Migrations { get; }
 
     /// <summary>A task role for one app, allowed to keep that app's Data Protection key ring under its own SSM prefix.</summary>
     private Role TaskRole(string app)
