@@ -61,6 +61,7 @@ public class TemplateTests
             "HomeBuild-staging-Identity", "HomeBuild-staging-Storage", "HomeBuild-staging-Messaging",
             "HomeBuild-staging-Scheduling", "HomeBuild-staging-Notifications", "HomeBuild-staging-Network",
             "HomeBuild-staging-Data", "HomeBuild-staging-Registry", "HomeBuild-staging-Compute",
+            "HomeBuild-CI", // C12 Lab 4: account-wide CI identity, owned by the staging app
         ]);
     }
 
