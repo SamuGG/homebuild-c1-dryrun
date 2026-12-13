@@ -51,7 +51,7 @@ public sealed class MigrationsStack : Stack
             Logging = LogDriver.AwsLogs(new AwsLogDriverProps
             {
                 StreamPrefix = "migrations",
-                LogGroup = new LogGroup(this, "Logs", new LogGroupProps
+                LogGroup = Logs = new LogGroup(this, "Logs", new LogGroupProps
                 {
                     LogGroupName = $"/ecs/{environment.ResourceName("migrate")}",
                     Retention = RetentionDays.ONE_WEEK,
@@ -72,6 +72,7 @@ public sealed class MigrationsStack : Stack
         });
 
         // What `aws ecs run-task` needs to start the task in the migration security group (scripts/deploy.sh).
+        _ = new CfnOutput(this, "LogGroupName", new CfnOutputProps { Value = Logs.LogGroupName });
         _ = new CfnOutput(this, "ClusterName", new CfnOutputProps { Value = cluster.ClusterName });
         _ = new CfnOutput(this, "MigrationsTaskDefinition", new CfnOutputProps { Value = TaskDefinition.TaskDefinitionArn });
         _ = new CfnOutput(this, "MigrationsSecurityGroup", new CfnOutputProps { Value = network.MigrationSecurityGroup.SecurityGroupId });
@@ -88,4 +89,6 @@ public sealed class MigrationsStack : Stack
     }
 
     public FargateTaskDefinition TaskDefinition { get; }
+
+    public LogGroup Logs { get; private set; } = null!;
 }

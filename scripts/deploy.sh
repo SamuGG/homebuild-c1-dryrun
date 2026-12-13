@@ -23,7 +23,8 @@ step "1/4 build and push images $TAG"
 [ -n "${SKIP_PUSH:-}" ] || scripts/push-images.sh "$ENV"
 
 step "2/4 migration task -> $TAG"
-(cd infra && "${CDK[@]}" deploy "HomeBuild-$ENV-Migrations" --exclusively 2>&1 | grep -E "✅|❌|Deployment time|failed")
+# Only the summary lines are shown; the grep never fails the pipeline, cdk's own exit code does (pipefail).
+(cd infra && "${CDK[@]}" deploy "HomeBuild-$ENV-Migrations" --exclusively 2>&1 | { grep -E "✅|❌|Deployment time|failed" || true; })
 
 step "3/4 run migrations"
 out() { aws cloudformation describe-stacks --region "$REGION" --stack-name "HomeBuild-$ENV-Migrations" \
@@ -37,7 +38,7 @@ echo "task ${task##*/}"
 aws ecs wait tasks-stopped --region "$REGION" --cluster "$cluster" --tasks "$task"
 read -r code reason < <(aws ecs describe-tasks --region "$REGION" --cluster "$cluster" --tasks "$task" \
   --query "tasks[0].[containers[0].exitCode, stoppedReason]" --output text)
-logs="/ecs/homebuild-$ENV-migrate"
+logs=$(out LogGroupName)
 aws logs tail "$logs" --region "$REGION" --log-stream-name-prefix "migrations/migrations/${task##*/}" --since 1h --format short |
   grep -vE "^\s*$" | tail -20 || true
 if [ "$code" != 0 ]; then
@@ -46,5 +47,5 @@ if [ "$code" != 0 ]; then
 fi
 
 step "4/4 deploy Compute -> $TAG"
-(cd infra && "${CDK[@]}" deploy "HomeBuild-$ENV-Compute" --exclusively 2>&1 | grep -E "✅|❌|Deployment time|failed")
+(cd infra && "${CDK[@]}" deploy "HomeBuild-$ENV-Compute" --exclusively 2>&1 | { grep -E "✅|❌|Deployment time|failed" || true; })
 step "deployed $TAG"

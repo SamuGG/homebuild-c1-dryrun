@@ -1,0 +1,34 @@
+info:
+  name: "Another tenant cannot read a unit"
+  type: http
+  seq: 7
+  tags:
+    - Catalogue
+
+# C12 Lab 5: C3's cross-tenant test (Tenant_A_cannot_read_tenant_B_units_through_the_API) as a request, so it runs
+# against any environment, staging included: tenant B asks for the demo tenant's plot 1 anonymously and gets 404,
+# which proves the app role and row-level security together.
+http:
+  method: GET
+  url: "{{baseUrl}}/units/:unitId"
+  params:
+    - name: unitId
+      value: "0199a4f0-0000-7000-8001-000000000001"
+      type: path
+  headers:
+    - name: X-Tenant-Id
+      value: 0199a4f0-0000-7000-8004-000000000001
+  auth:
+    type: none
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

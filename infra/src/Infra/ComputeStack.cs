@@ -6,7 +6,6 @@ using Amazon.CDK.AWS.Logs;
 
 using Constructs;
 
-using SecretsManager = Amazon.CDK.AWS.SecretsManager;
 
 namespace Infra;
 
