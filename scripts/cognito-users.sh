@@ -61,7 +61,7 @@ done
 echo "passwords written to $USERS_FILE"
 
 if [ "$ENV" != dev ]; then
-  out() { aws cloudformation describe-stacks --stack-name "HomeBuild-$ENV-Compute" --region "$REGION" \
+  out() { aws cloudformation describe-stacks --stack-name "HomeBuild-$ENV-Migrations" --region "$REGION" \
     --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
   cluster=$(out ClusterName)
   task=$(aws ecs run-task --region "$REGION" --cluster "$cluster" --task-definition "$(out MigrationsTaskDefinition)" \

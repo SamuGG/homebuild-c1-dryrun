@@ -1,0 +1,25 @@
+# Deploying
+
+`scripts/deploy.sh <environment> <cognito-domain-prefix>` deploys one commit, in this order:
+
+1. **Build and push** the API, web, workers and migrations images for `linux-arm64`, tagged with the commit's short SHA. The migrations image carries C3's bundles, also built for `linux-arm64`.
+2. **Point the migration task at the new image** (`HomeBuild-<env>-Migrations`, which has its own cluster).
+3. **Run the migrations** as a one-off Fargate task in the migration security group, and wait for it to stop. The task applies the bundles as the RDS master user, in C3's order (catalogue, sales, tenancy, construction, payments, idempotency, extras, aftercare, contracts). Then it gives `homebuild_app` its login, with the password from Secrets Manager. The grants and row-level security policies come from the migrations themselves. The script reads the container's **exit code**, not just whether the task started. Anything but 0 stops the deployment.
+4. **Deploy Compute**: the API, web app and workers move to the new image.
+
+A failed migration therefore leaves the services on the old image, and the old code against the old schema.
+
+## The rule: migrations work with the code that's running now
+
+Between steps 3 and 4, and during the rolling update in step 4, the **old** code runs against the **new** schema. So every migration must be safe for the code that is deployed before it:
+
+- **Add, don't change.** New tables, new nullable columns, or columns with defaults, and new indexes are fine.
+- **Never rename or drop in the same deployment** as the code that stops using the thing. First deploy code that no longer reads it; drop it in a later deployment.
+- **No new `NOT NULL` without a default** on a table the old code inserts into.
+- **Back-fill data in the migration or in a later step**, never by requiring the new code to have run first.
+
+C13 formalises this as *expand and contract*.
+
+## When a migration fails
+
+Each bundle applies its migrations one at a time, each in its own transaction. PostgreSQL's DDL is transactional, so a failed migration rolls back completely: earlier statements in the same migration are undone and `__EFMigrationsHistory` doesn't record it. Migrations that succeeded before it, in that bundle or in earlier bundles, stay applied. Because of the rule above, they're safe for the running code. Fix the migration and deploy again; nothing needs cleaning up by hand.
