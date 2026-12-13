@@ -282,6 +282,9 @@ public sealed class ComputeStack : Stack
             ManagedPolicies = [ManagedPolicy.FromAwsManagedPolicyName("service-role/AmazonECSInfrastructureRoleforExpressGatewayServices")],
         });
 
+        // Rolling deploys with the circuit breaker and automatic rollback are Express Mode's own behaviour: the L1 has no
+        // deployment configuration to set. Lab 3's Break showed it ("Service deployment rolled back because the circuit
+        // breaker threshold was exceeded", about 21 minutes, the old task serving throughout).
         var service = new CfnExpressGatewayService(this, $"{app}Service", new CfnExpressGatewayServiceProps
         {
             ServiceName = environment.ResourceName(app),
