@@ -19,7 +19,7 @@ internal static class GetReservationEndpoint
         return app;
     }
 
-    // C4 Lab 4: after loading, the ownership check; a buyer who fails it gets 404, so IDs can't be probed.
+    // After loading, the ownership check; a buyer who fails it gets 404, so IDs can't be probed.
     static async Task<Results<Ok<ReservationResponse>, NotFound>> GetReservation(
         ReservationId reservationId, SalesDbContext db, IAuthorizationService authorization, ClaimsPrincipal user, CancellationToken cancellationToken) =>
         await db.Reservations.FindAsync([reservationId], cancellationToken) is { } r

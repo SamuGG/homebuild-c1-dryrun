@@ -2,7 +2,7 @@ using System.Text;
 
 namespace HomeBuild.Web.Tests;
 
-/// <summary>C5 Lab 1 acceptance tests: the public catalogue is static SSR, and the list streams.</summary>
+/// <summary>The public catalogue is static SSR, and the list streams.</summary>
 public sealed class CatalogueTests
 {
     [Test]

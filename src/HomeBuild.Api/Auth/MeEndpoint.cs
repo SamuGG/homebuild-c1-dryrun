@@ -2,7 +2,7 @@ using System.Security.Claims;
 
 namespace HomeBuild.Api.Auth;
 
-/// <summary>C4 Lab 3: what the API made of the caller's token.</summary>
+/// <summary>What the API made of the caller's token.</summary>
 internal static class MeEndpoint
 {
     public static IEndpointRouteBuilder MapMe(this IEndpointRouteBuilder app)

@@ -6,7 +6,7 @@ using Constructs;
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 2: a VPC across two Availability Zones with public and isolated subnets only, and no NAT gateway. Tasks run in
+/// A VPC across two Availability Zones with public and isolated subnets only, and no NAT gateway. Tasks run in
 /// the public subnets with public IPs and reach the internet directly; S3 traffic stays inside AWS through a free gateway
 /// endpoint; the database lives in the isolated subnets, which have no route out at all.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class NetworkStack : Stack
             MaxAzs = 2,
             NatGateways = 0,
             // CDK restricts the default security group with a helper Lambda that the tag aspect can't reach and whose run-time
-            // log group keeps logs forever (C12 Lab 2). Nothing here uses the default group: every resource has its own.
+            // log group keeps logs forever. Nothing here uses the default group: every resource has its own.
             RestrictDefaultSecurityGroup = false,
             SubnetConfiguration =
             [
@@ -37,7 +37,7 @@ public sealed class NetworkStack : Stack
             },
         });
 
-        // Lab 3 puts the load balancer in front; the app's tasks accept traffic only from it.
+        // The load balancer is in front; the app's tasks accept traffic only from it.
         LoadBalancerSecurityGroup = new SecurityGroup(this, "LoadBalancer", new SecurityGroupProps
         {
             Vpc = Vpc,

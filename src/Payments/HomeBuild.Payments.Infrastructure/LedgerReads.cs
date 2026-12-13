@@ -2,14 +2,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Payments.Infrastructure;
 
-/// <summary>C8 Lab 6: a deposit as HomeBuild recorded it, for reconciliation.</summary>
+/// <summary>A deposit as HomeBuild recorded it, for reconciliation.</summary>
 public sealed record LedgerDeposit(string SessionId, Guid ReservationId, long AmountMinor, string Currency, DepositStatus Status, DateTimeOffset RecordedAt, string? PaymentIntentId);
 
-/// <summary>C8 Lab 6: a refund HomeBuild owes or made, for reconciliation.</summary>
+/// <summary>A refund HomeBuild owes or made, for reconciliation.</summary>
 public sealed record LedgerRefund(string SessionId, Guid ReservationId, string PaymentIntentId, long AmountMinor, RefundStatus Status, string? StripeRefundId);
 
 /// <summary>
-/// C8 Lab 6: read-only views of the deposits and refunds for reconciliation. Row-level security applies: the caller sets the
+/// Read-only views of the deposits and refunds for reconciliation. Row-level security applies: the caller sets the
 /// tenant and gets that tenant's rows (the reconciler goes tenant by tenant as <c>homebuild_app</c>, never as the owner).
 /// </summary>
 public sealed class LedgerReads(PaymentsDbContext db)

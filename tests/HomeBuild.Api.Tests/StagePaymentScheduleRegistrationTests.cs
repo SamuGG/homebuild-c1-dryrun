@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 3: a development's StageSchedule key resolves a keyed schedule.</summary>
+/// <summary>A development's StageSchedule key resolves a keyed schedule.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class StagePaymentScheduleRegistrationTests(PostgresFixture postgres)
 {

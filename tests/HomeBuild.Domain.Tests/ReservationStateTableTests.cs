@@ -3,7 +3,7 @@ using HomeBuild.Testing;
 namespace HomeBuild.Domain.Tests;
 
 /// <summary>
-/// C6 Lab 2: every (state, action) pair of a reservation, in one table. A new state or a new transition method fails
+/// Every (state, action) pair of a reservation, in one table. A new state or a new transition method fails
 /// <see cref="Table_covers_every_state_and_action"/> until it has rows.
 /// </summary>
 public sealed class ReservationStateTableTests
@@ -15,7 +15,7 @@ public sealed class ReservationStateTableTests
         ["expire due"] = r => r.Expire(r.ExpiresAt),
         ["confirm"] = r => r.Confirm(r.ReservedAt.AddHours(2)),
         ["cancel"] = r => r.Cancel(r.ReservedAt.AddHours(2)),
-        ["confirmlate"] = r => r.ConfirmLate(r.ReservedAt.AddDays(8)), // C8 Lab 5
+        ["confirmlate"] = r => r.ConfirmLate(r.ReservedAt.AddDays(8)),
     };
 
     private static readonly Dictionary<string, Func<ReservationBuilder, ReservationBuilder>> States = new()
@@ -43,7 +43,7 @@ public sealed class ReservationStateTableTests
         [(nameof(Confirmed), "expire due")] = null,
         [(nameof(Confirmed), "confirm")] = null,
         [(nameof(Confirmed), "confirmlate")] = null,
-        [(nameof(Confirmed), "cancel")] = nameof(Cancelled), // C4 Lab 4: staff cancel after the deposit
+        [(nameof(Confirmed), "cancel")] = nameof(Cancelled), // Staff cancel after the deposit
         [(nameof(Cancelled), "expire early")] = null,
         [(nameof(Cancelled), "expire due")] = null,
         [(nameof(Cancelled), "confirm")] = null,

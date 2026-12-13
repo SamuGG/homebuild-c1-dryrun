@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -18,7 +17,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C10 Lab 2: a basket of extras at snapshot prices, revalidated at Checkout and at payment, paid through Stripe Checkout.</summary>
+/// <summary>A basket of extras at snapshot prices, revalidated at Checkout and at payment, paid through Stripe Checkout.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class BasketTests(PostgresFixture postgres)
 {
@@ -216,7 +215,7 @@ public sealed class BasketTests(PostgresFixture postgres)
     [Test]
     public async Task Deposit_sessions_still_confirm_reservations(CancellationToken cancellationToken)
     {
-        // C8's path beside the new one: a deposit session (no kind) still confirms the reservation and refunds nothing.
+        // the path beside the new one: a deposit session (no kind) still confirms the reservation and refunds nothing.
         using var home = await HomeWithRoofAsync(cancellationToken);
         var payload = StripeWebhooks.SessionEvent("evt_deposit", "checkout.session.completed", "cs_test_deposit", home.Reservation, Tenants.Demo);
         using var stripe = home.Api.CreateClient();

@@ -24,7 +24,7 @@ internal sealed class StagePaymentRow
 }
 
 /// <summary>
-/// C7 Lab 6: Payments' tables, in schema <c>payments</c> (moved from the API's Lab 5 module). The host configures the
+/// Payments' tables, in schema <c>payments</c>. The host configures the
 /// connection, naming and tenant interceptors; <c>tenant_id</c> defaults to the session's <c>app.tenant_id</c> and row-level
 /// security filters rows, so this adapter needs nothing from the API's tenancy code.
 /// </summary>
@@ -55,7 +55,7 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
             p.Property(x => x.PaymentReference).HasMaxLength(100);
             p.HasIndex(x => x.PaidAt);
         });
-        // C8 Lab 2: deposits are tenant data (RLS); processed event IDs are not (a foreign event has no tenant).
+        // Deposits are tenant data (RLS); processed event IDs are not (a foreign event has no tenant).
         modelBuilder.Entity<DepositRow>(d =>
         {
             d.ToTable("deposits");

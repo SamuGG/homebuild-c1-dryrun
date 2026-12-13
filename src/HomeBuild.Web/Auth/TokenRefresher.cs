@@ -10,7 +10,7 @@ namespace HomeBuild.Web.Auth;
 public sealed record RefreshedTokens(string AccessToken, string RefreshToken, string? IdToken, DateTimeOffset ExpiresAt);
 
 /// <summary>
-/// C5 Lab 4: the OIDC handler doesn't refresh, so this posts grant_type=refresh_token to the discovery document's
+/// The OIDC handler doesn't refresh, so this posts grant_type=refresh_token to the discovery document's
 /// token_endpoint, authenticating the confidential client with HTTP Basic.
 /// </summary>
 public sealed partial class TokenRefresher(IOptionsMonitor<OpenIdConnectOptions> oidc, IHttpClientFactory http, TimeProvider clock, ILogger<TokenRefresher> logger)

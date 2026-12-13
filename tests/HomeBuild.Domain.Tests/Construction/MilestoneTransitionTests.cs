@@ -1,7 +1,5 @@
 using HomeBuild.Domain.Construction;
 
-using static HomeBuild.Testing.TestData;
-
 namespace HomeBuild.Domain.Tests.Construction;
 
 public enum MilestoneAction
@@ -11,7 +9,7 @@ public enum MilestoneAction
     Complete,
 }
 
-/// <summary>C7 Lab 2: the milestone transition table, one row per state and action.</summary>
+/// <summary>The milestone transition table, one row per state and action.</summary>
 public sealed class MilestoneTransitionTests
 {
     /// <summary>The brief's table: the state each allowed action leads to; null means refused.</summary>

@@ -1,6 +1,4 @@
-using System.Data.Common;
 using System.Net;
-using System.Net.Http.Json;
 
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Domain;
@@ -13,7 +11,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 3: a unit is sold once, even across two API instances.</summary>
+/// <summary>A unit is sold once, even across two API instances.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ConcurrencyTests(PostgresFixture postgres)
 {
@@ -25,7 +23,7 @@ public sealed class ConcurrencyTests(PostgresFixture postgres)
     [Test]
     public async Task Exactly_one_of_twenty_parallel_reservations_wins()
     {
-        // Two API instances over one database; 10 requests each (C2's limit is 10 per minute per instance here).
+        // Two API instances over one database; 10 requests each (the limit is 10 per minute per instance here).
         var database = await postgres.NewDatabaseAsync();
         var app = await postgres.AppConnectionStringAsync(database);
         using var first = new ApiFactory(database, app);

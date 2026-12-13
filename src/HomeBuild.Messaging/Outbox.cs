@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Messaging;
 
 /// <summary>
-/// C9 Lab 2: a message written in the same transaction as the change it reports, published later by <see cref="OutboxRelay{TContext}"/>.
+/// A message written in the same transaction as the change it reports, published later by <see cref="OutboxRelay{TContext}"/>.
 /// One <c>outbox_messages</c> table per publishing module schema. No row-level security: the relay has no tenant and reads
 /// every tenant's rows; the tenant travels in the payload.
 /// </summary>
@@ -28,7 +28,7 @@ public sealed class OutboxMessage
     public static OutboxMessage Create<T>(string type, Guid tenantId, T payload, DateTimeOffset occurredAt) => new()
     {
         // Version 7: time-ordered, so the primary key index stays append-only. It becomes the message_id attribute that
-        // consumers deduplicate on (Lab 3), so a republished row keeps its identity.
+        // consumers deduplicate on, so a republished row keeps its identity.
         Id = Guid.CreateVersion7(occurredAt),
         Type = type,
         Payload = JsonSerializer.Serialize(payload, MessageJson.Options),

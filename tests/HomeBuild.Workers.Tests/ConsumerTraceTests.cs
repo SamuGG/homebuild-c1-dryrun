@@ -7,7 +7,7 @@ using HomeBuild.Messaging.Contracts;
 
 namespace HomeBuild.Workers.Tests;
 
-/// <summary>C11 Lab 6: the contract consumer's span (from QueueConsumer), seen by an ActivityListener.</summary>
+/// <summary>The contract consumer's span (from QueueConsumer), seen by an ActivityListener.</summary>
 [ClassDataSource<WorkerFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ConsumerTraceTests(WorkerFixture fixture)
 {
@@ -45,7 +45,7 @@ public sealed class ConsumerTraceTests(WorkerFixture fixture)
         await Assert.That(span).IsNotNull();
         await Assert.That(span!.GetTagItem(MessagingTelemetry.MessageTypeTag)).IsEqualTo(MessageTypes.DepositPaid);
         await Assert.That(span.Kind).IsEqualTo(ActivityKind.Consumer);
-        // The context doesn't cross the queue yet: the consumer's span is the root of its own trace (C14 links them).
+        // The context doesn't cross the queue yet: the consumer's span is the root of its own trace.
         await Assert.That(span.ParentSpanId).IsEqualTo(default(ActivitySpanId));
     }
 }

@@ -6,7 +6,7 @@
 @inject IExtrasClient Extras
 @inject IAftercareClient Aftercare
 
-@* C5 Lab 6: static SSR. The buyer's DTO only: no site notes, no internal stage codes. *@
+@* Static SSR. The buyer's DTO only: no site notes, no internal stage codes. *@
 <PageTitle>My Home</PageTitle>
 
 <h1 class="mb-4 text-2xl font-semibold">My Home</h1>
@@ -23,7 +23,7 @@ else
 {
     @if (notifications is { Count: > 0 })
     {
-        @* C9 Lab 6: written by the notifications Lambda, newest first. *@
+        @* Written by the notifications Lambda, newest first. *@
         <Card Title="Updates">
             <ul class="space-y-1" data-testid="notifications">
                 @foreach (var n in notifications)
@@ -40,7 +40,7 @@ else
             <p data-testid="reservation-@h.ReservationId"><Badge Tone="BadgeTone.Success">@h.ReservationState</Badge></p>
             @if (h.PaymentNotice is { } notice)
             {
-                @* C8 Lab 5: a late deposit that was refunded, and why. *@
+                @* A late deposit that was refunded, and why. *@
                 <p class="mt-2 rounded bg-brand-50 p-2" role="status" data-testid="payment-notice-@h.ReservationId">@notice</p>
             }
             @if (h.ReservationState == "Held")
@@ -53,7 +53,7 @@ else
             </div>
             @if (h.ReservationState is "Held" or "Confirmed")
             {
-                @* C10 Lab 1: extras open for this home; Lab 2: the basket and paying for it. *@
+                @* Extras open for this home, the basket and paying for it. *@
                 <ExtrasBasketForm ReservationId="h.ReservationId" Open="@extras.GetValueOrDefault(h.ReservationId, [])" Basket="@baskets.GetValueOrDefault(h.ReservationId)" />
             }
             @if (packs.GetValueOrDefault(h.ReservationId) is { } pack)

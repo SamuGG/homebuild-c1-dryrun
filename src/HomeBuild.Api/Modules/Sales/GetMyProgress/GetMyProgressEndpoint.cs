@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Sales.GetMyProgress;
 
-/// <summary>C5 Lab 6: the signed-in buyer's homes and simplified progress. A buyer DTO: no internal fields.</summary>
+/// <summary>The signed-in buyer's homes and simplified progress. A buyer DTO: no internal fields.</summary>
 internal static class GetMyProgressEndpoint
 {
     public static IEndpointRouteBuilder MapGetMyProgress(this IEndpointRouteBuilder app)
@@ -32,9 +32,9 @@ internal static class GetMyProgressEndpoint
         var reservations = await db.Reservations.AsNoTracking().Where(r => r.BuyerId == buyer).OrderByDescending(r => r.ReservedAt).ToListAsync(cancellationToken);
         var unitIds = reservations.Select(r => r.UnitId).Distinct().ToList();
         var plots = await db.Units.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.PlotNumber, cancellationToken);
-        // C7 Lab 1: progress comes from Construction (it replaced C5's read model).
+        // Progress comes from Construction.
         var stages = await construction.StagesAsync(unitIds, cancellationToken);
-        // C8 Lab 5: a refunded late deposit is explained on the reservation it was paid for.
+        // A refunded late deposit is explained on the reservation it was paid for.
         var notices = await payments.ForReservationsAsync(reservations.Select(r => r.Id.Value).ToList(), cancellationToken);
         return TypedResults.Ok(reservations.Select(r => new BuyerHome(
             r.Id.Value, plots.GetValueOrDefault(r.UnitId), r.State.GetType().Name, r.ExpiresAt,

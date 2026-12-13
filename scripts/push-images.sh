@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# C12 Lab 3: builds the API, web, workers and migrations images for linux-arm64 (Fargate's Graviton) and pushes them to
-# the environment's ECR repositories, tagged with the git SHA (and latest). C13 moves this to CI.
-# The migrations image carries C3's bundles, built here for linux-arm64.
+# Builds the API, web, workers and migrations images for linux-arm64 (Fargate's Graviton) and pushes them to
+# the environment's ECR repositories, tagged with the git SHA (and latest).
+# The migrations image carries the bundles, built here for linux-arm64.
 # Usage: scripts/push-images.sh staging   (AWS_PROFILE and AWS_REGION from the environment)
 set -euo pipefail
 ENV=${1:?usage: scripts/push-images.sh <environment>}

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- C9 Lab 3: the outbox, the relay, publishing, queues and the inbox, shared by the API and the worker host. -->
+  <!-- The outbox, the relay, publishing, queues and the inbox, shared by the API and the worker host. -->
   <ItemGroup>
     <PackageReference Include="AWSSDK.SecurityToken" />
     <PackageReference Include="AWSSDK.SimpleNotificationService" />

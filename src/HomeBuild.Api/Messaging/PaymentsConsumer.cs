@@ -1,18 +1,20 @@
-using HomeBuild.Messaging;
 using System.Text.Json;
+
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 using HomeBuild.Payments;
+
 using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Messaging;
 
 /// <summary>
-/// C9 Lab 2: Payments' stage payment due, from <c>MilestoneCompleted</c> on the payments queue (it replaces C7's in-process
-/// handler). Idempotent through C7's unique (unit, milestone) key: a redelivery records nothing new. A message is deleted
-/// only after its work commits; a failure leaves it to reappear. Lab 3 adds the general inbox and bounded concurrency.
+/// Payments' stage payment due, from <c>MilestoneCompleted</c> on the payments queue.
+/// Idempotent through the unique (unit, milestone) key: a redelivery records nothing new. A message is deleted
+/// only after its work commits; a failure leaves it to reappear.
 /// </summary>
 internal sealed partial class PaymentsConsumer(IServiceScopeFactory scopes, IQueueClient queues, IOptions<MessagingOptions> options,
     ILogger<PaymentsConsumer> logger) : BackgroundService

@@ -10,10 +10,10 @@ namespace Infra;
 public sealed class IdentityStack : Stack
 #pragma warning restore CA1711
 {
-    /// <summary>C12 Lab 3: every CfnOutput value, for other stacks (Compute) to reference.</summary>
+    /// <summary>Every CfnOutput value, for other stacks (Compute) to reference.</summary>
     public Dictionary<string, string> Outputs { get; } = [];
 
-    /// <summary>C12 Lab 3: a deployed web app's client secret (dev's comes from user-secrets, so dev has none).</summary>
+    /// <summary>A deployed web app's client secret (dev's comes from user-secrets, so dev has none).</summary>
     public Secret? WebClientSecret { get; }
 
     public static readonly string[] Roles = ["admin", "sales-agent", "site-manager", "buyer"];
@@ -47,7 +47,7 @@ public sealed class IdentityStack : Stack
 
         Guardrails.Acknowledge(pool, "COG8", "Essentials, not Plus: threat protection costs more per active user than a demo "
             + "with test users needs.");
-        Guardrails.Acknowledge(pool, "COG2", "MFA is optional by design: buyers sign in rarely; staff MFA is a C4 decision.");
+        Guardrails.Acknowledge(pool, "COG2", "MFA is optional by design: buyers sign in rarely; staff MFA is a separate decision.");
 
         foreach (var role in Roles)
         {
@@ -78,7 +78,7 @@ public sealed class IdentityStack : Stack
             PreventUserExistenceErrors = true,
         });
 
-        // C5 Lab 4: the web front end's BFF. A confidential client: the code exchange and the secret stay on the
+        // The web front end's BFF. A confidential client: the code exchange and the secret stay on the
         // web server; the browser only ever holds a session cookie.
         var web = pool.AddClient("WebClient", new UserPoolClientOptions
         {

@@ -1,21 +1,20 @@
 using System.Reflection;
 
 using Microsoft.AspNetCore.Http.Metadata;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C2 Lab 1: module and slice boundaries, checked by reflection (C6 replaces these with compiler-enforced ones).</summary>
+/// <summary>Module and slice boundaries, checked by reflection.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ModuleTests(PostgresFixture postgres)
 {
     private const string ModulesNamespace = "HomeBuild.Api.Modules.";
-    private static readonly string[] Modules = ["Catalogue", "Sales", "Construction", "Payments", "Notifications", "Extras", "Aftercare"]; // C9 Lab 6: Notifications maps /me/notifications; C10 Lab 1: Extras; Lab 3: Aftercare
+    private static readonly string[] Modules = ["Catalogue", "Sales", "Construction", "Payments", "Notifications", "Extras", "Aftercare"]; // Notifications maps /me/notifications; C10 Lab 1: Extras; Lab 3: Aftercare
     private static readonly Type[] ApiTypes = typeof(Program).Assembly.GetTypes();
 
-    // The doc's helper (C2 Lab 1 step 7).
+    // Lists a module's types.
     const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
         | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
@@ -33,8 +32,8 @@ public sealed class ModuleTests(PostgresFixture postgres)
     public async Task Program_maps_only_module_entry_points()
     {
         using var factory = await postgres.NewApiAsync();
-        // C2 Lab 5: the OpenAPI document and the Scalar routes are the only ones outside a module; C4 Lab 3 adds /me (identity, not a module);
-        // C11 Lab 1 adds the health probes (infrastructure, not a module).
+        // The OpenAPI document and the Scalar routes are the only ones outside a module, with /me (identity)
+        // and the health probes (infrastructure).
         var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText is not { } route
                 || !(route.StartsWith("/openapi/", StringComparison.Ordinal) || route.StartsWith("/scalar", StringComparison.Ordinal) || route == "/me"

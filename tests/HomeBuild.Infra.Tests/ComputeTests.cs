@@ -4,12 +4,12 @@ using Infra;
 
 namespace HomeBuild.Infra.Tests;
 
-/// <summary>C12 Lab 3: staging's containers on ECS, checked on the synthesised templates.</summary>
+/// <summary>Staging's containers on ECS, checked on the synthesised templates.</summary>
 public class ComputeTests
 {
     private static IEnumerable<JsonObject> Compute(string type) =>
         Synthesis.Of(HomeBuildEnvironment.Staging)
-            .Where(s => s.Name is "HomeBuild-staging-Compute" or "HomeBuild-staging-Migrations") // Lab 5 moved the migrations task
+            .Where(s => s.Name is "HomeBuild-staging-Compute" or "HomeBuild-staging-Migrations")
             .SelectMany(s => s.Resources.Select(r => r.Value!))
             .Where(r => r["Type"]!.GetValue<string>() == type)
             .Select(r => r["Properties"]!.AsObject());

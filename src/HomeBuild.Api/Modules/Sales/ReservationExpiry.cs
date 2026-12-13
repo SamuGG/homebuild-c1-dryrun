@@ -21,7 +21,7 @@ internal enum ExpiryOutcome
 }
 
 /// <summary>
-/// C9 Lab 5: one reservation's expiry, when its schedule fires (it replaces C3's bulk sweep). The reservation, its unit and
+/// One reservation's expiry, when its schedule fires. The reservation, its unit and
 /// <c>ReservationExpired</c> in Sales' outbox commit in one transaction. The handler decides from current state, never from
 /// the message: a schedule can fire late, twice, or after the deposit was paid. The caller sets the tenant (row-level security).
 /// </summary>
@@ -34,7 +34,7 @@ internal sealed class ReservationExpiry(SalesDbContext db)
         {
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
-            // The row lock orders this against a deposit's confirmation (C8 Lab 5): whichever commits second sees the other's state.
+            // The row lock orders this against a deposit's confirmation: whichever commits second sees the other's state.
             await db.Database.ExecuteSqlAsync($"SELECT 1 FROM sales.reservations WHERE id = {id.Value} FOR UPDATE", ct);
             if (await db.Reservations.FirstOrDefaultAsync(r => r.Id == id, ct) is not { } reservation)
             {

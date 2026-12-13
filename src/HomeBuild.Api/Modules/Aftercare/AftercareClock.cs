@@ -1,7 +1,7 @@
 namespace HomeBuild.Api.Modules.Aftercare;
 
 /// <summary>
-/// C10 Lab 6: the clock the aftercare rules read (the defects cut-off). A keyed <see cref="TimeProvider"/>, not the app's: moving
+/// The clock the aftercare rules read (the defects cut-off). A keyed <see cref="TimeProvider"/>, not the app's: moving
 /// the app's clock would also move token validation. In a Debug build the end-to-end journeys can advance it through
 /// <c>/dev/clock</c>; a Release build has neither the adjustable clock nor the endpoint.
 /// </summary>

@@ -5,7 +5,7 @@ using HomeBuild.Payments.Infrastructure;
 namespace HomeBuild.Api.Modules.Payments;
 
 /// <summary>
-/// C8 Lab 5: Payments' published answer to "why was this buyer's payment refunded?", for My Home (Sales). Plain words for the
+/// Payments' published answer to "why was this buyer's payment refunded?", for My Home (Sales). Plain words for the
 /// buyer, keyed by reservation; no Stripe IDs.
 /// </summary>
 public interface ILatePaymentNotices

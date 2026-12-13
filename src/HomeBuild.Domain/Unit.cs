@@ -26,7 +26,7 @@ public sealed class Unit
         Specification = specification;
     }
 
-    // For EF Core (C3 Lab 1): materialises a stored unit without re-running the rules.
+    // For EF Core: materialises a stored unit without re-running the rules.
     private Unit()
     {
         Price = null!;
@@ -56,7 +56,7 @@ public sealed class Unit
     }
 
     /// <summary>
-    /// C8 Lab 5: takes the unit back for a reservation whose hold ran out but whose deposit then arrived. False if the unit
+    /// Takes the unit back for a reservation whose hold ran out but whose deposit then arrived. False if the unit
     /// is no longer available (another buyer holds it, or it was sold): the late deposit is refunded instead.
     /// </summary>
     public bool Rehold()

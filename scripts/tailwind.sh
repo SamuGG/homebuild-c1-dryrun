@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C5 Lab 2: fetches the pinned Tailwind CSS standalone CLI for this machine into tools/.tailwindcss/ (ignored by git)
+# Fetches the pinned Tailwind CSS standalone CLI for this machine into tools/.tailwindcss/ (ignored by git)
 # and checks it against the release's sha256sums.txt. No Node.js. Prints the binary's path.
 set -euo pipefail
 VERSION=v4.3.5

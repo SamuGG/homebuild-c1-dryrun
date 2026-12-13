@@ -3,7 +3,7 @@ using HomeBuild.Domain;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C6 Lab 1: builders for the API's own models (Catalogue's development is internal to the API).</summary>
+/// <summary>Builders for the API's own models (Catalogue's development is internal to the API).</summary>
 internal static class ApiTestData
 {
     public static DevelopmentBuilder ADevelopment() => new();

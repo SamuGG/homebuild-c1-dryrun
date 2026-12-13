@@ -1,7 +1,7 @@
 namespace HomeBuild.Domain.Construction;
 
 /// <summary>
-/// C7 Lab 1: one unit's build progress, the consistency boundary for its milestones. The rules that must hold in one
+/// One unit's build progress, the consistency boundary for its milestones. The rules that must hold in one
 /// transaction live here: milestones complete in order, a completion can't predate the previous one, and practical
 /// completion needs everything before it finished. The unit, its development and the site manager are references by ID.
 /// </summary>
@@ -33,17 +33,17 @@ public sealed class BuildProgress : IHasDomainEvents
     public DevelopmentId DevelopmentId { get; private set; }
 
     /// <summary>
-    /// C9 Lab 2: incremented by every change, so an event can carry the version it produced and a consumer can ignore an
+    /// Incremented by every change, so an event can carry the version it produced and a consumer can ignore an
     /// older one (Card 27). xmin still guards concurrent saves, but it is assigned at commit, too late for the event.
     /// </summary>
     public long Version { get; private set; }
 
-    // An IList so EF Core can map it as a complex collection (C7 Lab 3); read-only, so callers still can't change it.
+    // An IList so EF Core can map it as a complex collection; read-only, so callers still can't change it.
     public IList<MilestoneProgress> Milestones => milestones.AsReadOnly();
 
     public MilestoneProgress this[Milestone milestone] => milestones[(int)milestone];
 
-    /// <summary>C7 Lab 5: what happened since the aggregate was loaded; the dispatcher clears it after collecting.</summary>
+    /// <summary>What happened since the aggregate was loaded; the dispatcher clears it after collecting.</summary>
     public IReadOnlyList<IDomainEvent> DomainEvents => events;
 
     public void ClearDomainEvents() => events.Clear();
@@ -80,7 +80,7 @@ public sealed class BuildProgress : IHasDomainEvents
     }
 
     /// <summary>
-    /// C7 Lab 4: an admin corrects a completed milestone's date. It must stay between its completed neighbours, and a reason
+    /// An admin corrects a completed milestone's date. It must stay between its completed neighbours, and a reason
     /// is required. Who completed it doesn't change.
     /// </summary>
     public MilestoneResult CorrectCompletion(Milestone milestone, DateTimeOffset completedAt, string reason)

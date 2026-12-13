@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace HomeBuild.Web.Components.Tests;
 
-/// <summary>C5 Lab 3: rendering, parameters, events and one accessibility rule per component.</summary>
+/// <summary>Rendering, parameters, events and one accessibility rule per component.</summary>
 public sealed class LibraryTests
 {
     [Test]

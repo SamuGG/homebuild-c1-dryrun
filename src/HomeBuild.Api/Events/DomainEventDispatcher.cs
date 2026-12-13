@@ -1,10 +1,9 @@
 using System.Data.Common;
 
-using HomeBuild.Api.Messaging;
-using HomeBuild.Messaging;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 
 using Microsoft.EntityFrameworkCore;
@@ -12,17 +11,17 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace HomeBuild.Api.Events;
 
-/// <summary>C7 Lab 5: reacts to one kind of domain event, in process, after the publisher's transaction commits.</summary>
+/// <summary>Reacts to one kind of domain event, in process, after the publisher's transaction commits.</summary>
 internal interface IDomainEventHandler<in TEvent> where TEvent : IDomainEvent
 {
     Task HandleAsync(TEvent domainEvent, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// C7 Lab 5: collects events from tracked aggregates in <c>SavingChanges</c>, dispatches them in <c>TransactionCommitted</c>,
+/// Collects events from tracked aggregates in <c>SavingChanges</c>, dispatches them in <c>TransactionCommitted</c>,
 /// and drops them in <c>SaveChangesFailed</c> and <c>TransactionRolledBack</c>. A save that needs no transaction (one statement,
 /// no tenant) has no commit event, so <c>SavedChanges</c> dispatches when no transaction is open. Scoped: one per request.
-/// The crash window (commit done, handler not finished) is listed in docs/architecture/events.md; C9's outbox closes it.
+/// The crash window (commit done, handler not finished) is listed in docs/architecture/events.md; the outbox closes it.
 /// </summary>
 internal sealed partial class DomainEventDispatcher(IServiceProvider services, ILogger<DomainEventDispatcher> logger) : SaveChangesInterceptor, IDbTransactionInterceptor
 {
@@ -107,9 +106,9 @@ internal sealed partial class DomainEventDispatcher(IServiceProvider services, I
         }
     }
 
-    // C9 Lab 2: events that leave the module go to the outbox here, where they are collected, so the rows join this save's
+    // Events that leave the module go to the outbox here, where they are collected, so the rows join this save's
     // transaction: the message exists if and only if the change commits. In-process handlers (Extras, Notifications) still
-    // run after commit until their consumers arrive (Lab 6, C10).
+    // run after commit until their consumers arrive.
     // The tenant comes from the aggregate's stored row, never the request.
     private void WriteToOutbox(DbContext context, Guid tenantId, IEnumerable<IDomainEvent> events)
     {
@@ -152,8 +151,8 @@ internal sealed partial class DomainEventDispatcher(IServiceProvider services, I
             var handle = handlerType.GetMethod(nameof(IDomainEventHandler<IDomainEvent>.HandleAsync))!;
             foreach (var handler in services.GetServices(handlerType))
             {
-                // C7 Lab 5 Break: the change has committed, so a failing handler can't undo it and mustn't stop the others or
-                // fail the caller. Log it; the reaction is lost until C9's outbox retries it (docs/architecture/events.md).
+                // The change has committed, so a failing handler can't undo it and mustn't stop the others or
+                // fail the caller. Log it; the reaction is lost until the outbox retries it (docs/architecture/events.md).
                 try
                 {
                     await (Task)handle.Invoke(handler, [domainEvent, cancellationToken])!;
@@ -168,5 +167,5 @@ internal sealed partial class DomainEventDispatcher(IServiceProvider services, I
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Domain event handler {Handler} failed for {Event}; the change it reacts to is committed")]
-    private static partial void HandlerFailed(ILogger logger, Exception exception, string handler, string @event); // C11 Lab 3: the extended logging generator (via ServiceDefaults) needs a formattable type (LOGGEN036)
+    private static partial void HandlerFailed(ILogger logger, Exception exception, string handler, string @event); // The extended logging generator (via ServiceDefaults) needs a formattable type (LOGGEN036)
 }

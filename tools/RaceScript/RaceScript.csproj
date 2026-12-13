@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- C8 Lab 5: fires concurrent requests at running API instances and prints the outcomes. C15 grows it into a load tool. -->
+  <!-- Fires concurrent requests at running API instances and prints the outcomes. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>

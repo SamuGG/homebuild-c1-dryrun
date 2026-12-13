@@ -3,7 +3,7 @@ using HomeBuild.Domain.Aftercare;
 namespace HomeBuild.Testing;
 
 /// <summary>
-/// C10 Lab 3: the brief's snag transitions, (state, action, actor) → new state, written out from the doc. Tests compare the
+/// The brief's snag transitions, (state, action, actor) → new state, written out from the doc. Tests compare the
 /// code's <see cref="SnagLifecycle.Transitions"/> against this, so a row added to the code's table fails them (the Break).
 /// </summary>
 public static class SnagSpec

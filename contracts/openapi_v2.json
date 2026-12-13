@@ -673,7 +673,7 @@
         "tags": [
           "Sales"
         ],
-        "summary": "A reservation's deposit and payments (C8 fills in the payments)",
+        "summary": "A reservation's deposit and payments",
         "operationId": "GetDeposit",
         "parameters": [
           {
@@ -2120,7 +2120,8 @@
             ],
             "format": "date-time"
           }
-        }
+        },
+        "description": "What My Home shows: the state the system has reached (never ahead of it), the lines and the snapshot total."
       },
       "BoardResponse": {
         "required": [
@@ -2190,7 +2191,8 @@
               "string"
             ]
           }
-        }
+        },
+        "description": "The staff view: internal fields (site notes, sign-off) included."
       },
       "BuyerHome": {
         "required": [
@@ -2246,7 +2248,8 @@
               "string"
             ]
           }
-        }
+        },
+        "description": "What a buyer sees: their reservation, a plain-words stage and a rough percentage, and their documents."
       },
       "BuyerNotification": {
         "required": [
@@ -2271,7 +2274,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "What a buyer sees: plain words, the unit and when. No internal fields."
       },
       "BuyerSnag": {
         "required": [
@@ -2321,7 +2325,8 @@
               "type": "string"
             }
           }
-        }
+        },
+        "description": "The buyer's DTO: no internal notes, by construction (it has nowhere to put them and they're filtered out)."
       },
       "CheckoutView": {
         "required": [
@@ -2381,7 +2386,8 @@
               "type": "string"
             }
           }
-        }
+        },
+        "description": "What the site manager sends: the checklist items done, and the warranty documents handed over, by name."
       },
       "CompleteMilestoneRequest": {
         "required": [
@@ -2396,7 +2402,8 @@
             ],
             "format": "date-time"
           }
-        }
+        },
+        "description": "Only the completion time; anything else in the body (a developmentId, a completedBy) is ignored."
       },
       "ConfirmedUpload": {
         "required": [
@@ -2437,7 +2444,8 @@
               "string"
             ]
           }
-        }
+        },
+        "description": "The corrected completion time and why. Who completed it is not part of the request and never changes."
       },
       "DepositResponse": {
         "required": [
@@ -2713,7 +2721,8 @@
               "type": "string"
             }
           }
-        }
+        },
+        "description": "The handover pack in My Home."
       },
       "HttpValidationProblemDetails": {
         "type": "object",
@@ -2791,7 +2800,8 @@
         }
       },
       "Milestone": {
-        "type": "integer"
+        "type": "integer",
+        "description": "A unit's build milestones, in the order they must complete."
       },
       "MilestoneResponse": {
         "required": [
@@ -2898,7 +2908,8 @@
           "closesAt": {
             "type": "string"
           }
-        }
+        },
+        "description": "What a buyer sees: the extra, its price, and the milestone that closes it."
       },
       "OverdueResponse": {
         "required": [
@@ -2982,7 +2993,8 @@
             ],
             "format": "int32"
           }
-        }
+        },
+        "description": "A page of results: `{ items, page, size, total }`. Page from 1, size 1 to 100."
       },
       "PhotoUpload": {
         "required": [
@@ -3233,7 +3245,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "A reservation as the API shows it; used by every Sales slice."
       },
       "ReservationSummary": {
         "required": [
@@ -3259,7 +3272,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "A reservation as other modules see it."
       },
       "ReserveRequest": {
         "required": [
@@ -3362,7 +3376,8 @@
               "type": "string"
             }
           }
-        }
+        },
+        "description": "The site manager's DTO: the whole timeline, internal notes included, and the home it belongs to."
       },
       "TimelineEntry": {
         "required": [
@@ -3408,7 +3423,8 @@
               "string"
             ]
           }
-        }
+        },
+        "description": "A timeline line as the buyer sees it."
       },
       "UnitKeysetPage": {
         "required": [
@@ -3429,7 +3445,8 @@
               "string"
             ]
           }
-        }
+        },
+        "description": "A keyset page: no total count; `Next` is null on the last page."
       },
       "UnitPageItem": {
         "required": [

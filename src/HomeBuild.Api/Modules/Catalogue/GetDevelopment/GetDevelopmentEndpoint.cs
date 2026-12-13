@@ -12,7 +12,7 @@ internal static class GetDevelopmentEndpoint
             .WithName("GetDevelopment")
             .WithSummary("Get one development")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .AllowAnonymous(); // C4 Lab 3: public catalogue read
+            .AllowAnonymous(); // Public catalogue read
         return app;
     }
 

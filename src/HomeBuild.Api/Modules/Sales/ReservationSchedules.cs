@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Modules.Sales;
 
-/// <summary>C9 Lab 5: the scheduling stack's outputs (<c>HomeBuild-Scheduling</c>). Unset: schedules are kept in memory (tests).</summary>
+/// <summary>The scheduling stack's outputs (<c>HomeBuild-Scheduling</c>). Unset: schedules are kept in memory (tests).</summary>
 internal sealed class SchedulingOptions
 {
     /// <summary>ScheduledQueueUrl: the API consumes it.</summary>
@@ -32,7 +32,7 @@ internal sealed class SchedulingOptions
 }
 
 /// <summary>
-/// C9 Lab 5: one one-time schedule per held reservation, at its hold end, sending <c>ReservationExpiryDue</c>. Deleted when
+/// One one-time schedule per held reservation, at its hold end, sending <c>ReservationExpiryDue</c>. Deleted when
 /// the deposit is paid or the reservation cancelled, after the commit and on a best-effort basis: the expiry handler checks
 /// the reservation's state, so a schedule that survives does nothing.
 /// </summary>
@@ -93,14 +93,14 @@ internal sealed class EventBridgeReservationSchedules(IOptions<SchedulingOptions
     public void Dispose() => scheduler.Dispose();
 }
 
-/// <summary>Schedules in memory for tests: <see cref="FireAsync"/> delivers one to the in-memory scheduled queue, as AWS would.</summary>
+/// <summary>Schedules in memory for tests: <see cref="Fire"/> delivers one to the in-memory scheduled queue, as AWS would.</summary>
 internal sealed class InMemoryReservationSchedules(InMemoryMessageBus bus) : IReservationSchedules
 {
     public const string Queue = "homebuild-scheduled";
 
     private readonly ConcurrentDictionary<ReservationId, (Guid TenantId, DateTimeOffset At)> schedules = new();
 
-    /// <summary>The Break: deletion fails, as an AWS outage or a missing permission would.</summary>
+    /// <summary>Deletion fails, as an AWS outage or a missing permission would.</summary>
     public bool FailDeletes { get; set; }
 
     public bool Exists(ReservationId id) => schedules.ContainsKey(id);

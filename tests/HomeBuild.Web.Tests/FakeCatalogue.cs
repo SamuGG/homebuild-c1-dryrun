@@ -1,9 +1,9 @@
 using HomeBuild.Web.Api;
 
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Web.Tests;
@@ -38,7 +38,7 @@ public sealed class FakeCatalogue : ICatalogueClient
         Task.FromResult(id == Plot1 ? new UnitDetail(Plot1, Riverside, 1, 250_000m, "GBP", "Available") : null);
 }
 
-/// <summary>The web app over a fake catalogue (and, from Lab 5, fake Sales and a test sign-in).</summary>
+/// <summary>The web app over a fake catalogue (and fake Sales and a test sign-in).</summary>
 public sealed class WebFactory(FakeCatalogue catalogue, IReservationsClient? reservations = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
@@ -50,7 +50,7 @@ public sealed class WebFactory(FakeCatalogue catalogue, IReservationsClient? res
                 s.AddSingleton(reservations);
             }
 
-            // C5 Lab 5: requests with X-Test-Role are signed in as that role; others fall through to the cookie.
+            // Requests with X-Test-Role are signed in as that role; others fall through to the cookie.
             s.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, TestSignIn>(TestSignIn.SchemeName, null);
             s.PostConfigure<Microsoft.AspNetCore.Authentication.AuthenticationOptions>(o => o.DefaultAuthenticateScheme = TestSignIn.SchemeName);
         });

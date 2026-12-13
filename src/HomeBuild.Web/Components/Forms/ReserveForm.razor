@@ -3,10 +3,10 @@
 @inject IReservationsClient Reservations
 @inject NavigationManager Navigation
 
-@* C5 Lab 5: static SSR form; enhanced form handling posts it without a full page load. *@
+@* Static SSR form; enhanced form handling posts it without a full page load. *@
 <EditForm EditContext="editContext" FormName="reserve" OnValidSubmit="SubmitAsync" Enhance class="mt-6 space-y-4">
     <DataAnnotationsValidator />
-    @* C8 Lab 3: generated when the form renders, so a double click posts the same key; replaced after an error. *@
+    @* Generated when the form renders, so a double click posts the same key; replaced after an error. *@
     <input type="hidden" name="Model.IdempotencyKey" value="@Model!.IdempotencyKey" />
     @if (summary is not null)
     {

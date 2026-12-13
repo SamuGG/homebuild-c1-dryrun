@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace HomeBuild.Domain.Tests.Construction;
 
-/// <summary>C7 Lab 2: docs/architecture/milestone-states.md shows exactly the transition table's allowed moves.</summary>
+/// <summary>Docs/architecture/milestone-states.md shows exactly the transition table's allowed moves.</summary>
 public sealed partial class MilestoneDiagramTests
 {
     [Test]

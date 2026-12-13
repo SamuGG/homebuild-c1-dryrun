@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 3: the same specification in memory and in SQL, over the seeded demo rows.</summary>
+/// <summary>The same specification in memory and in SQL, over the seeded demo rows.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class BuildProgressSpecificationTests(PostgresFixture postgres)
 {

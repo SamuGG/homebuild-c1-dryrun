@@ -11,7 +11,7 @@ using Stripe;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C8 Lab 1: a real <see cref="StripeClient"/> over a stub HTTP handler. It records the form each request would send to
+/// A real <see cref="StripeClient"/> over a stub HTTP handler. It records the form each request would send to
 /// Stripe and answers with a minimal Checkout Session, so tests check the adapter's real wire format without the network.
 /// </summary>
 public sealed class StubStripe : HttpMessageHandler
@@ -28,7 +28,7 @@ public sealed class StubStripe : HttpMessageHandler
     /// <summary>Distinct refunds "created".</summary>
     public int RefundsCreated => refundsByKey.Count;
 
-    /// <summary>C8 Lab 6: Stripe's own records, for the list and retrieve calls reconciliation makes.</summary>
+    /// <summary>Stripe's own records, for the list and retrieve calls reconciliation makes.</summary>
     public List<System.Text.Json.Nodes.JsonObject> StripeSessions { get; } = [];
 
     public List<System.Text.Json.Nodes.JsonObject> StripeRefunds { get; } = [];
@@ -85,7 +85,7 @@ public sealed class StubStripe : HttpMessageHandler
 
         if (request.RequestUri!.AbsolutePath == "/v1/refunds")
         {
-            // C8 Lab 5: a refund, unique per idempotency key like everything else Stripe creates.
+            // A refund, unique per idempotency key like everything else Stripe creates.
             if (failRefunds > 0 && Interlocked.Decrement(ref failRefunds) >= 0)
             {
                 return new HttpResponseMessage(HttpStatusCode.InternalServerError)
@@ -105,7 +105,7 @@ public sealed class StubStripe : HttpMessageHandler
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
     }
 
-    /// <summary>C8 Lab 6: list (one page, filtered by payment_intent like Stripe) and retrieve. Date filters are ignored.</summary>
+    /// <summary>List (one page, filtered by payment_intent like Stripe) and retrieve. Date filters are ignored.</summary>
     private HttpResponseMessage Read(Uri uri)
     {
         var query = uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split('=', 2))

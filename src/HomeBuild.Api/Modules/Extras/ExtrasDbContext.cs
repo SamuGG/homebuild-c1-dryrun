@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Modules.Extras;
 
 /// <summary>
-/// C10 Lab 1: an extra a development offers. Open from its unlock milestone until its close milestone completes. Two extras
-/// with the same <see cref="ConflictGroup"/> can't both be chosen (Lab 2); <see cref="MaxQuantity"/> limits one extra.
+/// An extra a development offers. Open from its unlock milestone until its close milestone completes. Two extras
+/// with the same <see cref="ConflictGroup"/> can't both be chosen; <see cref="MaxQuantity"/> limits one extra.
 /// </summary>
 internal sealed class ExtraDefinition
 {
@@ -33,7 +33,7 @@ internal sealed class ExtraDefinition
 }
 
 /// <summary>
-/// C10 Lab 1: Extras' read model of a unit's progress, built from <c>MilestoneCompleted</c> only: the latest milestone and
+/// Extras' read model of a unit's progress, built from <c>MilestoneCompleted</c> only: the latest milestone and
 /// the build progress's version that produced it. Nothing else of Construction's is copied.
 /// </summary>
 internal sealed class UnitProgress
@@ -49,7 +49,7 @@ internal sealed class UnitProgress
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
-/// <summary>C10 Lab 1: Extras' tables, in schema <c>extras</c>, under row-level security; inbox and outbox are not tenant data.</summary>
+/// <summary>Extras' tables, in schema <c>extras</c>, under row-level security; inbox and outbox are not tenant data.</summary>
 internal sealed class ExtrasDbContext(DbContextOptions<ExtrasDbContext> options) : DbContext(options), IHasOutbox, IHasInbox
 {
     public const string Schema = "extras";
@@ -96,7 +96,7 @@ internal sealed class ExtrasDbContext(DbContextOptions<ExtrasDbContext> options)
             p.HasIndex("TenantId");
             p.Property(x => x.LatestMilestone).HasConversion<string>().HasMaxLength(32);
         });
-        // C10 Lab 2: baskets, their items at snapshot prices, and orders (one per Checkout Session).
+        // Baskets, their items at snapshot prices, and orders (one per Checkout Session).
         modelBuilder.Entity<Basket>(b =>
         {
             b.ToTable("baskets");

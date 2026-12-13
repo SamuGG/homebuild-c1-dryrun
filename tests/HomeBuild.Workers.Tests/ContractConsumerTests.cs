@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace HomeBuild.Workers.Tests;
 
-/// <summary>C9 Lab 3: the contract consumer, on the in-memory bus.</summary>
+/// <summary>The contract consumer, on the in-memory bus.</summary>
 [ClassDataSource<WorkerFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ContractConsumerTests(WorkerFixture fixture)
 {

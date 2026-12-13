@@ -7,7 +7,7 @@ using TUnit.Playwright;
 namespace HomeBuild.E2E.Tests;
 
 /// <summary>
-/// C6 Lab 5: the one-time sign-ins (run by scripts/e2e-users.sh, HOMEBUILD_E2E_SIGNIN=1). Each signs in through managed login
+/// The one-time sign-ins (run by scripts/e2e-users.sh, HOMEBUILD_E2E_SIGNIN=1). Each signs in through managed login
 /// and saves the browser's storage state, so the journeys start signed in without the login UI.
 /// </summary>
 [OptIn(E2E.OptInVariable, E2E.OptInReason)]

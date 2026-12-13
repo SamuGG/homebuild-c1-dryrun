@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace HomeBuild.E2E.Tests;
 
-/// <summary>C6 Lab 5: C5's keyboard checklist, automated: every link and button reachable by Tab, each with visible focus.</summary>
+/// <summary>the keyboard checklist, automated: every link and button reachable by Tab, each with visible focus.</summary>
 internal static class Keyboard
 {
     public static async Task AssertEverythingReachableWithVisibleFocusAsync(IPage page)

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace HomeBuild.Workers.Tests;
 
-/// <summary>C11 Lab 5: a worker that isn't ready leaves its messages in the queue.</summary>
+/// <summary>A worker that isn't ready leaves its messages in the queue.</summary>
 [ClassDataSource<WorkerFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ReadinessTests(WorkerFixture fixture)
 {

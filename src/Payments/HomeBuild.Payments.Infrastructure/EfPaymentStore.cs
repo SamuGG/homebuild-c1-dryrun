@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace HomeBuild.Payments.Infrastructure;
 
-/// <summary>C7 Lab 6: the EF Core adapter for <see cref="IPaymentStore"/>.</summary>
+/// <summary>The EF Core adapter for <see cref="IPaymentStore"/>.</summary>
 internal sealed class EfPaymentStore(PaymentsDbContext db) : IPaymentStore
 {
     public async Task<bool> TryRecordDueAsync(StagePaymentDue due, CancellationToken cancellationToken)

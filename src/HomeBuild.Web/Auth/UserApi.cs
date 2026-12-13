@@ -1,7 +1,7 @@
 namespace HomeBuild.Web.Auth;
 
 /// <summary>
-/// C5 Lab 5 fix: an HttpClient for the API on behalf of the signed-in user, built in the caller's DI scope (the SSR request
+/// An HttpClient for the API on behalf of the signed-in user, built in the caller's DI scope (the SSR request
 /// or the circuit). IHttpClientFactory builds AddHttpMessageHandler handlers in a scope of its own, where the component's
 /// AuthenticationStateProvider isn't set ("Do not call GetAuthenticationStateAsync outside of the DI scope for a Razor component").
 /// </summary>

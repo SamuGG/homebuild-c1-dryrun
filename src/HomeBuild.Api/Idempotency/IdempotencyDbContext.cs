@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Idempotency;
 
-/// <summary>C8 Lab 3: one claimed key per caller. Not tenant data: the key is scoped to the caller's <c>sub</c>.</summary>
+/// <summary>One claimed key per caller. Not tenant data: the key is scoped to the caller's <c>sub</c>.</summary>
 internal sealed class IdempotencyRecord
 {
     public string Caller { get; init; } = "";
@@ -29,7 +29,7 @@ internal sealed class IdempotencyRecord
     public const string Completed = "completed";
 }
 
-/// <summary>C8 Lab 3: the shared idempotency table, in its own schema and context (any module's POST can use it).</summary>
+/// <summary>The shared idempotency table, in its own schema and context (any module's POST can use it).</summary>
 internal sealed class IdempotencyDbContext(DbContextOptions<IdempotencyDbContext> options) : DbContext(options)
 {
     public DbSet<IdempotencyRecord> Keys => Set<IdempotencyRecord>();

@@ -1,8 +1,8 @@
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 1: which copy of HomeBuild a synthesis describes, chosen by context (<c>-c env=staging</c>), never by editing
-/// code. Dev keeps every name it had before C12, so nothing deployed is renamed or replaced; any other environment puts
+/// Which copy of HomeBuild a synthesis describes, chosen by context (<c>-c env=staging</c>), never by editing
+/// code. Dev keeps its original names, so nothing deployed is renamed or replaced; any other environment puts
 /// its name in every stack and resource name, so it can live beside dev in the same account.
 /// </summary>
 public sealed record HomeBuildEnvironment
@@ -25,7 +25,7 @@ public sealed record HomeBuildEnvironment
     /// <summary>A stack name such as <c>HomeBuild-Messaging</c> or <c>HomeBuild-staging-Messaging</c>.</summary>
     public string StackName(string part) => IsDev ? $"HomeBuild-{part}" : $"HomeBuild-{Name}-{part}";
 
-    /// <summary>C5 Lab 7, dry run on a shared account: dev's storage stack is HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).</summary>
+    /// <summary>Dev's storage stack is HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).</summary>
     public string StorageStackName => IsDev ? "HomeBuild-Storage-C5" : StackName("Storage");
 
     /// <summary>The environment named by context; dev when the context has none.</summary>

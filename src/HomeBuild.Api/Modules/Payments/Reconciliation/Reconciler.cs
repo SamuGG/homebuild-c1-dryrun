@@ -12,7 +12,7 @@ using Stripe.Checkout;
 
 namespace HomeBuild.Api.Modules.Payments.Reconciliation;
 
-/// <summary>C8 Lab 6: the ways HomeBuild and Stripe can disagree about a deposit.</summary>
+/// <summary>The ways HomeBuild and Stripe can disagree about a deposit.</summary>
 public enum MismatchKind
 {
     /// <summary>Stripe has a paid session; HomeBuild has no paid deposit for it (a lost webhook, a deleted row).</summary>
@@ -53,7 +53,7 @@ public sealed record ReconciliationReport(DateTimeOffset From, DateTimeOffset To
 }
 
 /// <summary>
-/// C8 Lab 6: compares Stripe's Checkout Sessions and refunds in a window with HomeBuild's deposits and refunds. Read-only on
+/// Compares Stripe's Checkout Sessions and refunds in a window with HomeBuild's deposits and refunds. Read-only on
 /// both sides. HomeBuild's rows are read tenant by tenant under row-level security as <c>homebuild_app</c>: the tenants come
 /// from the memberships and from Stripe's own metadata, so a tenant with a payment but no members still gets checked.
 /// </summary>

@@ -1,4 +1,4 @@
-// C11 Lab 3: one command runs HomeBuild locally. PostgreSQL replaces C3's compose.yaml; the apps connect as homebuild_app
+// One command runs HomeBuild locally; the apps connect as homebuild_app
 // (row-level security applies), never as the superuser WithReference(database) would give them.
 using Amazon;
 using Amazon.CDK;
@@ -10,7 +10,7 @@ using Infra;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// C12 Lab 6, read only: the AWS CDK deployment environment (preview), so `publish` writes a CDK app beside our own
+// The AWS CDK deployment environment (preview), so `publish` writes a CDK app beside our own
 // stacks for comparison. Never deployed: staging is the hand-written CDK in infra/.
 if (builder.ExecutionContext.IsPublishMode)
 {
@@ -26,16 +26,14 @@ var appPassword = builder.AddParameter("app-password", secret: true);
 // The superuser's password and host port are fixed so the owner connection the journeys' helpers need
 // (HOMEBUILD_E2E_OWNER_CONNECTION, docs/testing.md) is stable: port 5432, and the password Aspire keeps in its own secret
 // store (`dotnet aspire secret get Parameters:postgres-password`; Aspire 17 reads that store, not dotnet user-secrets).
-// Local volumes: only homebuild-pgdata and homebuild-valkeydata are current. Retired, don't reuse:
-// homebuild_pgdata (C3-C10 docker compose) and homebuild-pgdata-aspire / homebuild-valkey-aspire (before C3).
 var postgresPassword = builder.AddParameter("postgres-password", secret: true);
 var postgres = builder.AddPostgres("postgres", password: postgresPassword, port: 5432)
-    .WithImageTag("19") // as C10's compose.yaml
+    .WithImageTag("19")
     .WithDataVolume("homebuild-pgdata")
     .WithLifetime(ContainerLifetime.Persistent);
 var database = postgres.AddDatabase("homebuild");
 
-// Valkey joins now and stays unused until C16.
+// Valkey isn't used yet.
 builder.AddValkey("valkey")
     .WithDataVolume("homebuild-valkeydata")
     .WithLifetime(ContainerLifetime.Persistent);
@@ -44,7 +42,7 @@ var endpoint = postgres.Resource.PrimaryEndpoint;
 var appConnection = ReferenceExpression.Create(
     $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database=homebuild;Username=homebuild_app;Password={appPassword}");
 
-// C11 Lab 4: the dev AWS resources. The AppHost deploys its own synthesis of each stack as soon as it starts, so the
+// The dev AWS resources. The AppHost deploys its own synthesis of each stack as soon as it starts, so the
 // stacks come from the CDK app's own factory (HomeBuildStacks) with the same names, context, tags and account.
 // `--synth-only` writes that synthesis to cdk.out and exits, for `npx cdk diff --app` before any `aspire run`.
 const string awsProfile = "claude";
@@ -74,20 +72,20 @@ if (args.Contains("--synth-only"))
     return;
 }
 
-// C3's bundles, built for this machine, applied as the owner before anything connects.
+// the bundles, built for this machine, applied as the owner before anything connects.
 var migrations = builder.AddExecutable("migrations", "bash", "../..", "scripts/migrate-local.sh")
     .WithEnvironment("OWNER_CONNECTION", database.Resource.ConnectionStringExpression)
     .WithEnvironment("APP_PASSWORD", appPassword)
     .WaitFor(database);
 
 // Ports earlier courses depend on are pinned here, not left to the launch profiles: the API on 5080 (the web app's
-// Api:BaseUrl, stripe listen), the web app on 5266 (Cognito's callback, C5's CORS origin, C8's Payments:WebBaseUrl).
-// C11 Lab 5: the dashboard's health state comes from liveness, as an orchestrator's restarts would.
+// Api:BaseUrl, stripe listen), the web app on 5266 (Cognito's callback, the CORS origin, the Payments:WebBaseUrl).
+// The dashboard's health state comes from liveness, as an orchestrator's restarts would.
 var api = builder.AddDotnetProject("api", "../HomeBuild.Api/HomeBuild.Api.csproj")
     .WithEndpoint("http", e => e.Port = 5080)
     .WithHttpHealthCheck("/alive")
     .WithEnvironment("ConnectionStrings__HomeBuild", appConnection)
-    // Cognito (C4): the authority and every client allowed to call the API (the web app and C4's homebuild-dev-tools,
+    // Cognito: the authority and every client allowed to call the API (the web app and the homebuild-dev-tools,
     // which Bruno's sign-in uses), or signed-in calls from the missing client are a 401.
     .WithEnvironment("Cognito__Issuer", identity.GetOutput("Issuer"))
     .WithEnvironment("Cognito__AllowedClientIds__0", identity.GetOutput("WebClientId"))

@@ -3,9 +3,9 @@ using System.Diagnostics;
 namespace HomeBuild.Messaging;
 
 /// <summary>
-/// C11 Lab 6: spans for the outbox relay (one per published message) and the queue consumers (one per handled message),
+/// Spans for the outbox relay (one per published message) and the queue consumers (one per handled message),
 /// tagged with the message ID and type. ServiceDefaults registers <see cref="SourceName"/>. The trace context doesn't cross
-/// SNS and SQS yet: a consumer's span starts a trace of its own (C14 carries <c>traceparent</c> in the message).
+/// SNS and SQS yet: a consumer's span starts a trace of its own.
 /// </summary>
 public static class MessagingTelemetry
 {

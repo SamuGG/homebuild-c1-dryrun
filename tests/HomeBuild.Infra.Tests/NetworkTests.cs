@@ -4,7 +4,7 @@ using Infra;
 
 namespace HomeBuild.Infra.Tests;
 
-/// <summary>C12 Lab 2: staging's network and database, checked on the synthesised templates.</summary>
+/// <summary>Staging's network and database, checked on the synthesised templates.</summary>
 public class NetworkTests
 {
     private static IEnumerable<(string Stack, string Id, JsonNode Resource)> StagingResources(string type) =>

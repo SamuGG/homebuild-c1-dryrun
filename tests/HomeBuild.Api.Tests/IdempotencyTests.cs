@@ -1,12 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
 
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,7 +12,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C8 Lab 3: Idempotency-Key on reservation and payment POSTs.</summary>
+/// <summary>Idempotency-Key on reservation and payment POSTs.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class IdempotencyTests(PostgresFixture postgres)
 {
@@ -110,7 +108,7 @@ public sealed class IdempotencyTests(PostgresFixture postgres)
         public async Task<string> FindDepositStrategyAsync(DevelopmentId id, CancellationToken cancellationToken)
         {
             entered.TrySetResult(); // the key is claimed and the endpoint is running
-            await release.Task.WaitAsync(cancellationToken); // a signal, not a sleep (C8 Lab 3)
+            await release.Task.WaitAsync(cancellationToken); // a signal, not a sleep
             return await inner.FindDepositStrategyAsync(id, cancellationToken);
         }
 
@@ -122,7 +120,7 @@ public sealed class IdempotencyTests(PostgresFixture postgres)
     [Test]
     public async Task Concurrent_same_key_returns_409_for_second(CancellationToken cancellationToken)
     {
-        // Two API instances over one database, as C3 Lab 3: the claim must live in the database, not in either process.
+        // Two API instances over one database: the claim must live in the database, not in either process.
         var database = await postgres.NewDatabaseAsync();
         var app = await postgres.AppConnectionStringAsync(database);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

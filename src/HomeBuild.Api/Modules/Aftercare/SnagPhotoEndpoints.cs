@@ -3,14 +3,13 @@ using System.Security.Claims;
 using HomeBuild.Api.Storage;
 using HomeBuild.Api.Tenancy;
 
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Modules.Aftercare;
 
 /// <summary>
-/// C10 Lab 4: snag photos. Either party gets a pre-signed POST for one photo under the snag's prefix, then hands the key back;
+/// Snag photos. Either party gets a pre-signed POST for one photo under the snag's prefix, then hands the key back;
 /// photos are read through pre-signed GETs issued only to someone who may see the snag. The bucket stays private.
 /// </summary>
 internal static class SnagPhotoEndpoints
@@ -39,7 +38,7 @@ internal static class SnagPhotoEndpoints
         var snag = await db.Snags.AsNoTracking().FirstOrDefaultAsync(s => s.Id == snagId, cancellationToken);
         if (snag is null || await snags.ActorAsync(snag, user, cancellationToken) is null)
         {
-            return TypedResults.NotFound(); // C4's BOLA, before any AWS call
+            return TypedResults.NotFound(); // the BOLA, before any AWS call
         }
 
         var contentType = body?.ContentType ?? "image/jpeg";

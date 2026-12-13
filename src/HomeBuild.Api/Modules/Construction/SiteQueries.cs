@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Construction;
 
-/// <summary>C10 Lab 3: what other modules may ask Construction about sites: a unit's development, and who manages it.</summary>
+/// <summary>What other modules may ask Construction about sites: a unit's development, and who manages it.</summary>
 public interface ISiteQueries
 {
     Task<DevelopmentId?> DevelopmentOfAsync(UnitId unitId, CancellationToken cancellationToken);
 
-    /// <summary>True if <paramref name="siteManager"/> (a token's sub) is assigned to the development (C7 Lab 4's rule).</summary>
+    /// <summary>True if <paramref name="siteManager"/> (a token's sub) is assigned to the development.</summary>
     Task<bool> ManagesAsync(string siteManager, DevelopmentId developmentId, CancellationToken cancellationToken);
 }
 

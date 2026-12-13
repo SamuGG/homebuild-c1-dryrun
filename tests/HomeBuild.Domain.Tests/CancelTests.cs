@@ -20,7 +20,7 @@ public sealed class CancelTests
     [Test]
     public async Task Confirmed_reservation_can_be_cancelled()
     {
-        // C4 Lab 4: staff may cancel after the deposit; the API keeps buyers to Held.
+        // Staff may cancel after the deposit; the API keeps buyers to Held.
         var (_, reservation) = Reserve();
         await Assert.That(reservation.Confirm(Now).Value).IsTypeOf<Transitioned>();
 

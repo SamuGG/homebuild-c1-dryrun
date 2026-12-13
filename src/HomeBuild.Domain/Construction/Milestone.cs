@@ -1,6 +1,6 @@
 namespace HomeBuild.Domain.Construction;
 
-/// <summary>C7 Lab 1: a unit's build milestones, in the order they must complete.</summary>
+/// <summary>A unit's build milestones, in the order they must complete.</summary>
 public enum Milestone
 {
     Foundations,

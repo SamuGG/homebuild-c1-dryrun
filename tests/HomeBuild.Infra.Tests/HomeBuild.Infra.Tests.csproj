@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- C12 Lab 1: template tests synthesise the real stack factory, in memory. -->
+    <!-- Template tests synthesise the real stack factory, in memory. -->
     <ProjectReference Include="..\..\infra\src\Infra\Infra.csproj" />
   </ItemGroup>
 

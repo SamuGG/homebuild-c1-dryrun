@@ -8,7 +8,7 @@ using Constructs;
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 2: RDS PostgreSQL in the isolated subnets, reachable only from the app and migration security groups.
+/// RDS PostgreSQL in the isolated subnets, reachable only from the app and migration security groups.
 /// The master password is created and rotated by RDS in Secrets Manager (<c>ManageMasterUserPassword</c>), so no
 /// password ever passes through CDK, a template or this repository.
 /// </summary>
@@ -65,7 +65,7 @@ public sealed class DataStack : Stack
             DeleteAutomatedBackups = true,
             CopyTagsToSnapshot = true,
         });
-        // Destroyed at the end of every session: no final snapshot to pay for. C12 Lab 6 tried SNAPSHOT: it leaves a manual
+        // Destroyed at the end of every session: no final snapshot to pay for. SNAPSHOT would leave a manual
         // snapshot (20 GB, about $2 a month) of test data that migrations and the seed rebuild (docs/teardown.md).
         Instance.ApplyRemovalPolicy(RemovalPolicy.DESTROY);
 
@@ -75,7 +75,7 @@ public sealed class DataStack : Stack
             Id = "CloudFormation-Validate::E9006",
             Reason = "CDK's schema predates PostgreSQL 18.7, which RDS offers in eu-west-2.",
         });
-        // C12 Lab 3: homebuild_app's password. The migration task sets it on the role; the apps read it (Database:Password).
+        // Homebuild_app's password. The migration task sets it on the role; the apps read it (Database:Password).
         AppSecret = new Secret(this, "AppPassword", new SecretProps
         {
             SecretName = environment.ResourceName("db-app"),

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Tenancy;
@@ -11,7 +10,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 7 acceptance tests: query filters (layer 1) and row-level security (layer 2).</summary>
+/// <summary>Query filters (layer 1) and row-level security (layer 2).</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class TenancyTests(PostgresFixture postgres)
 {
@@ -54,7 +53,7 @@ public sealed class TenancyTests(PostgresFixture postgres)
     {
         await using var api = await postgres.NewApiAsync();
         await AddTenantBAsync(api.ConnectionString);
-        // C4 Lab 5: the header names the tenant only for anonymous callers, so these clients are anonymous.
+        // The header names the tenant only for anonymous callers, so these clients are anonymous.
         using var demo = api.CreateClient();
         demo.DefaultRequestHeaders.Authorization = null;
         using var b = api.CreateClient();

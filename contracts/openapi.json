@@ -559,7 +559,7 @@
         "tags": [
           "Sales"
         ],
-        "summary": "A reservation's deposit and payments (C8 fills in the payments)",
+        "summary": "A reservation's deposit and payments",
         "operationId": "GetDeposit",
         "parameters": [
           {
@@ -917,7 +917,8 @@
             ],
             "format": "int32"
           }
-        }
+        },
+        "description": "A page of results: `{ items, page, size, total }`. Page from 1, size 1 to 100."
       },
       "PricePoint": {
         "required": [
@@ -1024,7 +1025,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "A reservation as the API shows it; used by every Sales slice."
       },
       "ReservationSummary": {
         "required": [
@@ -1050,7 +1052,8 @@
             "type": "string",
             "format": "date-time"
           }
-        }
+        },
+        "description": "A reservation as other modules see it."
       },
       "ReserveRequest": {
         "required": [

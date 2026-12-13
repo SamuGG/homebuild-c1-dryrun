@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Sales;
 
-/// <summary>C3 Lab 6: the three queries the slow-query report names, as IQueryables so tests can read their SQL and plans.</summary>
+/// <summary>The three queries the slow-query report names, as IQueryables so tests can read their SQL and plans.</summary>
 internal static class SlowQueries
 {
     /// <summary>Units of one development with one status.</summary>

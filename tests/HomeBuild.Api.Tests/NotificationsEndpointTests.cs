@@ -1,17 +1,16 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 
 using HomeBuild.Api.Modules.Notifications;
-using HomeBuild.Domain;
 using HomeBuild.Api.Tenancy;
+using HomeBuild.Domain;
 
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C9 Lab 6: My Home's notifications come only from the signed-in buyer's own units, in their own tenant.</summary>
+/// <summary>My Home's notifications come only from the signed-in buyer's own units, in their own tenant.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class NotificationsEndpointTests(PostgresFixture postgres)
 {

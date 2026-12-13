@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Web.Components.Tests;
 
-/// <summary>C5 Lab 3 Break: data that depends on a parameter must reload when the parameter changes.</summary>
+/// <summary>Data that depends on a parameter must reload when the parameter changes.</summary>
 public sealed class LifecycleTests
 {
     private sealed class TwoUnits : ICatalogueClient

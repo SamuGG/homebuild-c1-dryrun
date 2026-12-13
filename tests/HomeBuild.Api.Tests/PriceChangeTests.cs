@@ -1,11 +1,10 @@
 using System.Net;
-using System.Net.Http.Json;
 
 using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 6 comparison feature, as a vertical slice: the edit records history, the slice lists it.</summary>
+/// <summary>Price changes, as a vertical slice: the edit records history, the slice lists it.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class PriceChangeTests(PostgresFixture postgres)
 {
@@ -34,7 +33,7 @@ public sealed class PriceChangeTests(PostgresFixture postgres)
     [AsStaff("admin")]
     public async Task Price_edit_updates_the_sales_copy_in_the_same_request(CancellationToken cancellationToken)
     {
-        // C5 Lab 5: Sales computes deposits from its own copy of the price (C3 Lab 1), so the edit must change both.
+        // Sales computes deposits from its own copy of the price, so the edit must change both.
         using var api = await postgres.NewApiAsync();
         using var client = api.CreateClient();
 

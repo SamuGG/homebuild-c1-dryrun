@@ -1,12 +1,14 @@
-using HomeBuild.Api.Idempotency;
 using System.ComponentModel.DataAnnotations;
-using Asp.Versioning;
+
+using HomeBuild.Api.Idempotency;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
+
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+using Npgsql;
 
 namespace HomeBuild.Api.Modules.Sales.ReserveUnit;
 
@@ -21,7 +23,7 @@ internal static class ReserveUnitEndpoint
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .RequireRateLimiting("reservations")
             .RequireAuthorization(Policies.CanReserve)
-            .RequireIdempotencyKey(); // C8 Lab 3
+            .RequireIdempotencyKey();
         return app;
     }
 
@@ -29,7 +31,7 @@ internal static class ReserveUnitEndpoint
         Reserve(UnitId unitId, ReserveRequest request, SalesDbContext db, ICatalogueQueries catalogue,
                 ReservationPolicy policy, ReservationScheduling schedules, HomeBuild.Api.Tenancy.TenantContext tenant, IServiceProvider services, ILoggerFactory loggers, HttpContext http, CancellationToken cancellationToken)
     {
-        // C4 Lab 4: a buyer always reserves for their own sub and may not name a buyer; a sales agent must name one.
+        // A buyer always reserves for their own sub and may not name a buyer; a sales agent must name one.
         var forOthers = http.User.IsInRole(Roles.SalesAgent);
         BuyerId buyer;
         if (forOthers)
@@ -58,7 +60,7 @@ internal static class ReserveUnitEndpoint
 
         var logger = loggers.CreateLogger("HomeBuild.Api.Reservations");
         var deposit = new Money(request.Deposit, request.Currency);
-        // C3 Lab 1: Sales reserves against its own copy of the unit (sales.units).
+        // Sales reserves against its own copy of the unit (sales.units).
         if (await db.Units.FindAsync([unitId], cancellationToken) is not { } unit)
         {
             return TypedResults.NotFound();
@@ -77,14 +79,14 @@ internal static class ReserveUnitEndpoint
             catch (Exception e) when (e is DbUpdateConcurrencyException
                 || e is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } })
             {
-                // C3 Lab 3: someone else reserved it first (xmin changed, or the one-active index refused it).
+                // Someone else reserved it first (xmin changed, or the one-active index refused it).
                 result = new UnitUnavailable(unit.Id, UnitStatus.Reserved);
             }
         }
 
         if (result is Reserved held && tenant.TenantId is { } tenantId)
         {
-            // C9 Lab 5: after the commit, never inside it. Best-effort: nightly reconciliation catches a schedule never created.
+            // After the commit, never inside it. Best-effort: nightly reconciliation catches a schedule never created.
             await schedules.ScheduleExpiryAsync(tenantId, held.Reservation.Id, held.Reservation.ExpiresAt, cancellationToken);
         }
 
@@ -99,7 +101,7 @@ internal static class ReserveUnitEndpoint
     private static Created<ReservationResponse> Created(ILogger logger, HttpContext http, UnitId unitId, Reserved r)
     {
         logger.UnitReserved(unitId, r.Reservation.Id, r.Reservation.ExpiresAt);
-        // C2 Lab 6: Location carries the version the client asked for.
+        // Location carries the version the client asked for.
         return TypedResults.Created($"/v{http.ApiVersioningFeature.RequestedApiVersion?.MajorVersion}/reservations/{r.Reservation.Id}", ReservationResponse.From(r.Reservation));
     }
 

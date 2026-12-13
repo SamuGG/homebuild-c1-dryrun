@@ -8,7 +8,7 @@ namespace HomeBuild.Messaging;
 public static class MessagingServices
 {
     /// <summary>
-    /// C9 Lab 2–3: SNS and SQS when <c>Messaging:TopicArn</c> is set, otherwise the in-memory bus. The choice is made when the
+    /// SNS and SQS when <c>Messaging:TopicArn</c> is set, otherwise the in-memory bus. The choice is made when the
     /// services are first resolved, from <see cref="MessagingOptions"/>: configuration read while registering doesn't yet
     /// include a test host's overrides, so a developer's user-secrets topic won there.
     /// </summary>

@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace HomeBuild.E2E.Tests;
 
-/// <summary>C6 Lab 5: puts the journeys' unit back before each run (as the database owner, so RLS doesn't hide rows).</summary>
+/// <summary>Puts the journeys' unit back before each run (as the database owner, so RLS doesn't hide rows).</summary>
 internal static class JourneyData
 {
     public static readonly Guid JourneyUnit = Guid.Parse("0199a4f0-0000-7000-8001-000000000003"); // Riverside Gardens, plot 3

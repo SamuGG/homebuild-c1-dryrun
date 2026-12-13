@@ -7,7 +7,7 @@ namespace HomeBuild.Api.Modules.Sales;
 /// <summary>A reservation as other modules see it.</summary>
 public sealed record ReservationSummary(Guid Id, string State, DateTimeOffset ReservedAt, DateTimeOffset ExpiresAt);
 
-/// <summary>C8 Lab 1: what Payments needs to take a reservation's deposit.</summary>
+/// <summary>What Payments needs to take a reservation's deposit.</summary>
 public sealed record ReservationForPayment(ReservationId Id, UnitId UnitId, BuyerId BuyerId, Money Deposit, bool IsHeld, DateTimeOffset ExpiresAt);
 
 /// <summary>What other modules may ask Sales about reservations.</summary>
@@ -15,13 +15,13 @@ public interface IReservationQueries
 {
     Task<ReservationSummary?> LatestReservationAsync(UnitId unitId, CancellationToken cancellationToken);
 
-    /// <summary>C3 Lab 4: the latest reservation of each unit, in one query.</summary>
+    /// <summary>The latest reservation of each unit, in one query.</summary>
     Task<IReadOnlyDictionary<UnitId, ReservationSummary>> LatestReservationsAsync(IReadOnlyCollection<UnitId> unitIds, CancellationToken cancellationToken);
 
-    /// <summary>C8 Lab 1: one reservation in the caller's tenant, or null.</summary>
+    /// <summary>One reservation in the caller's tenant, or null.</summary>
     Task<ReservationForPayment?> FindForPaymentAsync(ReservationId id, CancellationToken cancellationToken);
 
-    /// <summary>C9 Lab 6: the units a buyer has a reservation for, in the caller's tenant (any state: an expiry is news too).</summary>
+    /// <summary>The units a buyer has a reservation for, in the caller's tenant (any state: an expiry is news too).</summary>
     Task<IReadOnlyList<UnitId>> UnitsOfBuyerAsync(BuyerId buyerId, CancellationToken cancellationToken);
 }
 

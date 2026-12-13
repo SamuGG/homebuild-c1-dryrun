@@ -4,7 +4,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace Microsoft.Extensions.Hosting;
 
 /// <summary>
-/// C11 Lab 5: the latest readiness report. The health check publisher runs the checks tagged <c>ready</c> on its own
+/// The latest readiness report. The health check publisher runs the checks tagged <c>ready</c> on its own
 /// schedule (<see cref="HealthCheckPublisherOptions"/>) and stores the report here; <c>/ready</c> and the queue consumers read
 /// it, so a probe never runs a dependency check itself.
 /// </summary>

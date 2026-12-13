@@ -18,7 +18,7 @@ using Microsoft.Extensions.Options;
 namespace HomeBuild.Api.Modules.Aftercare;
 
 /// <summary>
-/// C10 Lab 5: one-time schedules for snag reminders on C9's <c>homebuild-scheduled</c> queue (C9 Lab 5's pattern), created
+/// One-time schedules for snag reminders on the <c>homebuild-scheduled</c> queue, created
 /// after the commit and deleted when the condition clears, best effort: the handler re-checks the snag when one fires.
 /// </summary>
 internal interface ISnagSchedules

@@ -4,10 +4,10 @@
 @using HomeBuild.Web.Api
 @inject IProgressClient Progress
 
-@* C5 Lab 6: the one interactive island. The filter lives in component state, so it survives a reconnect to the same circuit. *@
+@* The one interactive island. The filter lives in component state, so it survives a reconnect to the same circuit. *@
 <PageTitle>Milestone board</PageTitle>
 
-@* C6 Lab 5: tests wait for this before typing: true once the circuit is live, false while prerendered. *@
+@* Tests wait for this before typing: true once the circuit is live, false while prerendered. *@
 <div data-testid="board" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
 <h1 class="mb-4 text-2xl font-semibold">Milestone board</h1>
 
@@ -81,6 +81,6 @@ else
 
     protected override Task OnParametersSetAsync() => LoadAsync();
 
-    // C7 Lab 3: "behind" and "handover" are specifications the API applies in SQL.
+    // "behind" and "handover" are specifications the API applies in SQL.
     private async Task LoadAsync() => board = await Progress.GetBoardAsync(Id, show, CancellationToken.None);
 }

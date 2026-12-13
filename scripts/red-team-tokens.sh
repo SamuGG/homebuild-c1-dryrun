@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C4 Lab 6: mints the red team's tokens from the local test issuer (dotnet user-jwts), shaped like Cognito's.
+# Mints the red team's tokens from the local test issuer (dotnet user-jwts), shaped like Cognito's.
 # Writes NAME=value lines to the file in $1 (outside the repository, or $GITHUB_ENV in CI) and masks them in CI.
 # The API must trust the user-jwts key (Authentication__Schemes__Bearer__SigningKeys__0__Value) and client ci-dev-tools.
 set -euo pipefail
@@ -11,7 +11,7 @@ CLIENT=ci-dev-tools
 BUYER_A=0199a4f0-0000-7000-8006-0000000000a1
 BUYER_B=0199a4f0-0000-7000-8006-0000000000b1
 BUYER_C=0199a4f0-0000-7000-8006-0000000000c1
-# C7 Lab 4: seeded in construction.site_assignments for Orchard Fields only.
+# Seeded in construction.site_assignments for Orchard Fields only.
 SITE_MANAGER_B=0199a4f0-0000-7000-8007-0000000000b1
 
 mint() { # name token_use groups

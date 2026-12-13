@@ -3,7 +3,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace HomeBuild.Domain.Tests;
 
 /// <summary>
-/// C6 Lab 5: the expiry checks, made deterministic. Each test has its own clock (a FakeTimeProvider, C1's TimeProvider) and
+/// The expiry checks, made deterministic. Each test has its own clock (a FakeTimeProvider, the TimeProvider) and
 /// its own data; nothing is shared between tests and nothing reads the wall clock.
 /// (The flaky version read DateTimeOffset.UtcNow and shared a static list: 23 of 50 seeded orders failed, and with a
 /// 5 µs margin the clock alone failed it 20 times out of 20.)

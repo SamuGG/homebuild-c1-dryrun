@@ -7,7 +7,7 @@ internal sealed partial class UnhandledExceptionHandler(IProblemDetailsService p
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        // A request that couldn't be bound keeps its own status (Lab 2's binding 400 stays a 400).
+        // A request that couldn't be bound keeps its own status.
         var status = exception is BadHttpRequestException b ? b.StatusCode : StatusCodes.Status500InternalServerError;
         if (status >= 500)
         {

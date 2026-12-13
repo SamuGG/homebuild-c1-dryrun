@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace HomeBuild.Payments.Infrastructure;
 
-/// <summary>C8 Lab 2: one row per Checkout Session (the unique key), paid or expired.</summary>
+/// <summary>One row per Checkout Session (the unique key), paid or expired.</summary>
 internal sealed class DepositRow
 {
     public string SessionId { get; init; } = "";
@@ -21,12 +21,12 @@ internal sealed class DepositRow
 
     public DateTimeOffset RecordedAt { get; init; }
 
-    /// <summary>C8 Lab 5: what a refund is made against. Null for an expired session (nothing was paid).</summary>
+    /// <summary>What a refund is made against. Null for an expired session (nothing was paid).</summary>
     public string? PaymentIntentId { get; init; }
 }
 
 /// <summary>
-/// C8 Lab 5: a refund HomeBuild owes, one per session. Written as <see cref="RefundStatus.Pending"/> in the webhook's
+/// A refund HomeBuild owes, one per session. Written as <see cref="RefundStatus.Pending"/> in the webhook's
 /// transaction (the intent), then <see cref="RefundStatus.Succeeded"/> once Stripe has made it (after the commit).
 /// </summary>
 internal sealed class RefundRow
@@ -58,13 +58,13 @@ public enum RefundStatus
     Succeeded,
 }
 
-/// <summary>C8 Lab 5: a refund still to make, as the webhook passes it from its transaction to the call after the commit.</summary>
+/// <summary>A refund still to make, as the webhook passes it from its transaction to the call after the commit.</summary>
 public sealed record PendingRefund(string SessionId, string PaymentIntentId, long AmountMinor);
 
-/// <summary>C8 Lab 5: how recording a session went. <see cref="Recorded"/> is false when the session was already recorded.</summary>
+/// <summary>How recording a session went. <see cref="Recorded"/> is false when the session was already recorded.</summary>
 public sealed record DepositOutcome(DepositStatus Status, bool Recorded);
 
-/// <summary>C8 Lab 2: Stripe event IDs already processed. The primary key is the deduplication.</summary>
+/// <summary>Stripe event IDs already processed. The primary key is the deduplication.</summary>
 internal sealed class ProcessedWebhookEventRow
 {
     public string EventId { get; init; } = "";
@@ -81,7 +81,7 @@ public enum DepositStatus
 }
 
 /// <summary>
-/// C8 Lab 2: what the webhook writes, inside the caller's transaction on <see cref="PaymentsDbContext"/>. Every method saves
+/// What the webhook writes, inside the caller's transaction on <see cref="PaymentsDbContext"/>. Every method saves
 /// immediately so a unique violation surfaces where it happens.
 /// </summary>
 public sealed class DepositRecords(PaymentsDbContext db)
@@ -103,7 +103,7 @@ public sealed class DepositRecords(PaymentsDbContext db)
     }
 
     /// <summary>
-    /// Records a session's outcome once: a paid session stays paid whatever arrives later. C8 Lab 5: the primary key decides
+    /// Records a session's outcome once: a paid session stays paid whatever arrives later. The primary key decides
     /// between concurrent deliveries for one session (scenario D). INSERT … ON CONFLICT DO NOTHING waits for a concurrent
     /// insert of the same session to commit, then does nothing, so the second delivery sees the first one's row instead of
     /// failing with a unique violation (which aborts the transaction and returned a 500 before).
@@ -131,18 +131,18 @@ public sealed class DepositRecords(PaymentsDbContext db)
         return new DepositOutcome(Enum.Parse<DepositStatus>(existing.Status), Recorded: false);
     }
 
-    /// <summary>C8 Lab 6: whether the session has a deposit row at all (a replay repairs a missing one).</summary>
+    /// <summary>Whether the session has a deposit row at all (a replay repairs a missing one).</summary>
     public Task<bool> HasDepositAsync(string sessionId, CancellationToken cancellationToken) =>
         db.Deposits.AnyAsync(d => d.SessionId == sessionId, cancellationToken);
 
     /// <summary>
-    /// C8 Lab 6: whether another session paid for this reservation. A replayed event finds its reservation Confirmed by its
-    /// own earlier processing; only a second payment (two checkout tabs, Lab 5) makes that a reason to refund.
+    /// Whether another session paid for this reservation. A replayed event finds its reservation Confirmed by its
+    /// own earlier processing; only a second payment (two checkout tabs) makes that a reason to refund.
     /// </summary>
     public Task<bool> OtherPaidDepositExistsAsync(ReservationId reservationId, string sessionId, CancellationToken cancellationToken) =>
         db.Deposits.AnyAsync(d => d.ReservationId == reservationId.Value && d.SessionId != sessionId && d.Status == nameof(DepositStatus.Paid), cancellationToken);
 
-    /// <summary>C8 Lab 5: the refund intent, written in the webhook's transaction so it commits with the decision.</summary>
+    /// <summary>The refund intent, written in the webhook's transaction so it commits with the decision.</summary>
     public async Task RecordRefundAsync(string sessionId, ReservationId reservationId, string paymentIntentId, long amountMinor, string currency,
         string reason, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -160,24 +160,24 @@ public sealed class DepositRecords(PaymentsDbContext db)
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>C8 Lab 5: the session's refund if it has not been made yet (a first attempt, or one a failed call left).</summary>
+    /// <summary>The session's refund if it has not been made yet (a first attempt, or one a failed call left).</summary>
     public async Task<PendingRefund?> PendingRefundAsync(string sessionId, CancellationToken cancellationToken) =>
         await db.Refunds.AsNoTracking()
             .Where(r => r.SessionId == sessionId && r.Status == nameof(RefundStatus.Pending))
             .Select(r => new PendingRefund(r.SessionId, r.PaymentIntentId, r.AmountMinor))
             .FirstOrDefaultAsync(cancellationToken);
 
-    /// <summary>C8 Lab 5: Stripe made the refund. Run twice (two instances finishing one refund), it changes nothing the second time.</summary>
+    /// <summary>Stripe made the refund. Run twice (two instances finishing one refund), it changes nothing the second time.</summary>
     public Task MarkRefundedAsync(string sessionId, string stripeRefundId, DateTimeOffset now, CancellationToken cancellationToken) =>
         db.Refunds.Where(r => r.SessionId == sessionId).ExecuteUpdateAsync(
             u => u.SetProperty(r => r.Status, nameof(RefundStatus.Succeeded)).SetProperty(r => r.StripeRefundId, stripeRefundId).SetProperty(r => r.CompletedAt, now),
             cancellationToken);
 }
 
-/// <summary>C8 Lab 5: a late deposit that was refunded, as the buyer is told about it.</summary>
+/// <summary>A late deposit that was refunded, as the buyer is told about it.</summary>
 public sealed record RefundNotice(Guid ReservationId, long AmountMinor, string Currency, RefundStatus Status);
 
-/// <summary>C8 Lab 5: reads refunds for the buyer's reservations (RLS keeps them to the tenant).</summary>
+/// <summary>Reads refunds for the buyer's reservations (RLS keeps them to the tenant).</summary>
 public sealed class RefundNotices(PaymentsDbContext db)
 {
     public async Task<IReadOnlyList<RefundNotice>> ForReservationsAsync(IReadOnlyCollection<Guid> reservationIds, CancellationToken cancellationToken) =>
@@ -186,7 +186,7 @@ public sealed class RefundNotices(PaymentsDbContext db)
             .ToList();
 }
 
-/// <summary>C8 Lab 2: the EF Core ledger replaces C6's in-memory one.</summary>
+/// <summary>The deposit ledger, in EF Core.</summary>
 internal sealed class EfDepositLedger(PaymentsDbContext db) : IDepositLedger
 {
     public async Task<DepositPaid?> FindAsync(ReservationId reservationId, CancellationToken cancellationToken)

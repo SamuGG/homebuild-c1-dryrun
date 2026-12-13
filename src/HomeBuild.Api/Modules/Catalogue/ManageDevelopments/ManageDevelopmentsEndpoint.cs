@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Catalogue.ManageDevelopments;
 
-/// <summary>C4 Lab 4: create and edit developments (admin only).</summary>
+/// <summary>Create and edit developments (admin only).</summary>
 internal static class ManageDevelopmentsEndpoint
 {
     public static IEndpointRouteBuilder MapManageDevelopments(this IEndpointRouteBuilder app)

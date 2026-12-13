@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C11 Lab 6: the outbox relay's spans, seen by an ActivityListener as the OpenTelemetry exporter would see them.</summary>
+/// <summary>The outbox relay's spans, seen by an ActivityListener as the OpenTelemetry exporter would see them.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class MessagingTraceTests(PostgresFixture postgres)
 {

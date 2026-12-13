@@ -4,7 +4,7 @@ using Infra;
 
 namespace HomeBuild.Infra.Tests;
 
-/// <summary>C12 Lab 1: the rules every environment's templates keep, checked on the synthesised CloudFormation.</summary>
+/// <summary>The rules every environment's templates keep, checked on the synthesised CloudFormation.</summary>
 public class TemplateTests
 {
     public static IEnumerable<Func<HomeBuildEnvironment>> Environments() =>
@@ -46,7 +46,7 @@ public class TemplateTests
     {
         var names = Synthesis.Of(HomeBuildEnvironment.Dev).Select(s => s.Name).ToList();
 
-        // Renaming a deployed stack makes CloudFormation create a second copy; dev keeps the names it has had since C9.
+        // Renaming a deployed stack makes CloudFormation create a second copy; dev keeps its names.
         await Assert.That(names).IsEquivalentTo(
             ["HomeBuild-Identity", "HomeBuild-Storage-C5", "HomeBuild-Messaging", "HomeBuild-Scheduling", "HomeBuild-Notifications"]);
     }
@@ -61,8 +61,8 @@ public class TemplateTests
             "HomeBuild-staging-Identity", "HomeBuild-staging-Storage", "HomeBuild-staging-Messaging",
             "HomeBuild-staging-Scheduling", "HomeBuild-staging-Notifications", "HomeBuild-staging-Network",
             "HomeBuild-staging-Data", "HomeBuild-staging-Registry", "HomeBuild-staging-Compute",
-            "HomeBuild-staging-Migrations", // C12 Lab 5
-            "HomeBuild-CI", // C12 Lab 4: account-wide CI identity, owned by the staging app
+            "HomeBuild-staging-Migrations",
+            "HomeBuild-CI", // Account-wide CI identity, owned by the staging app
         ]);
     }
 

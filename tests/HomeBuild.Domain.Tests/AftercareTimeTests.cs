@@ -4,7 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace HomeBuild.Domain.Tests;
 
-/// <summary>C10 Lab 5: the aftercare time rules on a fake clock. Nothing here reads the wall clock.</summary>
+/// <summary>The aftercare time rules on a fake clock. Nothing here reads the wall clock.</summary>
 public sealed class AftercareTimeTests
 {
     private static readonly AftercareTime Time = AftercareTime.WithoutBankHolidays;

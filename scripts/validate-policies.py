@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""C12 Lab 4: validates every IAM policy in synthesised CDK templates with IAM Access Analyzer.
+"""Validates every IAM policy in synthesised CDK templates with IAM Access Analyzer.
 
 Usage: scripts/validate-policies.py <cdk.out directory>...
 Identity policies (inline and AWS::IAM::Policy), role trust policies and resource policies (S3 buckets, SQS queues,

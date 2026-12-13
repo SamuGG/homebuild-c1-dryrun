@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Tenancy;
 
-/// <summary>C4 Lab 5: which tenant each Cognito user belongs to. Not tenant-scoped itself: it's read to find the tenant.</summary>
+/// <summary>Which tenant each Cognito user belongs to. Not tenant-scoped itself: it's read to find the tenant.</summary>
 internal sealed class TenancyDbContext(DbContextOptions<TenancyDbContext> options) : DbContext(options)
 {
     public DbSet<TenantMembership> Memberships => Set<TenantMembership>();
@@ -15,12 +15,12 @@ internal sealed class TenancyDbContext(DbContextOptions<TenancyDbContext> option
             m.ToTable("tenant_memberships");
             m.HasKey(x => x.Sub);
             m.Property(x => x.Sub).HasMaxLength(128);
-            m.Property(x => x.Roles); // text[]; C16 uses it, C4 reads roles from cognito:groups
+            m.Property(x => x.Roles); // text[]; roles come from cognito:groups, not this column
         });
     }
 }
 
-/// <summary>One user, one tenant (C4); the role set is for C16.</summary>
+/// <summary>One user, one tenant; the role set isn't read yet.</summary>
 internal sealed class TenantMembership
 {
     public required string Sub { get; init; }

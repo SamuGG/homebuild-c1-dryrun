@@ -1,26 +1,28 @@
 using System.Net;
-using System.Reflection;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
+using System.Reflection;
 using System.Text.Json;
-using HomeBuild.Api.Tenancy;
-using HomeBuild.Domain.Aftercare;
-using HomeBuild.Testing;
-using HomeBuild.Api.Storage;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
+
 using HomeBuild.Api.Modules.Aftercare;
 using HomeBuild.Api.Modules.Sales;
+using HomeBuild.Api.Storage;
+using HomeBuild.Api.Tenancy;
+using HomeBuild.Domain.Aftercare;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+using HomeBuild.Testing;
+
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
 using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C10 Lab 3: handover, and the snag lifecycle driven from its transition table over the API.</summary>
+/// <summary>Handover, and the snag lifecycle driven from its transition table over the API.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class AftercareTests(PostgresFixture postgres)
 {
@@ -47,7 +49,7 @@ public sealed class AftercareTests(PostgresFixture postgres)
         return client;
     }
 
-    /// <summary>Buyer A reserves Plot 2 and pays the deposit (C8's webhook): a confirmed reservation, not yet handed over.</summary>
+    /// <summary>Buyer A reserves Plot 2 and pays the deposit: a confirmed reservation, not yet handed over.</summary>
     private async Task<Home> ConfirmedAsync(CancellationToken cancellationToken, Action<IWebHostBuilder>? configure = null)
     {
         var stripe = new StubStripe();
@@ -279,7 +281,7 @@ public sealed class AftercareTests(PostgresFixture postgres)
         await Assert.That(payload).Contains(snag.ToString());
     }
 
-    // C10 Lab 4: snag photos.
+    // Snag photos.
 
     private sealed class FakeUrlSigner : IObjectUrlSigner
     {
@@ -348,7 +350,7 @@ public sealed class AftercareTests(PostgresFixture postgres)
         await Assert.That(signer.Signed).IsEquivalentTo(new[] { key, key }); // only the two allowed callers caused a signature
     }
 
-    // C10 Lab 5: reminders and the defects cut-off. The clock is a FakeTimeProvider at "now" (tokens are checked against it,
+    // Reminders and the defects cut-off. The clock is a FakeTimeProvider at "now" (tokens are checked against it,
     // so it isn't moved before an HTTP call); the Friday-to-Tuesday arithmetic itself is AftercareTimeTests' quick win.
 
     private sealed record Clocked(Home Home, FakeTimeProvider Clock, InMemorySnagSchedules Schedules, InMemoryMessageBus Bus);
@@ -487,7 +489,7 @@ public sealed class AftercareTests(PostgresFixture postgres)
         await Assert.That(body).Contains("maintenance request");
     }
 
-    /// <summary>C10 Lab 6: the journeys' clock endpoint is compiled out of Release builds (CI builds and tests Release).</summary>
+    /// <summary>The journeys' clock endpoint is compiled out of Release builds (CI builds and tests Release).</summary>
     [Test]
     public async Task Clock_endpoint_is_absent_from_a_Release_build(CancellationToken cancellationToken)
     {

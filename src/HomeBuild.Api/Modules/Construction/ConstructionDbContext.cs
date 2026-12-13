@@ -1,18 +1,17 @@
-using HomeBuild.Api.Messaging;
-using HomeBuild.Messaging;
 using HomeBuild.Api.Modules.Construction.Diary;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+using HomeBuild.Messaging;
 
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Construction;
 
-/// <summary>C7 Lab 1: Construction's tables, in schema <c>construction</c>: one build-progress row per unit.</summary>
+/// <summary>Construction's tables, in schema <c>construction</c>: one build-progress row per unit.</summary>
 internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbContext> options, ITenantContext? tenant = null) : DbContext(options), ITenantScopedContext, IHasOutbox
 {
-    // Read when used, not when the context is built: C7 Lab 4's SiteAccessHandler needs this context, and the
+    // Read when used, not when the context is built: the SiteAccessHandler needs this context, and the
     // authorization middleware builds handlers before TenantMiddleware has set the tenant.
     public bool FilterByTenant => tenant?.TenantId is not null;
 
@@ -66,7 +65,7 @@ internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbConte
             b.HasIndex(x => x.DevelopmentId);
             b.Ignore(x => x.DomainEvents);
             // The milestones live in the aggregate's row as jsonb, so one xmin versions the whole aggregate.
-            // C7 Lab 3: mapped on the public property, so specifications can query it; EF Core fills the private list.
+            // Mapped on the public property, so specifications can query it; EF Core fills the private list.
             b.ComplexCollection(x => x.Milestones, m =>
             {
                 m.HasField("milestones");
@@ -74,11 +73,11 @@ internal sealed class ConstructionDbContext(DbContextOptions<ConstructionDbConte
                 m.Property(x => x.Milestone).HasConversion<string>();
                 m.Property(x => x.Status).HasConversion<string>();
             });
-            // C9 Lab 2: the shadow xmin token was named "Version"; the aggregate's own Version (every change +1) takes the name.
+            // The shadow xmin token was named "Version"; the aggregate's own Version (every change +1) takes the name.
             b.Property<uint>("RowVersion").IsRowVersion();
         });
 
-        // C7 Lab 4: which site manager works on which development.
+        // Which site manager works on which development.
         modelBuilder.Entity<SiteAssignment>(a =>
         {
             a.ToTable("site_assignments");

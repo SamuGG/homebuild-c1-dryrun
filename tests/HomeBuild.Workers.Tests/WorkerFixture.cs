@@ -17,8 +17,8 @@ using TUnit.Core.Interfaces;
 namespace HomeBuild.Workers.Tests;
 
 /// <summary>
-/// C9 Lab 3: one PostgreSQL container per test session; each test gets its own database copied from a template migrated with
-/// the worker's schema (as C6 Lab 3 does for the API), and connects as homebuild_app, so row-level security applies.
+/// One PostgreSQL container per test session; each test gets its own database copied from a template migrated with
+/// the worker's schema (as for the API), and connects as homebuild_app, so row-level security applies.
 /// </summary>
 public sealed class WorkerFixture : IAsyncInitializer, IAsyncDisposable
 {
@@ -71,7 +71,7 @@ public sealed class WorkerFixture : IAsyncInitializer, IAsyncDisposable
         return new ContractWorker(services.BuildServiceProvider(), owner);
     }
 
-    /// <summary>C11 Lab 5: a readiness cache that has seen one healthy report, so the consumer receives at once.</summary>
+    /// <summary>A readiness cache that has seen one healthy report, so the consumer receives at once.</summary>
     internal static ReadinessCache Ready()
     {
         var readiness = new ReadinessCache();

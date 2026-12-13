@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Construction;
 
-/// <summary>C7 Lab 4: what may be done on a development's site, and by whom.</summary>
+/// <summary>What may be done on a development's site, and by whom.</summary>
 internal static class SiteOperations
 {
     public static readonly OperationAuthorizationRequirement ChangeMilestone = new() { Name = nameof(ChangeMilestone) };
@@ -20,7 +20,7 @@ internal static class SiteOperations
 internal sealed record Site(DevelopmentId DevelopmentId);
 
 /// <summary>
-/// Resource-based authorisation (as C4 Lab 4 did for reservations): a site manager acts only on developments they're
+/// Resource-based authorisation (as for reservations): a site manager acts only on developments they're
 /// assigned to (<c>construction.site_assignments</c>); admins may read diaries but not do site work.
 /// </summary>
 internal sealed class SiteAccessHandler(ConstructionDbContext db) : AuthorizationHandler<OperationAuthorizationRequirement, Site>

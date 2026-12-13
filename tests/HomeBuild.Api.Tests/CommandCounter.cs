@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 4: counts the SQL commands EF Core sends, across every context it's added to.</summary>
+/// <summary>Counts the SQL commands EF Core sends, across every context it's added to.</summary>
 public sealed class CommandCounter : DbCommandInterceptor
 {
     private int _count;

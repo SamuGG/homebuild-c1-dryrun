@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace HomeBuild.Web.Api;
@@ -10,16 +9,16 @@ public sealed record ApiProblem(int Status, string? Type, string? Title, string?
 /// <summary>A reservation the API created, or the problem it reported.</summary>
 public sealed record ReservationResult(Guid? ReservationId, ApiProblem? Problem);
 
-/// <summary>C5 Lab 5: Sales calls on behalf of the signed-in user (the "api" client attaches their access token).</summary>
+/// <summary>Sales calls on behalf of the signed-in user (the "api" client attaches their access token).</summary>
 public interface IReservationsClient
 {
-    /// <summary>C8 Lab 3: <paramref name="idempotencyKey"/> comes from the rendered form, so a double submit sends it twice.</summary>
+    /// <summary><paramref name="idempotencyKey"/> comes from the rendered form, so a double submit sends it twice.</summary>
     Task<ReservationResult> ReserveAsync(Guid unitId, decimal deposit, string currency, Guid idempotencyKey, CancellationToken cancellationToken);
 
-    /// <summary>C8 Lab 1: a Stripe Checkout URL for the reservation's deposit, or the problem.</summary>
+    /// <summary>A Stripe Checkout URL for the reservation's deposit, or the problem.</summary>
     Task<(Uri? CheckoutUrl, ApiProblem? Problem)> StartDepositPaymentAsync(Guid reservationId, Guid idempotencyKey, CancellationToken cancellationToken);
 
-    /// <summary>C8 Lab 1: the reservation's state (Held, Confirmed, ...), or null when the caller can't see it.</summary>
+    /// <summary>The reservation's state (Held, Confirmed, ...), or null when the caller can't see it.</summary>
     Task<string?> GetStateAsync(Guid reservationId, CancellationToken cancellationToken);
 }
 

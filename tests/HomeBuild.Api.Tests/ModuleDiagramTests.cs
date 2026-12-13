@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C7 Lab 7: docs/architecture/components.md shows exactly the API's modules. A module is a <c>{Name}Module</c> class in
+/// Docs/architecture/components.md shows exactly the API's modules. A module is a <c>{Name}Module</c> class in
 /// <c>HomeBuild.Api.Modules.{Name}</c> with a <c>Name</c> constant; its box in the diagram's <c>modules</c> subgraph has that ID.
 /// </summary>
 public sealed partial class ModuleDiagramTests
@@ -24,7 +24,7 @@ public sealed partial class ModuleDiagramTests
             .Select(m => $"{m.Type.FullName}: Name = {m.Name ?? "(none)"}");
 
         await Assert.That(ModuleClasses).IsNotEmpty();
-        await Assert.That(mismatched).IsEmpty().Because("each {Name}Module needs public const string Name = \"{Name}\" (C2's convention)");
+        await Assert.That(mismatched).IsEmpty().Because("each {Name}Module needs public const string Name = \"{Name}\"");
     }
 
     [Test]

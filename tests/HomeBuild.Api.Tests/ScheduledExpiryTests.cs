@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using HomeBuild.Api.Modules.Sales;
@@ -20,7 +19,7 @@ using Npgsql;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C9 Lab 5: a reservation's expiry arrives as a message from its one-time schedule (in memory here: <see cref="InMemoryReservationSchedules"/>
+/// A reservation's expiry arrives as a message from its one-time schedule (in memory here: <see cref="InMemoryReservationSchedules"/>
 /// delivers to the in-memory <c>homebuild-scheduled</c> queue, as EventBridge Scheduler would). The handler's clock is a
 /// <see cref="FakeTimeProvider"/>, moved past the hold's end only after the last HTTP call.
 /// </summary>

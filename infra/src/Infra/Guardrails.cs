@@ -11,7 +11,7 @@ using Constructs;
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 1: rules that hold for every environment, enforced at synthesis the way analysers enforce code rules.
+/// Rules that hold for every environment, enforced at synthesis the way analysers enforce code rules.
 /// An error annotation fails <c>cdk synth</c> (and <c>cdk deploy</c>) before anything reaches AWS.
 /// </summary>
 public static class Guardrails
@@ -27,7 +27,7 @@ public static class Guardrails
         Validations.Of(app).AddPlugins(new AwsSolutionsChecks(app));
     }
 
-    /// <summary>C12 Lab 4: one statement with exact actions, for where a CDK grant would add wildcards.</summary>
+    /// <summary>One statement with exact actions, for where a CDK grant would add wildcards.</summary>
     public static Amazon.CDK.AWS.IAM.PolicyStatement Allow(string[] actions, params string[] resources) =>
         new(new Amazon.CDK.AWS.IAM.PolicyStatementProps { Actions = actions, Resources = resources });
 
@@ -94,7 +94,7 @@ public static class Guardrails
         {
             if (node is CfnNatGateway)
             {
-                Annotations.Of(node).AddError("NAT gateway: HomeBuild runs without one (public subnets and gateway endpoints, Lab 2).");
+                Annotations.Of(node).AddError("NAT gateway: HomeBuild runs without one (public subnets and gateway endpoints).");
             }
         }
     }

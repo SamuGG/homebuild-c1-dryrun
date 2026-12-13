@@ -16,7 +16,7 @@ internal abstract record SnagOutcome
 {
     public sealed record Done(Snag Snag, SnagActor Actor) : SnagOutcome;
 
-    /// <summary>Not this caller's snag (another buyer, a site manager elsewhere): reported as not found (C4's BOLA).</summary>
+    /// <summary>Not this caller's snag (another buyer, a site manager elsewhere): reported as not found.</summary>
     public sealed record NotFound : SnagOutcome;
 
     /// <summary>The caller may see the snag but not do this (the other party's action, an internal note by a buyer).</summary>
@@ -25,12 +25,12 @@ internal abstract record SnagOutcome
     /// <summary>Not allowed from the snag's state, for anyone; or a required detail is missing.</summary>
     public sealed record Refused(string Reason) : SnagOutcome;
 
-    /// <summary>C10 Lab 4: the request names something that isn't this snag's (a photo key outside its prefix).</summary>
+    /// <summary>The request names something that isn't this snag's (a photo key outside its prefix).</summary>
     public sealed record Invalid(string Field, string Reason) : SnagOutcome;
 }
 
 /// <summary>
-/// C10 Lab 3: creating snags and moving them through <see cref="SnagLifecycle"/>. Each change locks the snag's row, applies
+/// Creating snags and moving them through <see cref="SnagLifecycle"/>. Each change locks the snag's row, applies
 /// the table, writes the timeline line, and (on Report) <c>SnagReported</c> to the outbox, in one transaction.
 /// </summary>
 internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantContext tenant, TimeProvider clock, SnagReminderScheduling reminders,
@@ -56,7 +56,7 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
     public async Task<SnagOutcome> CreateAsync(Handover handover, ClaimsPrincipal user, NewSnag body, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        // C10 Lab 5: the last day counts, by the London date (not the UTC date: 00:30 BST on the next day is still the last day in UTC).
+        // The last day counts, by the London date (not the UTC date: 00:30 BST on the next day is still the last day in UTC).
         if (!AftercareTime.InDefectsPeriod(handover.DefectsPeriodEndsOn, rulesClock.GetUtcNow()))
         {
             return new SnagOutcome.Invalid("defectsPeriod", string.Create(System.Globalization.CultureInfo.InvariantCulture,
@@ -103,7 +103,7 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
         var outcome = await MoveAsync(snagId, action, visitOn, user, cancellationToken);
         if (outcome is SnagOutcome.Done done)
         {
-            // After the commit (C9 Lab 5): a schedule never points at a change that rolled back.
+            // After the commit: a schedule never points at a change that rolled back.
             await reminders.AfterAsync(tenant.TenantId!.Value, done.Snag, action, cancellationToken);
         }
 
@@ -156,7 +156,7 @@ internal sealed class Snags(AftercareDbContext db, ISiteQueries sites, ITenantCo
             return Task.FromResult<SnagOutcome>(new SnagOutcome.Done(snag, actor));
         }, cancellationToken);
 
-    /// <summary>C10 Lab 4: a photo the caller uploaded with the POST we signed for this snag, added to the timeline.</summary>
+    /// <summary>A photo the caller uploaded with the POST we signed for this snag, added to the timeline.</summary>
     public async Task<SnagOutcome> AddPhotoAsync(Guid snagId, string key, ClaimsPrincipal user, CancellationToken cancellationToken) =>
         await LockedAsync(snagId, user, (snag, actor) =>
         {

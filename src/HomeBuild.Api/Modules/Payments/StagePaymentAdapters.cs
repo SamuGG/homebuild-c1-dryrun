@@ -12,7 +12,7 @@ internal sealed class CatalogueUnitPricing(ICatalogueQueries catalogue) : IUnitP
         await catalogue.FindPriceAndScheduleAsync(unitId, cancellationToken) is { } found ? new UnitPricing(found.Price, found.StageSchedule) : null;
 }
 
-/// <summary>The schedules registered as keyed services (C7 Lab 3).</summary>
+/// <summary>The schedules registered as keyed services.</summary>
 internal sealed class KeyedStageSchedules(IServiceProvider services) : IStageSchedules
 {
     public IStagePaymentSchedule Named(string key) => services.GetRequiredKeyedService<IStagePaymentSchedule>(key);

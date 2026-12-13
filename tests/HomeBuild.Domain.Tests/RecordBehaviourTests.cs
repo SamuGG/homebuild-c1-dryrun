@@ -1,6 +1,6 @@
 namespace HomeBuild.Domain.Tests;
 
-/// <summary>Lab 2 Break: what records do and don't give you.</summary>
+/// <summary>What records do and don't give you.</summary>
 public sealed class RecordBehaviourTests
 {
     private sealed record Brochure(string Title, List<string> Plots);

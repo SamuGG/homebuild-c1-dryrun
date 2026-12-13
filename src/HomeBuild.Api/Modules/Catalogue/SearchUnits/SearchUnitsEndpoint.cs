@@ -1,5 +1,3 @@
-using HomeBuild.Domain;
-
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +13,7 @@ internal static class SearchUnitsEndpoint
             .WithName("SearchUnits")
             .WithSummary("Search units by name and description (full text, English stemming)")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .AllowAnonymous() // C4 Lab 3: public catalogue read
+            .AllowAnonymous() // Public catalogue read
             .MapToApiVersion(1);
         return app;
     }

@@ -13,7 +13,7 @@ using Npgsql;
 namespace HomeBuild.Api.Modules.Extras;
 
 /// <summary>
-/// C10 Lab 1: <c>MilestoneCompleted</c> on <c>homebuild-extras</c>. Keeps Extras' copy of each unit's latest milestone and
+/// <c>MilestoneCompleted</c> on <c>homebuild-extras</c>. Keeps Extras' copy of each unit's latest milestone and
 /// version, and writes <c>ExtrasUnlocked</c> (only the extras this milestone opened) to Extras' outbox in the same transaction.
 /// Never asks Construction. A duplicate (the inbox key) or an older version (Card 27) changes nothing.
 /// </summary>
@@ -37,7 +37,7 @@ internal sealed partial class ExtrasConsumer(IServiceScopeFactory scopes, IQueue
         await base.ExecuteAsync(stoppingToken);
     }
 
-    /// <summary>Public for tests, which deliver messages directly (as C9's consumer tests do).</summary>
+    /// <summary>Public for tests, which deliver messages directly.</summary>
     public async Task<ExtrasOutcome> ProcessAsync(ReceivedMessage message, CancellationToken cancellationToken)
     {
         if (message.Type != MessageTypes.MilestoneCompleted)
@@ -67,7 +67,7 @@ internal sealed partial class ExtrasConsumer(IServiceScopeFactory scopes, IQueue
         var db = scope.ServiceProvider.GetRequiredService<ExtrasDbContext>();
         var outcome = await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
-            db.ChangeTracker.Clear(); // each attempt starts clean (C8 Lab 4)
+            db.ChangeTracker.Clear(); // each attempt starts clean
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
             var now = clock.GetUtcNow();
             if (message.MessageId != Guid.Empty)

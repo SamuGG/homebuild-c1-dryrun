@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Antiforgery;
 namespace HomeBuild.Web.Api;
 
 /// <summary>
-/// C5 Lab 7: the browser's JSON calls for an upload go to the web app (same origin, cookie session, antiforgery header),
+/// The browser's JSON calls for an upload go to the web app (same origin, cookie session, antiforgery header),
 /// which calls the API with the user's token. The file itself goes straight to S3.
 /// </summary>
 public static class FloorPlanEndpoints

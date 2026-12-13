@@ -3,12 +3,12 @@ using HomeBuild.Api.Modules.Sales;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 using Npgsql;
 
@@ -19,7 +19,7 @@ using TUnit.Core.Interfaces;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C6 Lab 3: one PostgreSQL 19 container per test session, shared by every test class through
+/// One PostgreSQL 19 container per test session, shared by every test class through
 /// <c>[ClassDataSource&lt;PostgresFixture&gt;(Shared = SharedType.PerTestSession)]</c>. Migrations run once, into a template
 /// database; each test gets its own copy (<see cref="NewDatabaseAsync"/>, CREATE DATABASE … TEMPLATE), so tests run in
 /// parallel without sharing data.
@@ -83,16 +83,16 @@ public sealed class PostgresFixture : IAsyncInitializer, IAsyncDisposable
         await idempotency.Database.MigrateAsync();
         await using var extras = new HomeBuild.Api.Modules.Extras.ExtrasDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Extras.ExtrasDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "extras")).UseSnakeCaseNamingConvention().Options);
-        await extras.Database.MigrateAsync(); // C10 Lab 1
+        await extras.Database.MigrateAsync();
         await using var aftercare = new HomeBuild.Api.Modules.Aftercare.AftercareDbContext(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Aftercare.AftercareDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "aftercare")).UseSnakeCaseNamingConvention().Options);
-        await aftercare.Database.MigrateAsync(); // C10 Lab 3
-        // C4 Lab 5: the test users' memberships, all in the demo tenant.
+        await aftercare.Database.MigrateAsync();
+        // The test users' memberships, all in the demo tenant.
         tenancy.Memberships.AddRange(TestTokens.Members.Select(sub => new HomeBuild.Api.Tenancy.TenantMembership { Sub = sub, TenantId = HomeBuild.Api.Tenancy.Tenants.Demo }));
         await tenancy.SaveChangesAsync();
     }
 
-    // C3 Lab 7: the API runs as homebuild_app, which owns nothing, so row-level security applies to it. The migration creates the
+    // The API runs as homebuild_app, which owns nothing, so row-level security applies to it. The migration creates the
     // role NOLOGIN; the test gives it LOGIN and a password made up here (the role is cluster-wide, so once per container).
     private readonly string _appPassword = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
     private readonly SemaphoreSlim _appLogin = new(1, 1);
@@ -143,13 +143,13 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
         {
             ["ConnectionStrings:HomeBuild"] = AppConnectionString,
             ["Cognito:AllowedClientIds:0"] = TestTokens.ClientId,
-            // C8 Lab 1: no test sees a real Stripe key; IStripeClient is replaced by StubStripe where a test needs it.
+            // No test sees a real Stripe key; IStripeClient is replaced by StubStripe where a test needs it.
             ["Payments:SecretKey"] = "",
             ["Payments:PublishableKey"] = "",
             ["Payments:WebhookSecret"] = "",
             ["Payments:WebBaseUrl"] = "https://web.homebuild.test/",
         }));
-        // C9 Lab 2: the API's user-secrets reach the test host too. Without these, a developer's real topic got every test's
+        // The API's user-secrets reach the test host too. Without these, a developer's real topic got every test's
         // events (two test MilestoneCompleted messages reached homebuild-payments). Tests use the in-memory bus; real AWS
         // tests opt in and build their own clients. As settings, not the collection above, so a test's own UseSetting wins.
         foreach (var key in new[] { "Messaging:TopicArn", "Messaging:RoleArn", "Messaging:PaymentsQueueUrl", "Messaging:ExtrasQueueUrl", "Storage:BucketName", "Storage:UploadRoleArn",
@@ -158,16 +158,16 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
             builder.UseSetting(key, "");
         }
 
-        // C9 Lab 2: the outbox relays poll every second. In every test host at once they held pooled connections past
+        // The outbox relays poll every second. In every test host at once they held pooled connections past
         // max_connections (53300) and showed up in tests that count commands, so they are off unless a test turns them on
         // (OutboxTests.RelayOn) to follow a message end to end.
         builder.UseSetting("Messaging:RelayEnabled", "false");
 
-        // C11 Lab 5: the readiness checks run on a schedule and query every schema's migration history; in a test that
+        // The readiness checks run on a schedule and query every schema's migration history; in a test that
         // counts commands they showed up (CI: "8 queries"). Not within a test's lifetime unless it sets its own (HealthTests).
         builder.UseSetting("Health:Delay", "01:00:00");
 
-        // C4 Lab 3: validate tokens from the test issuer instead of Cognito's (no metadata download).
+        // Validate tokens from the test issuer instead of Cognito's (no metadata download).
         builder.ConfigureTestServices(services => services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
         {
             o.Authority = null;
@@ -176,7 +176,7 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
             o.TokenValidationParameters.ValidIssuer = TestTokens.Issuer;
             o.TokenValidationParameters.IssuerSigningKey = TestTokens.Key;
         }));
-        // C6 Lab 3: [AsBuyer]/[AsStaff] users. The test server keeps the test's execution context, so the handler can see
+        // [AsBuyer]/[AsStaff] users. The test server keeps the test's execution context, so the handler can see
         // which test is running; tests without the attribute fall through to real JWT validation.
         builder.UseTestServer(o => o.PreserveExecutionContext = true);
         builder.ConfigureTestServices(services =>
@@ -192,7 +192,7 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
         configure?.Invoke(builder);
     }
 
-    /// <summary>C8 Lab 3: like a well-behaved client, every POST gets a fresh Idempotency-Key unless the test sets one (or opts out).</summary>
+    /// <summary>Like a well-behaved client, every POST gets a fresh Idempotency-Key unless the test sets one (or opts out).</summary>
 
     public new HttpClient CreateClient() => CreateClient(ClientOptions);
 
@@ -207,12 +207,12 @@ public sealed class ApiFactory(string connectionString, string appConnectionStri
     {
         base.ConfigureClient(client);
         client.DefaultRequestHeaders.Add("X-Tenant-Id", HomeBuild.Api.Tenancy.Tenants.Demo.ToString());
-        // C4 Lab 3: clients are signed in as a sales agent unless a test sets its own Authorization header.
+        // Clients are signed in as a sales agent unless a test sets its own Authorization header.
         client.DefaultRequestHeaders.Authorization = new("Bearer", TestTokens.Access("sales-agent"));
     }
 }
 
-/// <summary>C8 Lab 3: adds a fresh Idempotency-Key to each POST that has none, unless <see cref="Omit"/> is set on the request.</summary>
+/// <summary>Adds a fresh Idempotency-Key to each POST that has none, unless <see cref="Omit"/> is set on the request.</summary>
 public sealed class IdempotencyKeys : DelegatingHandler
 {
     public static readonly HttpRequestOptionsKey<bool> Omit = new("omit-idempotency-key");

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C8 Lab 5: two API instances over the local database, trusting a throwaway signing key and webhook secret (as CI trusts
+# Two API instances over the local database, trusting a throwaway signing key and webhook secret (as CI trusts
 # the user-jwts key). Stripe calls go to a closed local port (Payments__ApiBase): no scenario reaches Stripe. Writes RACE_* to the env file in $1 (outside the repository) for the race script; logs go next to it.
 #   tools/RaceScript/start-instances.sh /path/outside/repo/race.env
 set -euo pipefail

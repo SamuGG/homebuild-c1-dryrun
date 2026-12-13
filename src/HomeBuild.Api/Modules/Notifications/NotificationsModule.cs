@@ -16,9 +16,8 @@ using Microsoft.Extensions.Options;
 namespace HomeBuild.Api.Modules.Notifications;
 
 /// <summary>
-/// C9 Lab 6: notifications are written by the <c>homebuild-notifications</c> Lambda to S3, one object per message under
-/// <c>notifications/{tenantId}/units/{unitId}/</c> (it replaced C7's in-process stub). The API only reads them for My Home.
-/// C10 adds email from the same function.
+/// Notifications are written by the <c>homebuild-notifications</c> Lambda to S3, one object per message under
+/// <c>notifications/{tenantId}/units/{unitId}/</c>. The API only reads them for My Home.
 /// </summary>
 internal static class NotificationsModule
 {
@@ -93,7 +92,7 @@ internal sealed class S3NotificationReader(IConfiguration configuration, IOption
             using var document = await JsonDocument.ParseAsync(response.ResponseStream, cancellationToken: cancellationToken);
             if (!BuyerWords.IsForBuyer(document.RootElement))
             {
-                continue; // C10 Lab 5: the site manager's reminders are stored by unit too, but aren't the buyer's to read
+                continue; // The site manager's reminders are stored by unit too, but aren't the buyer's to read
             }
 
             result.Add(BuyerWords.For(unitId.Value, document.RootElement, item.LastModified ?? DateTime.UtcNow));
@@ -131,7 +130,7 @@ internal static class BuyerWords
             "MilestoneCompleted" => Milestones.GetValueOrDefault(e.GetProperty("milestone").GetString() ?? "", "Building work has moved on"),
             "ContractIssued" => "Your contract is ready",
             "ReservationExpired" => "Your reservation has expired",
-            // C10 Labs 1 and 2: the "case" the doc asks the notifications function to gain.
+            // The "case" the doc asks the notifications function to gain.
             "ExtrasUnlocked" => $"New extras are open for your home: {string.Join(", ", e.GetProperty("extras").EnumerateArray().Select(x => x.GetString()))}",
             "ExtrasPaid" => $"Thank you: your extras are paid ({string.Join(", ", e.GetProperty("extras").EnumerateArray().Select(x => x.GetString()))})",
             "SnagVisitTomorrow" => $"Reminder: we're visiting tomorrow ({e.GetProperty("visitOn").GetString()}) about your snag: {e.GetProperty("area").GetString()}",

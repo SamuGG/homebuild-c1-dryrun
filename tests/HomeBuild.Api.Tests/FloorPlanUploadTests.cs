@@ -1,16 +1,14 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 
 using HomeBuild.Api.Modules.Catalogue.FloorPlans;
 
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C5 Lab 7 acceptance tests. The S3 limits need the real bucket: opt-in with HOMEBUILD_AWS_TESTS=1, AWS credentials, and the
+/// Floor-plan upload. The S3 limits need the real bucket: opt-in with HOMEBUILD_AWS_TESTS=1, AWS credentials, and the
 /// API's user-secrets Storage:BucketName / Storage:UploadRoleArn. The tenant check happens before any AWS call, so it runs in CI.
 /// </summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]

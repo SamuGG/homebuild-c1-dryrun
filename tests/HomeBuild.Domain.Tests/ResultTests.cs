@@ -1,6 +1,6 @@
 namespace HomeBuild.Domain.Tests;
 
-/// <summary>Lab 3 acceptance tests: business outcomes are results; programming errors still throw.</summary>
+/// <summary>Business outcomes are results; programming errors still throw.</summary>
 public sealed class ResultTests
 {
     [Test]

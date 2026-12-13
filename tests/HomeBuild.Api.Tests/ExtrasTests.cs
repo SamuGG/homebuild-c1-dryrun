@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using HomeBuild.Api.Modules.Extras;
@@ -15,7 +14,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C10 Lab 1: extras open and close with milestones, from MilestoneCompleted on Extras' own queue.</summary>
+/// <summary>Extras open and close with milestones, from MilestoneCompleted on Extras' own queue.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ExtrasTests(PostgresFixture postgres)
 {
@@ -74,7 +73,7 @@ public sealed class ExtrasTests(PostgresFixture postgres)
     }
 
     /// <summary>
-    /// Found on the real queue (C10 Lab 1 quick win): Foundations and Frame completed a second apart reached the consumer together,
+    /// Found on the real queue: Foundations and Frame completed a second apart reached the consumer together,
     /// both inserted the unit's first progress row, and the loser's 23505 was taken for a duplicate, so Frame was lost.
     /// A conflict that isn't the inbox key must throw, so SQS redelivers; the redelivery then applies.
     /// </summary>
@@ -190,7 +189,7 @@ public sealed class ExtrasTests(PostgresFixture postgres)
         Console.WriteLine($"BUYER {string.Join(", ", open.Select(e => e.GetProperty("name").GetString()))}");
         await Assert.That(open.Select(e => e.GetProperty("name").GetString())).Contains("Solar panels");
 
-        // Another buyer can't see this home's extras (C4's BOLA): not found.
+        // Another buyer can't see this home's extras: not found.
         using var other = api.CreateClient();
         other.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Access("buyer", TestTokens.OtherBuyer));
         using var theirs = await other.GetAsync($"/v2/reservations/{reservation}/extras", cancellationToken);

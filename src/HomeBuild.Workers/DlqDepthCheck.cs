@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 namespace HomeBuild.Workers;
 
 /// <summary>
-/// C9 Lab 4: logs each consumer's DLQ depth every five minutes, as a warning when it isn't empty. C14 turns it into an alarm.
-/// The worker role may read the contracts DLQ's attributes and nothing else of it (Lab 1).
+/// Logs each consumer's DLQ depth every five minutes, as a warning when it isn't empty.
+/// The worker role may read the contracts DLQ's attributes and nothing else of it.
 /// </summary>
 internal sealed partial class DlqDepthCheck(IQueueClient queues, IOptions<ContractOptions> options, TimeProvider clock, ILogger<DlqDepthCheck> logger) : BackgroundService
 {

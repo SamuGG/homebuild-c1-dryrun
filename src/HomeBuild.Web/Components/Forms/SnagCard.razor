@@ -2,7 +2,7 @@
 @inject IAftercareClient Aftercare
 @inject NavigationManager Navigation
 
-@* C10 Lab 3: one snag, its timeline, and the actions the API says this party may take next (from the transition table). *@
+@* One snag, its timeline, and the actions the API says this party may take next (from the transition table). *@
 <li class="rounded border border-brand-100 p-3" data-testid="snag-@Snag.Id">
     <p><span class="font-medium">@Snag.Area</span>: @Snag.Description <span class="text-ink-muted">(@Snag.Severity)</span>
         <Badge Tone="@(Snag.State is "Closed" or "SnagConfirmed" ? BadgeTone.Success : BadgeTone.Neutral)">@Label(Snag.State)</Badge>

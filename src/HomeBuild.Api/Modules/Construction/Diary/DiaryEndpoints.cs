@@ -5,13 +5,13 @@ using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Construction.Diary;
 
-/// <summary>C7 Lab 4: the site diary. Assigned site managers write it; they and admins read it.</summary>
+/// <summary>The site diary. Assigned site managers write it; they and admins read it.</summary>
 internal static class DiaryEndpoints
 {
     public const string PhotoContentType = "image/jpeg";

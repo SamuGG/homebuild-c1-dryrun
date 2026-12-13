@@ -1,10 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C4 Lab 4: BOLA. A buyer can't read another buyer's reservation, and can't tell that it exists.</summary>
+/// <summary>BOLA. A buyer can't read another buyer's reservation, and can't tell that it exists.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class OwnershipTests(PostgresFixture postgres)
 {

@@ -13,7 +13,7 @@ internal static class GetDepositEndpoint
     {
         app.MapGet("/reservations/{reservationId}/deposit", GetDeposit)
             .WithName("GetDeposit")
-            .WithSummary("A reservation's deposit and payments (C8 fills in the payments)")
+            .WithSummary("A reservation's deposit and payments")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .RequireAuthorization(Policies.CanReadDeposits);
         return app;

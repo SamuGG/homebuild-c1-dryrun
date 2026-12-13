@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace HomeBuild.Api.Modules.Payments.ListOverdue;
 
-/// <summary>C7 Lab 6: overdue stage payments (admin), through the Payments core's use case.</summary>
+/// <summary>Overdue stage payments (admin), through the Payments core's use case.</summary>
 internal static class ListOverdueEndpoint
 {
     public static IEndpointRouteBuilder MapListOverdue(this IEndpointRouteBuilder app)

@@ -3,9 +3,9 @@ using System.Globalization;
 namespace HomeBuild.Api.Modules.Payments.Reconciliation;
 
 /// <summary>
-/// C8 Lab 6: <c>dotnet run --project src/HomeBuild.Api -- reconcile --from 2026-12-05 --to 2026-12-05 [--out file.csv]</c>.
+/// <c>dotnet run --project src/HomeBuild.Api -- reconcile --from 2026-12-05 --to 2026-12-05 [--out file.csv]</c>.
 /// Dates are UTC days, both inclusive. Writes the CSV and logs the counts per kind. Exit code 0: no mismatches; 2: some
-/// (so C9's schedule can alarm on it); 1: bad arguments.
+/// (so the schedule can alarm on it); 1: bad arguments.
 /// </summary>
 internal static partial class ReconcileCommand
 {

@@ -1,7 +1,7 @@
 namespace HomeBuild.Domain.Aftercare;
 
 /// <summary>
-/// C10 Lab 5: the aftercare time rules. Everything is decided on London dates and London wall-clock times, never by adding
+/// The aftercare time rules. Everything is decided on London dates and London wall-clock times, never by adding
 /// hours to an instant: a working day is a date, and "the same local time" two working days later is a wall-clock time.
 /// The caller passes the instant in (from <see cref="TimeProvider"/>); nothing here reads the clock.
 /// </summary>

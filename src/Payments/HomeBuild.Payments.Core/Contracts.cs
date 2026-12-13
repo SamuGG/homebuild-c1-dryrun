@@ -2,7 +2,7 @@ using HomeBuild.Domain;
 
 namespace HomeBuild.Payments;
 
-// C6 Lab 4: the Payments module's public surface. Everything else in the module is internal.
+// The Payments module's public surface. Everything else in the module is internal.
 
 /// <summary>Pay the deposit of a held reservation.</summary>
 public sealed record PayDeposit(ReservationId ReservationId, Money Amount, string IdempotencyKey);
@@ -19,26 +19,26 @@ public sealed record AlreadyPaid(ReservationId ReservationId) : PayDepositResult
 
 public sealed record PaymentDeclined(string Reason) : PayDepositResult;
 
-/// <summary>The port to a payment provider (Stripe in C8). Implemented by HomeBuild.Payments.Infrastructure.</summary>
+/// <summary>The port to a payment provider (Stripe). Implemented by HomeBuild.Payments.Infrastructure.</summary>
 public interface IPaymentGateway
 {
     Task<GatewayCharge> ChargeAsync(Money amount, string idempotencyKey, CancellationToken cancellationToken);
 
-    /// <summary>C8 Lab 1: a hosted payment page for a deposit. The outcome arrives later by webhook (Lab 2).</summary>
+    /// <summary>A hosted payment page for a deposit. The outcome arrives later by webhook.</summary>
     Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken);
 
     /// <summary>
-    /// C10 Lab 2: a hosted payment page with one line per item (a basket of extras), at the prices given. The outcome
+    /// A hosted payment page with one line per item (a basket of extras), at the prices given. The outcome
     /// arrives by webhook, like a deposit's.
     /// </summary>
     Task<CheckoutSession> CreateLineItemCheckoutSessionAsync(LineItemCheckoutRequest request, CancellationToken cancellationToken);
 
-    /// <summary>C8 Lab 5: refunds a payment (a late deposit). Returns the provider's refund ID.</summary>
+    /// <summary>Refunds a payment (a late deposit). Returns the provider's refund ID.</summary>
     Task<string> RefundAsync(RefundRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>
-/// C8 Lab 5: a refund of one Checkout Session's payment. The key is per session, so a retried call (a redelivered event, a
+/// A refund of one Checkout Session's payment. The key is per session, so a retried call (a redelivered event, a
 /// second instance) returns the first refund instead of making another.
 /// </summary>
 public sealed record RefundRequest(string SessionId, string PaymentIntentId, long AmountMinor)
@@ -59,17 +59,17 @@ public sealed record CheckoutSessionRequest(
     DateTimeOffset ExpiresAt)
 {
     /// <summary>
-    /// C8 Lab 3: passed to Stripe so a retried call returns the first session. Stripe refuses a key reused with different
+    /// Passed to Stripe so a retried call returns the first session. Stripe refuses a key reused with different
     /// parameters, so the key covers everything that can change: the reservation and <see cref="ExpiresAt"/>.
     /// </summary>
     public string IdempotencyKey => $"deposit-session:{ReservationId.Value}:{ExpiresAt.ToUnixTimeSeconds()}";
 }
 
-/// <summary>C10 Lab 2: one line on the Checkout page: a name, a quantity and the unit price in minor units.</summary>
+/// <summary>One line on the Checkout page: a name, a quantity and the unit price in minor units.</summary>
 public sealed record CheckoutLine(string Name, long Quantity, long UnitAmountMinor);
 
 /// <summary>
-/// C10 Lab 2: a Checkout Session with several lines. <paramref name="Kind"/> and <paramref name="Metadata"/> go into the
+/// A Checkout Session with several lines. <paramref name="Kind"/> and <paramref name="Metadata"/> go into the
 /// session's metadata so the webhook knows what was paid for; <paramref name="ReferenceId"/> is its client reference.
 /// <paramref name="IdempotencyKey"/> is the caller's: it must cover everything that can change between attempts.
 /// </summary>

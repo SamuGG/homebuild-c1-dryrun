@@ -9,7 +9,7 @@ using HomeBuild.Messaging.Contracts;
 
 namespace HomeBuild.Messaging;
 
-/// <summary>C9 Lab 2: a received message. <see cref="MessageId"/> is the outbox row's ID (the <c>message_id</c> attribute), not SQS's.</summary>
+/// <summary>A received message. <see cref="MessageId"/> is the outbox row's ID (the <c>message_id</c> attribute), not SQS's.</summary>
 public sealed record ReceivedMessage(string ReceiptHandle, Guid MessageId, string Type, string Body, int ReceiveCount);
 
 /// <summary>The SQS operations a consumer uses, so CI can run consumers on the in-memory bus.</summary>
@@ -21,7 +21,7 @@ public interface IQueueClient
 
     Task ChangeVisibilityAsync(string queue, string receiptHandle, TimeSpan visibility, CancellationToken cancellationToken);
 
-    /// <summary>C9 Lab 4: ApproximateNumberOfMessages (lags by up to a minute on SQS).</summary>
+    /// <summary>ApproximateNumberOfMessages (lags by up to a minute on SQS).</summary>
     Task<int> ApproximateDepthAsync(string queue, CancellationToken cancellationToken);
 }
 
@@ -63,7 +63,7 @@ public sealed class SqsQueueClient(MessagingOptions options) : IQueueClient, IDi
 }
 
 /// <summary>
-/// C9 Lab 2: SNS and SQS in memory, for tests and CI. Routes by type as the stack's filter policies do (docs/messaging.md).
+/// SNS and SQS in memory, for tests and CI. Routes by type as the stack's filter policies do (docs/messaging.md).
 /// A received message is in flight until deleted; changing its visibility hides it for that long, then returns it (0: at once).
 /// As the stack's redrive policy: a message received more than <see cref="MaxReceiveCount"/> times moves to <c>{queue}-dlq</c>.
 /// Queues are named <c>homebuild-{name}</c> as in AWS.
@@ -76,10 +76,10 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
         [MessageTypes.MilestoneCompleted] = ["homebuild-payments", "homebuild-notifications", "homebuild-extras"],
         [MessageTypes.ContractIssued] = ["homebuild-notifications"],
         [MessageTypes.ReservationExpired] = ["homebuild-notifications"],
-        [MessageTypes.ExtrasUnlocked] = ["homebuild-notifications"], // C10 Lab 1
-        [MessageTypes.ExtrasPaid] = ["homebuild-notifications"], // C10 Lab 2
-        [MessageTypes.SnagAcknowledgementOverdue] = ["homebuild-notifications"], // C10 Lab 5
-        [MessageTypes.SnagVisitTomorrow] = ["homebuild-notifications"], // C10 Lab 5
+        [MessageTypes.ExtrasUnlocked] = ["homebuild-notifications"],
+        [MessageTypes.ExtrasPaid] = ["homebuild-notifications"],
+        [MessageTypes.SnagAcknowledgementOverdue] = ["homebuild-notifications"],
+        [MessageTypes.SnagVisitTomorrow] = ["homebuild-notifications"],
     };
 
     private readonly ConcurrentDictionary<string, Channel<Envelope>> queues = new();
@@ -114,7 +114,7 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
     /// <summary>Every publish, in order, duplicates included.</summary>
     public IReadOnlyCollection<(Guid MessageId, string Type, string Payload)> Published => published;
 
-    /// <summary>C9 Lab 5: a message sent straight to a queue with no attributes, as EventBridge Scheduler's SQS target does.</summary>
+    /// <summary>A message sent straight to a queue with no attributes, as EventBridge Scheduler's SQS target does.</summary>
     public void Send(string queue, string body) => Queue(queue).Writer.TryWrite(new Envelope(Guid.Empty, "", body, 0));
 
     public Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken)

@@ -21,7 +21,7 @@ internal static class CancelReservationEndpoint
     static async Task<Results<NoContent, NotFound, ForbidHttpResult, Conflict<ProblemDetails>>> Cancel(
         ReservationId reservationId, SalesDbContext db, ReservationScheduling schedules, IAuthorizationService authorization, HttpContext http, CancellationToken cancellationToken)
     {
-        // C4 Lab 4: not found and not yours look the same (404).
+        // Not found and not yours look the same (404).
         if (await db.Reservations.FindAsync([reservationId], cancellationToken) is not { } reservation
             || !(await authorization.AuthorizeAsync(http.User, reservation, ReservationOperations.Cancel)).Succeeded)
         {
@@ -48,7 +48,7 @@ internal static class CancelReservationEndpoint
 
         (await db.Units.FindAsync([reservation.UnitId], cancellationToken))?.Release();
         await db.SaveChangesAsync(cancellationToken);
-        await schedules.DeleteExpiryAsync(reservationId, cancellationToken); // C9 Lab 5: after the commit, best-effort
+        await schedules.DeleteExpiryAsync(reservationId, cancellationToken); // After the commit, best-effort
         return TypedResults.NoContent();
     }
 }

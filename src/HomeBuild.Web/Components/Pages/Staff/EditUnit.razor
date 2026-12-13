@@ -35,7 +35,7 @@ else
     </EditForm>
 
     <h2 class="mt-8 mb-2 text-xl font-semibold">Floor plan</h2>
-    @* Not an EditForm: the JS module posts the file straight to S3 (C5 Lab 7). *@
+    @* Not an EditForm: the JS module posts the file straight to S3. *@
     <form data-floor-plan="staff/units/@Id/floor-plan" data-enhance="false" class="space-y-2">
         <AntiforgeryToken />
         <label for="floor-plan" class="block font-medium">PDF, up to 10 MB</label>

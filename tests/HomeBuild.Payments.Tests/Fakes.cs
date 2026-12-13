@@ -5,7 +5,7 @@ using HomeBuild.Domain.Construction;
 
 namespace HomeBuild.Payments.Tests;
 
-/// <summary>C7 Lab 6: the fake gateway the core's tests use until C8's Stripe adapter. Counts charges; can decline.</summary>
+/// <summary>The fake gateway the core's tests use until the Stripe adapter. Counts charges; can decline.</summary>
 public sealed class FakePaymentGateway(string? declineReason = null) : IPaymentGateway
 {
     public int Charges { get; private set; }

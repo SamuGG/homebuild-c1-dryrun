@@ -1,7 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
-
-using Npgsql;
 
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Api.Modules.Sales;
@@ -10,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 4 acceptance tests.</summary>
+/// <summary>Query performance over the seeded volume.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class PerformanceTests(PostgresFixture postgres)
 {

@@ -1,12 +1,11 @@
 using HomeBuild.Domain;
-using HomeBuild.Payments;
 using HomeBuild.Payments.Infrastructure;
 
 using Microsoft.Extensions.Time.Testing;
 
 namespace HomeBuild.Payments.Tests;
 
-/// <summary>C6 Lab 4: the Payments core's rule, through its public contracts: a deposit is paid once.</summary>
+/// <summary>The Payments core's rule, through its public contracts: a deposit is paid once.</summary>
 public sealed class DepositPaymentTests
 {
     private sealed class FakeGateway : IPaymentGateway

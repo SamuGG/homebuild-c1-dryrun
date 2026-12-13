@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 
 namespace HomeBuild.Web.Api;
 
@@ -8,11 +7,11 @@ public sealed record HandoverPack(Guid UnitId, Guid ReservationId, DateTimeOffse
 
 public sealed record SnagTimelineEntry(Guid Id, DateTimeOffset At, string Kind, string Actor, string? From, string? To, string? Text);
 
-/// <summary>C10 Lab 3: a snag as the API shows the caller's party (the buyer's never has internal notes).</summary>
+/// <summary>A snag as the API shows the caller's party (the buyer's never has internal notes).</summary>
 public sealed record SnagView(Guid Id, string Area, string Description, string Severity, string State, DateOnly? VisitOn,
     IReadOnlyList<SnagTimelineEntry> Timeline, IReadOnlyList<string> Actions, Guid? UnitId = null);
 
-/// <summary>C10 Lab 3: handover and snags.</summary>
+/// <summary>Handover and snags.</summary>
 public interface IAftercareClient
 {
     Task<HandoverPack?> GetHandoverAsync(Guid reservationId, CancellationToken cancellationToken);

@@ -10,7 +10,7 @@ using TUnit.Playwright;
 namespace HomeBuild.E2E.Tests;
 
 /// <summary>
-/// C10 Lab 6: Phases 3 and 4 end to end, against the running system (API, web app, worker host, real SQS, SNS and S3). Each
+/// Phases 3 and 4 end to end, against the running system (API, web app, worker host, real SQS, SNS and S3). Each
 /// journey sets up its own data on its own unit and waits for states (reloading the static page until it shows one), never for a
 /// fixed time. Payment stops at Stripe's hosted page; a signed test webhook stands in for the card.
 /// </summary>

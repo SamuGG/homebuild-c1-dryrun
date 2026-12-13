@@ -1,6 +1,5 @@
 using System.Text.Json.Serialization;
 
-using Amazon.Lambda.Core;
 using Amazon.Lambda.RuntimeSupport;
 using Amazon.Lambda.Serialization.SystemTextJson;
 using Amazon.Lambda.SQSEvents;
@@ -9,9 +8,9 @@ using Amazon.S3.Model;
 
 using HomeBuild.Notifications.Lambda;
 
-// C9 Lab 6: a custom runtime (provided.al2023), so the function runs its own bootstrap loop. Clients are created once, outside
+// A custom runtime (provided.al2023), so the function runs its own bootstrap loop. Clients are created once, outside
 // the handler, and reused by every invocation of this instance.
-// C11 Lab 2: NOTIFICATIONS_STORE=console runs the image outside Lambda (under the Runtime Interface Emulator) with no AWS
+// NOTIFICATIONS_STORE=console runs the image outside Lambda (under the Runtime Interface Emulator) with no AWS
 // credentials: each notification is written to standard output instead of S3. In Lambda the variable is unset.
 INotificationStore store;
 if (Environment.GetEnvironmentVariable("NOTIFICATIONS_STORE") == "console")
@@ -50,7 +49,7 @@ namespace HomeBuild.Notifications.Lambda
             s3.PutObjectAsync(new PutObjectRequest { BucketName = bucket, Key = key, ContentBody = json, ContentType = "application/json" }, cancellationToken);
     }
 
-    /// <summary>C11 Lab 2: for the local image test only (see Program).</summary>
+    /// <summary>For the local image test only (see Program).</summary>
     internal sealed class ConsoleNotificationStore : INotificationStore
     {
         public Task PutAsync(string key, string json, CancellationToken cancellationToken) =>

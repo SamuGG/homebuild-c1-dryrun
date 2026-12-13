@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Web.Tests;
 
 /// <summary>
-/// C5 Lab 5 regression: a form post reaches the API with the signed-in user's access token, through the real
+/// Regression: a form post reaches the API with the signed-in user's access token, through the real
 /// ReservationsClient, UserApi, AccessTokenHandler and the request's saved tokens (only the API's HTTP endpoint is faked).
 /// </summary>
 public sealed class ApiTokenTests

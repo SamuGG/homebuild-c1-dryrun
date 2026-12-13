@@ -14,8 +14,8 @@ using Microsoft.Extensions.Options;
 namespace HomeBuild.Api.Health;
 
 /// <summary>
-/// C11 Lab 5: what the API needs to do useful work. The database is reachable and every context's migrations are applied
-/// (the app never migrates itself, C3); the queues it consumes answer. Each check has a short timeout and runs on the
+/// What the API needs to do useful work. The database is reachable and every context's migrations are applied
+/// (the app never migrates itself); the queues it consumes answer. Each check has a short timeout and runs on the
 /// publisher's schedule, so a probe never waits on a dependency. Nothing here is ever tagged for liveness.
 /// </summary>
 internal static class ReadinessChecks

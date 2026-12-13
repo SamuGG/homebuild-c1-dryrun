@@ -20,7 +20,7 @@ public enum SnagActor
 }
 
 /// <summary>
-/// C10 Lab 3: a snag's state. Closed: only this assembly can add a state, so a switch over it is exhaustive. The allowed
+/// A snag's state. Closed: only this assembly can add a state, so a switch over it is exhaustive. The allowed
 /// moves between states are <see cref="SnagLifecycle.Transitions"/>, not methods on each state, so the table the tests
 /// read is the one the code runs.
 /// </summary>
@@ -60,7 +60,7 @@ public sealed record SnagWrongActor(SnagState From, SnagAction Action, SnagActor
 
 public union SnagTransitionResult(SnagMoved, SnagActionNotAllowed, SnagWrongActor);
 
-/// <summary>C10 Lab 3: the snag lifecycle as a table. The actor in a row performs the transition into its new state.</summary>
+/// <summary>The snag lifecycle as a table. The actor in a row performs the transition into its new state.</summary>
 public static class SnagLifecycle
 {
     public static readonly IReadOnlyList<SnagTransition> Transitions =

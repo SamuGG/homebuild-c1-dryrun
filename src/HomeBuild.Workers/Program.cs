@@ -6,13 +6,13 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-// C9 Lab 3: the worker host. Its own user-secrets: ConnectionStrings:HomeBuild as homebuild_app (never the owner),
+// The worker host. Its own user-secrets: ConnectionStrings:HomeBuild as homebuild_app (never the owner),
 // Messaging:TopicArn and Messaging:RoleArn (homebuild-worker-contracts, to publish ContractIssued from its outbox),
 // Contracts:QueueUrl, Contracts:BucketName and Contracts:RoleArn.
-// C11 Lab 1: a slim web host (was Host.CreateApplicationBuilder), so the image runs on the aspnet base and answers /alive.
+// A slim web host (was Host.CreateApplicationBuilder), so the image runs on the aspnet base and answers /alive.
 var builder = WebApplication.CreateSlimBuilder(args);
-builder.AddServiceDefaults(); // C11 Lab 3; Lab 5: /alive and /ready
-// C11 Lab 5: ready when the contracts schema is migrated and the queue answers; the consumer waits for it.
+builder.AddServiceDefaults(); // /alive and /ready
+// Ready when the contracts schema is migrated and the queue answers; the consumer waits for it.
 builder.Services.AddHealthChecks()
     .AddReadinessCheck("database", async (sp, ct) =>
     {
@@ -42,13 +42,13 @@ builder.Services.AddSingleton<IContractDocuments>(sp => string.IsNullOrEmpty(sp.
 builder.Services.AddSingleton<ContractConsumer>();
 builder.Services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<ContractConsumer>());
 builder.Services.AddOutboxRelay<ContractsDbContext>();
-builder.Services.AddSingleton<IHostedService, HomeBuild.Workers.DlqDepthCheck>(); // Lab 4
+builder.Services.AddSingleton<IHostedService, HomeBuild.Workers.DlqDepthCheck>();
 
 // Graceful shutdown: in-flight messages finish within this; buffered ones are released at once.
 builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(30));
 
 var app = builder.Build();
-app.MapDefaultEndpoints(); // C11 Lab 5
+app.MapDefaultEndpoints();
 await app.RunAsync();
 
 public partial class Program;

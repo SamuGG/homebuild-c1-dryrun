@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Construction;
 
-/// <summary>C7 Lab 1: what other modules may ask Construction about a unit's build (Sales' buyer view asks).</summary>
+/// <summary>What other modules may ask Construction about a unit's build (Sales' buyer view asks).</summary>
 public interface IBuildProgressQueries
 {
     Task<IReadOnlyDictionary<UnitId, BuildStage>> StagesAsync(IReadOnlyCollection<UnitId> unitIds, CancellationToken cancellationToken);

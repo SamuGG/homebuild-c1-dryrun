@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Catalogue.ListPriceChanges;
 
-/// <summary>C7 Lab 6: a development's units whose price has changed, from the history the edit records. A plain slice.</summary>
+/// <summary>A development's units whose price has changed, from the history the edit records. A plain slice.</summary>
 internal static class ListPriceChangesEndpoint
 {
     public static IEndpointRouteBuilder MapListPriceChanges(this IEndpointRouteBuilder app)

@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Modules.Aftercare;
 
-/// <summary>C10 Lab 3: the unit's site manager completes the handover checklist; the buyer reads the handover pack in My Home.</summary>
+/// <summary>The unit's site manager completes the handover checklist; the buyer reads the handover pack in My Home.</summary>
 internal static class HandoverEndpoints
 {
     /// <summary>Every item must be done before a home is handed over.</summary>
@@ -40,7 +40,7 @@ internal static class HandoverEndpoints
         UnitId unitId, CompleteHandover body, ClaimsPrincipal user, ISiteQueries sites, IReservationQueries reservations, ITenantContext tenant,
         AftercareDbContext db, IOptions<AftercareOptions> options, TimeProvider clock, CancellationToken cancellationToken)
     {
-        // C4's BOLA: only the site manager of the unit's development; anyone else is told the unit isn't there.
+        // the BOLA: only the site manager of the unit's development; anyone else is told the unit isn't there.
         var sub = user.FindFirstValue("sub") ?? "";
         if (await sites.DevelopmentOfAsync(unitId, cancellationToken) is not { } development || !await sites.ManagesAsync(sub, development, cancellationToken))
         {

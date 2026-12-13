@@ -1,8 +1,6 @@
-using System.Net.Http.Json;
-
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 1: C5's board, now read from Construction's seeded BuildProgress, with the same route and DTO.</summary>
+/// <summary>the board, now read from Construction's seeded BuildProgress, with the same route and DTO.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ConstructionBoardTests(PostgresFixture postgres)
 {

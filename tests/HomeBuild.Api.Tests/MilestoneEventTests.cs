@@ -1,34 +1,33 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using HomeBuild.Api.Events;
 using HomeBuild.Api.Messaging;
-using HomeBuild.Messaging;
-using HomeBuild.Messaging.Contracts;
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Extras;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+using HomeBuild.Messaging;
+using HomeBuild.Messaging.Contracts;
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 5: MilestoneCompleted, dispatched after commit to handlers in other modules.</summary>
+/// <summary>MilestoneCompleted, dispatched after commit to handlers in other modules.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class MilestoneEventTests(PostgresFixture postgres)
 {
     // Riverside plot 2 (£265,000, "percentage" schedule: 10/20/30/40): Foundations and Frame done, Roof in progress.
     public const string Plot2 = "0199a4f0-0000-7000-8001-000000000002";
 
-    // C9 Lab 2: Completing_milestone_creates_stage_payment_due became OutboxTests.Milestone_completed_creates_stage_payment_through_the_queue.
+    // Completing_milestone_creates_stage_payment_due became OutboxTests.Milestone_completed_creates_stage_payment_through_the_queue.
 
     [Test]
     public async Task Event_not_dispatched_when_transaction_rolls_back(CancellationToken cancellationToken)
@@ -38,7 +37,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         {
             scope.ServiceProvider.GetRequiredService<TenantContext>().TenantId = Tenants.Demo;
             var db = scope.ServiceProvider.GetRequiredService<ConstructionDbContext>();
-            // C8 Lab 4: a user transaction runs under the execution strategy.
+            // A user transaction runs under the execution strategy.
             await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
             {
                 await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -74,8 +73,8 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
             }
         }
 
-        // C9 Lab 2: Payments consumes the queue, so deliver its message twice the same way. C9 Lab 6: Notifications moved to the
-        // Lambda (NotificationHandlerTests). C10 Lab 1: Extras consumes its own queue, so no in-process handler is left.
+        // Payments consumes the queue, so deliver its message twice the same way. Notifications run in the
+        // Lambda (NotificationHandlerTests) and Extras consumes its own queue, so no in-process handler is left.
         await Assert.That(handlers).IsEmpty();
         var consumer = api.Services.GetRequiredService<PaymentsConsumer>();
         var message = new ReceivedMessage("r", Guid.CreateVersion7(), MessageTypes.MilestoneCompleted,
@@ -121,7 +120,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         }
     }
 
-    /// <summary>C7 Lab 5 Break: a handler that throws. C10 Lab 1: the only in-process handler (Extras now consumes a queue).</summary>
+    /// <summary>A handler that throws: the only in-process handler (Extras now consumes a queue).</summary>
     private sealed class ThrowingHandler : IDomainEventHandler<MilestoneCompleted>
     {
         public Task HandleAsync(MilestoneCompleted domainEvent, CancellationToken cancellationToken) =>
@@ -134,7 +133,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
     {
         using var api = await postgres.NewApiAsync(web => OutboxTests.RelayOn(web.ConfigureTestServices(services =>
         {
-            // C9 Lab 2 and C10 Lab 1: Payments and Extras consume queues, so this is the only in-process handler.
+            // Payments and Extras consume queues, so this is the only in-process handler.
             services.AddScoped<IDomainEventHandler<MilestoneCompleted>, ThrowingHandler>();
         })));
         using var client = api.CreateClient();
@@ -145,7 +144,7 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         // The stage payment arrives through the outbox and the payments queue, unaffected by the in-process failure.
         await Assert.That(await OutboxTests.EventuallyAsync(() => StagePaymentsAsync(api.ConnectionString, cancellationToken), r => r.Count > 0, cancellationToken)).Count().IsEqualTo(1);
-        // C10 Lab 1: Extras' read model is unaffected too, through its own queue.
+        // Extras' read model is unaffected too, through its own queue.
         await Assert.That(await OutboxTests.EventuallyAsync(() => ExtrasTests.LatestMilestoneAsync(api.ConnectionString, Plot2, cancellationToken), m => m == "Roof", cancellationToken)).IsEqualTo("Roof");
         await using var connection = new NpgsqlConnection(api.ConnectionString);
         await connection.OpenAsync(cancellationToken);

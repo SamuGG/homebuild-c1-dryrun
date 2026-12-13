@@ -2,11 +2,11 @@
 @inject IReservationsClient Reservations
 @inject NavigationManager Navigation
 
-@* C8 Lab 1: one small form per held reservation; the API creates the Checkout Session and the browser goes to Stripe. *@
+@* One small form per held reservation; the API creates the Checkout Session and the browser goes to Stripe. *@
 <form method="post" @formname="@FormName" @onsubmit="PayAsync" class="mt-4">
     <AntiforgeryToken />
     <input type="hidden" name="ReservationId" value="@ReservationId" />
-    @* C8 Lab 3: one key per rendered form; a new one after an error. *@
+    @* One key per rendered form; a new one after an error. *@
     <input type="hidden" name="IdempotencyKey" value="@key" />
     @if (error is not null)
     {

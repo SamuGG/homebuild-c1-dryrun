@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Workers.Contracts;
 
-/// <summary>A contract issued for a reservation: one per reservation, its pack at <see cref="DocumentKey"/> in C5's bucket.</summary>
+/// <summary>A contract issued for a reservation: one per reservation, its pack at <see cref="DocumentKey"/> in the bucket.</summary>
 internal sealed class ContractRow
 {
     public Guid Id { get; init; }
@@ -21,7 +21,7 @@ internal sealed class ContractRow
 }
 
 /// <summary>
-/// C9 Lab 3: the worker host's only schema, <c>contracts</c>: contracts (row-level security, like every tenant table), and the
+/// The worker host's only schema, <c>contracts</c>: contracts (row-level security, like every tenant table), and the
 /// contract consumer's inbox and outbox (no row-level security: the relay reads every tenant's rows). The worker never
 /// touches a module's tables.
 /// </summary>

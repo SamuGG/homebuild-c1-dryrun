@@ -1,5 +1,5 @@
-using HomeBuild.Domain;
 using HomeBuild.Api.Tenancy;
+using HomeBuild.Domain;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -10,7 +10,7 @@ namespace HomeBuild.Api.Modules.Catalogue;
 /// <summary>Catalogue's tables, in schema <c>catalogue</c>.</summary>
 internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> options, ITenantContext? tenant = null) : DbContext(options), ITenantScopedContext
 {
-    // C3 Lab 7: a context built with a tenant filters and stamps rows by it, and runs every save in a transaction
+    // A context built with a tenant filters and stamps rows by it, and runs every save in a transaction
     // (the transaction interceptor sets app.tenant_id there). One built without (design time, test set-up) does neither.
     public bool FilterByTenant => tenant?.TenantId is not null;
 
@@ -81,10 +81,10 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
                 s.Property(x => x.Balcony);
                 s.PrimitiveCollection(x => x.Finishes);
             });
-            // Availability belongs to Sales (C2 ADR-0005's split): Catalogue asks IUnitAvailability.
+            // Availability belongs to Sales (ADR-0005): Catalogue asks IUnitAvailability.
             u.Ignore(x => x.Status);
             u.HasIndex(x => x.DevelopmentId);
-            // C3 Lab 5: name, description and a full-text vector, as shadow properties (the domain stays EF- and Npgsql-free).
+            // Name, description and a full-text vector, as shadow properties (the domain stays EF- and Npgsql-free).
             u.Property<string>("Name").HasMaxLength(200);
             u.Property<string>("Description").HasMaxLength(2000);
             u.Property<NpgsqlTsVector>("SearchVector").IsGeneratedTsVectorColumn("english", "Name", "Description");
