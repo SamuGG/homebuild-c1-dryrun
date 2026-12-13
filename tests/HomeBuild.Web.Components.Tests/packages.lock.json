@@ -645,7 +645,7 @@
         "type": "Project",
         "dependencies": {
           "HomeBuild.ServiceDefaults": "[1.0.0, )",
-          "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.0, )"
+          "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.1, )"
         }
       },
       "Amazon.AspNetCore.DataProtection.SSM": {
@@ -661,9 +661,9 @@
       },
       "Microsoft.AspNetCore.Authentication.OpenIdConnect": {
         "type": "CentralTransitive",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "fXRbqkMfaylLtMpEh4ZQQDE9IZtHcf9hXRbScll7MRECpfE1l85kcd/YrVV/WcHJyDqCw/MiU7Mzh7uKrcSX4w==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "vhIri2pdXuTsNlhREWD29VEj2SxrIzpDqV2dmoLbCfoqJlYxXVvOoreot5iTdx4z6VzpgGwPrKRS/UrVOQIsOA==",
         "dependencies": {
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "8.19.2"
         }
