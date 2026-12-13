@@ -14,7 +14,9 @@ namespace Infra;
 public sealed class CiStack : Stack
 #pragma warning restore CA1711
 {
-    public const string Repository = "SamuGG/homebuild-c1-dryrun";
+    // GitHub issues immutable subjects for this repository (actions/oidc/customization/sub: use_immutable_subject):
+    // the owner and repository carry their numeric IDs, so a renamed or re-created repository can't match.
+    public const string Repository = "SamuGG@1854670/homebuild-c1-dryrun@1451662797";
 
     public CiStack(Construct scope, string id, IStackProps props) : base(scope, id, props)
     {
