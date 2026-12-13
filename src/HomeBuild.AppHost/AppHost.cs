@@ -26,6 +26,8 @@ var appPassword = builder.AddParameter("app-password", secret: true);
 // The superuser's password and host port are fixed so the owner connection the journeys' helpers need
 // (HOMEBUILD_E2E_OWNER_CONNECTION, docs/testing.md) is stable: port 5432, and the password Aspire keeps in its own secret
 // store (`dotnet aspire secret get Parameters:postgres-password`; Aspire 17 reads that store, not dotnet user-secrets).
+// Local volumes: only homebuild-pgdata and homebuild-valkeydata are current. Retired, don't reuse:
+// homebuild_pgdata (C3-C10 docker compose) and homebuild-pgdata-aspire / homebuild-valkey-aspire (before C3).
 var postgresPassword = builder.AddParameter("postgres-password", secret: true);
 var postgres = builder.AddPostgres("postgres", password: postgresPassword, port: 5432)
     .WithImageTag("19") // as C10's compose.yaml
