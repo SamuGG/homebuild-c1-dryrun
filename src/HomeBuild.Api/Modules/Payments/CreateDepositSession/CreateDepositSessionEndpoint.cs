@@ -1,9 +1,11 @@
-using HomeBuild.Api.Idempotency;
 using System.Security.Claims;
+
+using HomeBuild.Api.Idempotency;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Payments;
+
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;

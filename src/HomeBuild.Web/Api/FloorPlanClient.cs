@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-
 namespace HomeBuild.Web.Api;
 
 /// <summary>Asks the API for a pre-signed POST and to confirm an upload. The web app itself has no AWS access.</summary>

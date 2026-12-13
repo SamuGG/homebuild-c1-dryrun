@@ -1,9 +1,9 @@
-using HomeBuild.Domain;
-using HomeBuild.Domain.Construction;
 using HomeBuild.Api.Modules.Construction.Diary;
 using HomeBuild.Api.Modules.Construction.GetBoard;
 using HomeBuild.Api.Modules.Construction.Milestones;
 using HomeBuild.Api.Tenancy;
+using HomeBuild.Domain;
+using HomeBuild.Domain.Construction;
 
 using Microsoft.EntityFrameworkCore;
 

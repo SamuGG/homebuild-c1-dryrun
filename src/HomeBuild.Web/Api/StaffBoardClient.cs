@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-
 namespace HomeBuild.Web.Api;
 
 public sealed record BoardView(IReadOnlyList<string> Stages, IReadOnlyList<BoardUnit> Units);

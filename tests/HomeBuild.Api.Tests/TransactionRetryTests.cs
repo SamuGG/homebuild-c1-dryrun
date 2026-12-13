@@ -1,15 +1,17 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
+
+using HomeBuild.Api.Tenancy;
+using HomeBuild.Domain;
+using HomeBuild.Payments;
 using HomeBuild.Payments.Infrastructure;
+
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using HomeBuild.Api.Tenancy;
-using HomeBuild.Domain;
-using HomeBuild.Payments;
+
 using Npgsql;
 
 namespace HomeBuild.Api.Tests;

@@ -1,5 +1,3 @@
-using System.Reflection;
-
 using Microsoft.AspNetCore.Components;
 
 namespace HomeBuild.Web.Tests;

@@ -1,10 +1,9 @@
-using HomeBuild.Api.Messaging;
-using HomeBuild.Messaging;
-using HomeBuild.Messaging.Contracts;
 using HomeBuild.Api.Modules.Extras;
 using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
+using HomeBuild.Messaging;
+using HomeBuild.Messaging.Contracts;
 using HomeBuild.Payments;
 using HomeBuild.Payments.Infrastructure;
 

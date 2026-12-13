@@ -5,8 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 using Npgsql;
 
-using static HomeBuild.Testing.TestData;
-
 namespace HomeBuild.Api.Tests;
 
 /// <summary>The aggregate is one row, its milestones jsonb, versioned by one xmin.</summary>

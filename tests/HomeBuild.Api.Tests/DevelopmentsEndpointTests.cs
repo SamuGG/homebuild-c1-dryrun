@@ -1,7 +1,3 @@
-using System.Net.Http.Json;
-
-using Microsoft.AspNetCore.Mvc.Testing;
-
 namespace HomeBuild.Api.Tests;
 
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]

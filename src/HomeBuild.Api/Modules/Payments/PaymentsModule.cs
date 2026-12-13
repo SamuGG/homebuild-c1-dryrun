@@ -1,8 +1,6 @@
-using HomeBuild.Api.Events;
 using HomeBuild.Api.Modules.Payments.CreateDepositSession;
 using HomeBuild.Api.Modules.Payments.ListOverdue;
 using HomeBuild.Api.Tenancy;
-using HomeBuild.Domain.Construction;
 using HomeBuild.Payments;
 using HomeBuild.Payments.Infrastructure;
 

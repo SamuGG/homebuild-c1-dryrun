@@ -3,7 +3,6 @@ using System.Text.Json;
 
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
-using HomeBuild.Workers.Contracts;
 
 namespace HomeBuild.Workers.Tests;
 

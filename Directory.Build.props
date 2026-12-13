@@ -6,6 +6,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- IDE0005 (unused usings) runs at build only with documentation generation on; CS1591 and CS1573 would then demand an
+         XML comment on every public member and parameter, which HomeBuild doesn't require. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
     <!-- Migrate-local.sh builds bundles for this machine (a runtime-specific restore), which would rewrite the
          committed lock files with that runtime and break CI's locked restore; it sets HomeBuildLocalBundle so they go under obj/. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

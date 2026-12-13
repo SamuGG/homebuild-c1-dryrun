@@ -1,20 +1,19 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using HomeBuild.Api.Events;
 using HomeBuild.Api.Messaging;
-using HomeBuild.Messaging;
-using HomeBuild.Messaging.Contracts;
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Extras;
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+using HomeBuild.Messaging;
+using HomeBuild.Messaging.Contracts;
 
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Npgsql;

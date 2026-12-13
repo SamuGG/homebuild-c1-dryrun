@@ -1,7 +1,5 @@
 using HomeBuild.Domain.Construction;
 
-using static HomeBuild.Testing.TestData;
-
 namespace HomeBuild.Domain.Tests.Construction;
 
 /// <summary>The rules BuildProgress holds in one transaction.</summary>

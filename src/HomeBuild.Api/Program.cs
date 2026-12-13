@@ -1,24 +1,27 @@
-using HomeBuild.Api.Health;
-using HomeBuild.Api.Messaging;
-using HomeBuild.Messaging;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.EntityFrameworkCore;
-using HomeBuild.Api.Modules.Payments.StripeWebhook;
-using System.Security.Claims;
 using System.Diagnostics;
 using System.Reflection;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
+
 using Asp.Versioning;
+
 using HomeBuild.Api;
 using HomeBuild.Api.Auth;
-using HomeBuild.Api.Modules.Catalogue;
-using HomeBuild.Api.Modules.Sales;
-using HomeBuild.Api.Modules.Construction;
-using HomeBuild.Api.Modules.Payments;
+using HomeBuild.Api.Health;
+using HomeBuild.Api.Messaging;
 using HomeBuild.Api.Modules.Aftercare;
+using HomeBuild.Api.Modules.Catalogue;
+using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Extras;
 using HomeBuild.Api.Modules.Notifications;
+using HomeBuild.Api.Modules.Payments;
+using HomeBuild.Api.Modules.Payments.StripeWebhook;
+using HomeBuild.Api.Modules.Sales;
 using HomeBuild.Api.Tenancy;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);

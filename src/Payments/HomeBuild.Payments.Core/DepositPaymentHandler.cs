@@ -1,5 +1,3 @@
-using HomeBuild.Domain;
-
 namespace HomeBuild.Payments;
 
 /// <summary>The rule: a deposit is paid once. A second payment for the same reservation is <see cref="AlreadyPaid"/>, not a charge.</summary>

@@ -1,5 +1,4 @@
 using HomeBuild.Domain;
-using HomeBuild.Payments;
 using HomeBuild.Payments.Infrastructure;
 
 using Microsoft.Extensions.Time.Testing;

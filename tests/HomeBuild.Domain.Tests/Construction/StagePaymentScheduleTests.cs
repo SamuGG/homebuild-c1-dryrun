@@ -1,4 +1,3 @@
-using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
 
 namespace HomeBuild.Domain.Tests.Construction;

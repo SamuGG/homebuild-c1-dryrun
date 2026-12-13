@@ -6,7 +6,7 @@ namespace Infra;
 
 /// <summary>
 /// The one place the stacks are defined. The CDK app (Program.cs) and the Aspire AppHost both call
-/// <see cref="Create"/>, so the AppHost deploys exactly what <c>cdk deploy</c> would: same stack names, construct IDs,
+/// <c>Create</c>, so the AppHost deploys exactly what <c>cdk deploy</c> would: same stack names, construct IDs,
 /// tags, context and account. Anything that differs would be an update or a second stack.
 /// </summary>
 public sealed record HomeBuildStacks(

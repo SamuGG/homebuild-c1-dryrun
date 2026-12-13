@@ -1,10 +1,12 @@
-using HomeBuild.Messaging;
 using System.Text.Json;
+
 using HomeBuild.Api.Tenancy;
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 using HomeBuild.Payments;
+
 using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Messaging;

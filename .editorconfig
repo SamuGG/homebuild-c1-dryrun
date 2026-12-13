@@ -394,6 +394,13 @@ dotnet_diagnostic.CA1848.severity = error
 dotnet_diagnostic.CA2254.severity = error
 dotnet_diagnostic.SYSLIB1006.severity = error
 
+# Dead code fails the build: unused usings, private members, parameters and fields.
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+dotnet_diagnostic.IDE0060.severity = warning
+dotnet_diagnostic.CA1823.severity = warning
+
 # EF Core migrations are scaffolded code; analysers such as CA1861 must not fail the build on them.
 [**/Migrations/**.cs]
 generated_code = true

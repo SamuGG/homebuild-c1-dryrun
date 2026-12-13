@@ -1,5 +1,5 @@
-using HomeBuild.Domain;
 using HomeBuild.Api.Tenancy;
+using HomeBuild.Domain;
 
 using Microsoft.EntityFrameworkCore;
 

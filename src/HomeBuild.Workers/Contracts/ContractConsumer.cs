@@ -5,7 +5,6 @@ using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 using Npgsql;

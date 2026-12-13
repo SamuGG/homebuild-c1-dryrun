@@ -1,7 +1,9 @@
 using HomeBuild.Api.Modules.Sales;
-using HomeBuild.Domain;
-using Microsoft.EntityFrameworkCore;
 using HomeBuild.Api.Tenancy;
+using HomeBuild.Domain;
+
+using Microsoft.EntityFrameworkCore;
+
 using Npgsql;
 
 namespace HomeBuild.Api.Tests;
