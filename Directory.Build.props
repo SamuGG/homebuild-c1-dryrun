@@ -14,7 +14,8 @@
   <!-- C11 Lab 1: container image name, tags and labels shared by API, web and workers (used only by /t:PublishContainer). -->
   <PropertyGroup>
     <ContainerRepository>$(MSBuildProjectName.ToLowerInvariant().Replace('.', '-'))</ContainerRepository>
-    <ContainerImageTags>latest</ContainerImageTags>
+    <!-- C12 Lab 6: a caller that sets one tag (aspire publish passes ContainerImageTag) keeps it; both is CONTAINER2008. -->
+    <ContainerImageTags Condition="'$(ContainerImageTag)' == ''">latest</ContainerImageTags>
   </PropertyGroup>
   <ItemGroup>
     <ContainerLabel Include="org.opencontainers.image.source" Value="https://github.com/SamuGG/homebuild-c1-dryrun" />
@@ -22,7 +23,7 @@
   <!-- The commit isn't known at evaluation time: tag with it once source control information is in (git SHA and latest, local only). -->
   <Target Name="HomeBuildContainerTags" BeforeTargets="ComputeContainerConfig" DependsOnTargets="InitializeSourceControlInformation">
     <PropertyGroup>
-      <ContainerImageTags Condition="'$(SourceRevisionId)' != ''">$(SourceRevisionId.Substring(0, 7));latest</ContainerImageTags>
+      <ContainerImageTags Condition="'$(SourceRevisionId)' != '' and '$(ContainerImageTag)' == ''">$(SourceRevisionId.Substring(0, 7));latest</ContainerImageTags>
     </PropertyGroup>
     <ItemGroup>
       <ContainerLabel Include="org.opencontainers.image.revision" Value="$(SourceRevisionId)" Condition="'$(SourceRevisionId)' != ''" />

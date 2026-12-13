@@ -65,7 +65,8 @@ public sealed class DataStack : Stack
             DeleteAutomatedBackups = true,
             CopyTagsToSnapshot = true,
         });
-        // Destroyed at the end of every session: no final snapshot to pay for.
+        // Destroyed at the end of every session: no final snapshot to pay for. C12 Lab 6 tried SNAPSHOT: it leaves a manual
+        // snapshot (20 GB, about $2 a month) of test data that migrations and the seed rebuild (docs/teardown.md).
         Instance.ApplyRemovalPolicy(RemovalPolicy.DESTROY);
 
         // CDK 2.278's bundled CloudFormation schema lists PostgreSQL up to 18.6; RDS offers 18.7 (describe-db-engine-versions).
