@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 4: an admin corrects a completed milestone's date with a reason; every change is audited.</summary>
+/// <summary>An admin corrects a completed milestone's date with a reason; every change is audited.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class MilestoneCorrectionTests(PostgresFixture postgres)
 {

@@ -7,7 +7,7 @@ using TUnit.Playwright;
 namespace HomeBuild.Web.Tests;
 
 /// <summary>
-/// C5 Lab 4: after a real Cognito sign-in, nothing token-like is reachable from page script. Opt-in and local only
+/// After a real Cognito sign-in, nothing token-like is reachable from page script. Opt-in and local only
 /// (HOMEBUILD_E2E=1, the web app and API running, HOMEBUILD_TEST_USERS pointing at the generated users file inside the workspace); CI has no
 /// Cognito sign-in. TUnit.Playwright's PageTest gives each test a fresh page; without PowerShell, install Chromium with
 /// npx playwright@<the Microsoft.Playwright version> install chromium.

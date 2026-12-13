@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C4 Lab 5 acceptance tests: a signed-in user's tenant comes from their membership, never from the client.</summary>
+/// <summary>A signed-in user's tenant comes from their membership, never from the client.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class TenantClaimTests(PostgresFixture postgres)
 {
@@ -86,7 +86,7 @@ public sealed class TenantClaimTests(PostgresFixture postgres)
         using var page = await client.GetAsync($"/v1/developments/{DevelopmentB}/page", ct);
         using var reserve = await client.PostAsJsonAsync($"/v1/units/{UnitB}/reservations", new { deposit = 1_000m, currency = "GBP" }, ct);
         await Assert.That(unit.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
-        // C3's page answers an unknown development with an empty list, so B's page is empty rather than 404.
+        // the page answers an unknown development with an empty list, so B's page is empty rather than 404.
         await Assert.That(await page.Content.ReadAsStringAsync(ct)).IsEqualTo("[]");
         await Assert.That(reserve.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
 

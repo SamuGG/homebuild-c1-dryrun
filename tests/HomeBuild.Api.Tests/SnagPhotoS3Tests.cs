@@ -9,7 +9,7 @@ using Microsoft.Extensions.Configuration;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C10 Lab 4, opt-in (HOMEBUILD_AWS_TESTS=1, AWS credentials, the API's Storage:* user secrets): a photo uploaded with the
+/// Opt-in (HOMEBUILD_AWS_TESTS=1, AWS credentials, the API's Storage:* user secrets): a photo uploaded with the
 /// pre-signed POST can be read through a pre-signed GET until it expires, and never through the plain S3 URL.
 /// </summary>
 public sealed class SnagPhotoS3Tests

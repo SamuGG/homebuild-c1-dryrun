@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Tenancy;
 
 /// <summary>
-/// C4 Lab 5: adds <c>tenant_id</c> from the user's membership. Authentication can run more than once per request, so the
-/// lookup is cached for the request only (this service is scoped); C16 revisits caching across requests.
+/// Adds <c>tenant_id</c> from the user's membership. Authentication can run more than once per request, so the
+/// lookup is cached for the request only (this service is scoped).
 /// </summary>
 internal sealed class TenantClaimsTransformation(TenancyDbContext db) : IClaimsTransformation
 {

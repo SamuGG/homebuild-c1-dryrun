@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HomeBuild.Api.Modules.Catalogue.FloorPlans;
 
-/// <summary>C5 Lab 7: pre-sign a floor-plan upload, then check the uploaded object and move it to floor-plans/.</summary>
+/// <summary>Pre-sign a floor-plan upload, then check the uploaded object and move it to floor-plans/.</summary>
 internal static class FloorPlanEndpoints
 {
     public static IEndpointRouteBuilder MapFloorPlans(this IEndpointRouteBuilder app)

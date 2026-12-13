@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
-  <!-- C9 Lab 3: the worker host. One BackgroundService per queue; it owns only the contracts schema. -->
+  <!-- The worker host. One BackgroundService per queue; it owns only the contracts schema. -->
   <PropertyGroup>
-    <!-- C11 Lab 1: chiseled Ubuntu 26.04 base for .NET 11 (no shell, no package manager, non-root) -->
+    <!-- Chiseled Ubuntu 26.04 base for .NET 11 (no shell, no package manager, non-root) -->
     <ContainerFamily>resolute-chiseled</ContainerFamily>
     <UserSecretsId>homebuild-workers-c9</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- C11 Lab 1: a slim web host for /alive, on the aspnet base image -->
+    <!-- A slim web host for /alive, on the aspnet base image -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

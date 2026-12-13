@@ -6,7 +6,7 @@ using Stripe;
 namespace HomeBuild.Payments.Tests;
 
 /// <summary>
-/// C8 Lab 1: opt-in, like C5's S3 tests. Creates one real test-mode Checkout Session and prints its URL to pay by hand.
+/// Opt-in, like the S3 tests. Creates one real test-mode Checkout Session and prints its URL to pay by hand.
 /// Run with HOMEBUILD_STRIPE_TESTS=1 and STRIPE_SECRET_KEY set from user-secrets (never printed).
 /// </summary>
 public sealed class RealStripeTests

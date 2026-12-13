@@ -18,7 +18,7 @@ using Stripe.Checkout;
 namespace HomeBuild.Api.Modules.Payments.StripeWebhook;
 
 /// <summary>
-/// C8 Lab 2: Stripe's webhook. Anonymous and outside the rate limiter (called by Stripe's servers); the signature over the
+/// Stripe's webhook. Anonymous and outside the rate limiter (called by Stripe's servers); the signature over the
 /// raw body is its guard. Unversioned, so the tenant middleware leaves it alone: the tenant comes from the session's metadata.
 /// </summary>
 internal static partial class StripeWebhookEndpoint
@@ -65,7 +65,7 @@ internal static partial class StripeWebhookEndpoint
             && stripeEvent.Data.Object is Session { Metadata: { } extrasMetadata } extrasSession
             && extrasMetadata.TryGetValue("kind", out var kind) && kind == ExtrasCheckout.Kind)
         {
-            // C10 Lab 2: a basket of extras, not a deposit. Extras decides; the order's session key makes a redelivery a no-op.
+            // A basket of extras, not a deposit. Extras decides; the order's session key makes a redelivery a no-op.
             if (!extrasMetadata.TryGetValue("tenant_id", out var extrasTenant) || !Guid.TryParse(extrasTenant, out var extrasTenantId)
                 || !extrasMetadata.TryGetValue("basket_id", out var basketText) || !Guid.TryParse(basketText, out var basketId))
             {
@@ -101,7 +101,7 @@ internal static partial class StripeWebhookEndpoint
         var now = clock.GetUtcNow();
 
         // The minimum, in one transaction: the event ID, the deposit and Sales' decision commit together or not at all.
-        // C8 Lab 4: under the execution strategy, so a transient failure (even at commit) replays the whole unit of work.
+        // Under the execution strategy, so a transient failure (even at commit) replays the whole unit of work.
         var strategy = db.Database.CreateExecutionStrategy();
         var handled = await strategy.ExecuteAsync(async ct =>
         {
@@ -109,11 +109,11 @@ internal static partial class StripeWebhookEndpoint
             await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(ct);
             if (!await deposits.TryClaimEventAsync(stripeEvent.Id, stripeEvent.Type, now, ct))
             {
-                // C8 Lab 6: a seen payment event whose deposit is missing (a deleted row, found by reconciliation) is
+                // A seen payment event whose deposit is missing (a deleted row, found by reconciliation) is
                 // processed again; the deposit's unique session key keeps it to one row.
                 if (stripeEvent.Type != EventTypes.CheckoutSessionCompleted || await deposits.HasDepositAsync(session.Id, ct))
                 {
-                    // C8 Lab 5: a redelivery is also how a refund whose call failed gets finished, after this.
+                    // A redelivery is also how a refund whose call failed gets finished, after this.
                     LogDuplicate(logger, stripeEvent.Id);
                     return false;
                 }
@@ -142,20 +142,20 @@ internal static partial class StripeWebhookEndpoint
             }
 
             var confirmation = await confirmations.ConfirmAsync(reservationId, now, transaction.GetDbTransaction(), ct);
-            // C8 Lab 6: Confirmed already and no other payment for it means this payment confirmed it (a replay): keep it.
+            // Confirmed already and no other payment for it means this payment confirmed it (a replay): keep it.
             var ownConfirmation = confirmation == ConfirmationOutcome.AlreadyConfirmed
                 && !await deposits.OtherPaidDepositExistsAsync(reservationId, session.Id, ct);
             if (confirmation is not (ConfirmationOutcome.Confirmed or ConfirmationOutcome.Reinstated) && !ownConfirmation)
             {
-                // C8 Lab 5: the money arrived but there is no hold to put it against. Record the intent with the decision;
-                // Stripe is called after the commit, never inside the transaction (Lab 4).
+                // The money arrived but there is no hold to put it against. Record the intent with the decision;
+                // Stripe is called after the commit, never inside the transaction.
                 await deposits.RecordRefundAsync(session.Id, reservationId, session.PaymentIntentId ?? "", session.AmountTotal ?? 0,
                     session.Currency ?? "", confirmation.ToString(), now, ct);
             }
             else
             {
-                // C9 Lab 2: the deposit confirmed the reservation; DepositPaid joins this transaction through the outbox, so
-                // the contract pack (Lab 3) is owed exactly when the confirmation commits. Unit from Sales' public queries.
+                // The deposit confirmed the reservation; DepositPaid joins this transaction through the outbox, so
+                // the contract pack is owed exactly when the confirmation commits. Unit from Sales' public queries.
                 var unitId = (await reservations.FindForPaymentAsync(reservationId, ct))?.UnitId.Value;
                 await OutboxWriter.AddAsync(db, "payments", OutboxMessage.Create(MessageTypes.DepositPaid, tenantId,
                     new DepositPaidMessage(tenantId, reservationGuid, unitId, session.AmountTotal ?? 0, session.Currency ?? "", session.Id, now), now), ct);
@@ -168,7 +168,7 @@ internal static partial class StripeWebhookEndpoint
 
         if (handled && stripeEvent.Type == EventTypes.CheckoutSessionCompleted)
         {
-            // C9 Lab 5: paid (or refunded because the hold was gone): the expiry schedule has nothing left to do. After the
+            // Paid (or refunded because the hold was gone): the expiry schedule has nothing left to do. After the
             // commit and best-effort; if it survives, the expiry handler finds the reservation no longer held.
             await schedules.DeleteExpiryAsync(reservationId, cancellationToken);
         }
@@ -177,7 +177,7 @@ internal static partial class StripeWebhookEndpoint
     }
 
     /// <summary>
-    /// C8 Lab 5: makes a refund the transaction recorded, or one an earlier delivery left pending. False if Stripe failed:
+    /// Makes a refund the transaction recorded, or one an earlier delivery left pending. False if Stripe failed:
     /// the 500 makes Stripe redeliver the event, and the redelivery comes back here. The key <c>refund:{sessionId}</c> makes a
     /// repeated call (two instances, a call that succeeded but timed out) return the first refund.
     /// </summary>

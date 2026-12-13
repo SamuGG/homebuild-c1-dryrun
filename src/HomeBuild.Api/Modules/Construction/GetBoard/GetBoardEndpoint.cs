@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Modules.Construction.GetBoard;
 
 /// <summary>
-/// The staff milestone board for one development (site managers and admins). C5 Lab 6 built it on a read model in Sales;
-/// C7 Lab 1 reads it from Construction's BuildProgress, with the same route and DTO.
+/// The staff milestone board for one development (site managers and admins). Read from
+/// Construction's BuildProgress.
 /// </summary>
 internal static class GetBoardEndpoint
 {
@@ -23,7 +23,7 @@ internal static class GetBoardEndpoint
         return app;
     }
 
-    /// <param name="show">C7 Lab 3: <c>behind</c> (behind schedule) or <c>handover</c> (ready for handover); empty for every unit.</param>
+    /// <param name="show"><c>behind</c> (behind schedule) or <c>handover</c> (ready for handover); empty for every unit.</param>
     static async Task<Results<Ok<BoardResponse>, ValidationProblem>> GetBoard(DevelopmentId developmentId, ConstructionDbContext db, IUnitAvailability sales,
         TimeProvider clock, CancellationToken cancellationToken, string? show = null)
     {

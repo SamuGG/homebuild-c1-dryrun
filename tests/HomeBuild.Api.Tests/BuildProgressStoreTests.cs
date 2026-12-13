@@ -9,7 +9,7 @@ using static HomeBuild.Testing.TestData;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 1: the aggregate is one row, its milestones jsonb, versioned by one xmin.</summary>
+/// <summary>The aggregate is one row, its milestones jsonb, versioned by one xmin.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class BuildProgressStoreTests(PostgresFixture postgres)
 {

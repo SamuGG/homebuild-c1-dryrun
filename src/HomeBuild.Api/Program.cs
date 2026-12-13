@@ -22,14 +22,14 @@ using HomeBuild.Api.Tenancy;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
-// C4 Lab 7: outside Development, configuration and secrets come from SSM Parameter Store under /homebuild/{env}/.
+// Outside Development, configuration and secrets come from SSM Parameter Store under /homebuild/{env}/.
 if (!builder.Environment.IsDevelopment()
-    && !builder.Environment.IsEnvironment("CI") // CI has no AWS credentials until C12's deploy role
+    && !builder.Environment.IsEnvironment("CI") // CI has no AWS credentials until the deploy role
     && Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
 {
     builder.Configuration.AddSystemsManager($"/homebuild/{builder.Environment.EnvironmentName.ToLowerInvariant()}/");
 }
-// C2 Lab 3: catch captive dependencies and missing registrations at startup, in every environment.
+// Catch captive dependencies and missing registrations at startup, in every environment.
 builder.Host.UseDefaultServiceProvider(o =>
 {
     o.ValidateScopes = true;
@@ -40,7 +40,7 @@ if (builder.Environment.IsDevelopment())
     builder.Logging.AddJsonConsole(); // each log property becomes its own JSON field
 }
 
-// C4 Lab 6 finding: a 2 MB reservation body was accepted (Kestrel's default limit is about 30 MB). No HomeBuild request
+// A 2 MB reservation body was accepted (Kestrel's default limit is about 30 MB). No HomeBuild request
 // needs more than a few hundred bytes, so 64 KB leaves room; a larger body gets 413 before the JSON is read.
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 64 * 1024);
 builder.Services.AddOpenApi("v1");
@@ -83,9 +83,9 @@ builder.Services.AddRateLimiter(o =>
         });
     };
 });
-builder.AddServiceDefaults(); // C11 Lab 3: OpenTelemetry to the Aspire dashboard; Lab 5: /alive and /ready
+builder.AddServiceDefaults(); // OpenTelemetry to the Aspire dashboard; /alive and /ready
 builder.Services.AddValidation();
-builder.Services.AddApiReadiness(); // C11 Lab 5
+builder.Services.AddApiReadiness();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
     c.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? c.HttpContext.TraceIdentifier);
 builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();
@@ -100,8 +100,8 @@ builder.Services.AddPaymentsModule(builder.Configuration);
 builder.Services.AddExtrasModule(builder.Configuration);
 builder.Services.AddAftercareModule(builder.Configuration);
 builder.Services.AddNotificationsModule();
-// C8 Lab 3: the shared idempotency table (its own schema); claims live in the database, so two API instances agree.
-// C8 Lab 4: every context reports the transactions it opens, so external calls can refuse to run inside one.
+// The shared idempotency table (its own schema); claims live in the database, so two API instances agree.
+// Every context reports the transactions it opens, so external calls can refuse to run inside one.
 builder.Services.AddScoped<HomeBuild.Payments.Infrastructure.OpenTransactions>();
 builder.Services.AddScoped<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>();
 builder.Services.AddDbContext<HomeBuild.Api.Idempotency.IdempotencyDbContext>((sp, o) => o
@@ -111,7 +111,7 @@ builder.Services.AddDbContext<HomeBuild.Api.Idempotency.IdempotencyDbContext>((s
 builder.Services.TryAddSingleton(TimeProvider.System);
 
 var app = builder.Build();
-// C8 Lab 6: `-- reconcile --from … --to …` runs the reconciliation report and exits instead of serving requests.
+// `-- reconcile --from … --to …` runs the reconciliation report and exits instead of serving requests.
 if (args is ["reconcile", ..])
 {
     return await HomeBuild.Api.Modules.Payments.Reconciliation.ReconcileCommand.RunAsync(app.Services, args[1..]);
@@ -119,15 +119,15 @@ if (args is ["reconcile", ..])
 
 
 // Pipeline order, outermost first:
-app.UseDeployedForwardedHeaders(); // C12 Lab 3: before the rate limiter, which partitions by client address
+app.UseDeployedForwardedHeaders(); // Before the rate limiter, which partitions by client address
 app.UseExceptionHandler();   // first after forwarded headers, so it catches exceptions from everything after it and answers ProblemDetails
 app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from routing, 405) still gets a ProblemDetails body
-// then everything that depends on routing (authentication and authorisation join here in C4)
+// then everything that depends on routing (authentication and authorisation)
 app.UseAuthentication();
 app.UseRateLimiter();     // after authentication, so the reservations policy can partition by user
 app.UseAuthorization();
-app.UseMiddleware<TenantMiddleware>();
-app.UseMiddleware<HomeBuild.Api.Idempotency.IdempotencyMiddleware>(); // C8 Lab 3: after auth and tenant, so their answers are never stored // C3 Lab 7: X-Tenant-Id into ITenantContext; 400 without it        // reads the endpoint's limiter policy, before the handler runs
+app.UseMiddleware<TenantMiddleware>();       // the tenant into ITenantContext; 400 without one
+app.UseMiddleware<HomeBuild.Api.Idempotency.IdempotencyMiddleware>(); // after auth and tenant, so their answers are never stored
 
 // The contract and its playground, in Development and in CI (where Bruno runs against it).
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("CI"))
@@ -136,7 +136,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("CI"))
     app.MapScalarApiReference(o => o.AddDocument("v1").AddDocument("v2")).AllowAnonymous();
 }
 
-// C2 Lab 6: every route is versioned in the URL (/v1/..., /v2/...).
+// Every route is versioned in the URL (/v1/..., /v2/...).
 app.MapMe();
 
 var versioned = app.NewVersionedApi().MapGroup("/v{version:apiVersion}").HasApiVersion(1).HasApiVersion(2);
@@ -144,13 +144,13 @@ versioned.MapCatalogueModule();
 versioned.MapSalesModule();
 versioned.MapConstructionModule();
 versioned.MapPaymentsModule();
-versioned.MapExtras(); // C10 Lab 1
-versioned.MapBasket(); // C10 Lab 2
-versioned.MapAftercare(); // C10 Lab 3
-versioned.MapNotificationsModule(); // C9 Lab 6: GET /me/notifications
-app.MapStripeWebhook(); // C8 Lab 2: unversioned, anonymous, signature-checked
-app.MapAftercareClock(); // C10 Lab 6: /dev/clock, Debug builds in Development only (compiled out of Release)
-app.MapDefaultEndpoints(); // C11 Lab 5: /alive and /ready, unversioned (no tenant), anonymous, not rate limited
+versioned.MapExtras();
+versioned.MapBasket();
+versioned.MapAftercare();
+versioned.MapNotificationsModule(); // GET /me/notifications
+app.MapStripeWebhook(); // Unversioned, anonymous, signature-checked
+app.MapAftercareClock(); // /dev/clock, Debug builds in Development only (compiled out of Release)
+app.MapDefaultEndpoints(); // /alive and /ready, unversioned (no tenant), anonymous, not rate limited
 
 app.Run();
 return 0;

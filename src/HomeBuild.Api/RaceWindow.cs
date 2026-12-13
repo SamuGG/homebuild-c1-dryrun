@@ -1,7 +1,7 @@
 namespace HomeBuild.Api;
 
 /// <summary>
-/// C8 Lab 5 Break: an injectable pause at a check-then-act point, to make a race reproducible. Zero unless
+/// An injectable pause at a check-then-act point, to make a race reproducible. Zero unless
 /// <c>Diagnostics:RaceWindowMs</c> is set (the race script's instances, a test); never set in production.
 /// </summary>
 public sealed class RaceWindow(IConfiguration configuration)

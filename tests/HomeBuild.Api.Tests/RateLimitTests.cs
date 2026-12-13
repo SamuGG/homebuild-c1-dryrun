@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C2 Lab 7. Anonymous test-server requests have no RemoteIpAddress, so they share one partition; signed-in callers get one each. A fresh factory per test.</summary>
+/// <summary>Rate limiting. Anonymous test-server requests have no RemoteIpAddress, so they share one partition; signed-in callers get one each. A fresh factory per test.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class RateLimitTests(PostgresFixture postgres)
 {

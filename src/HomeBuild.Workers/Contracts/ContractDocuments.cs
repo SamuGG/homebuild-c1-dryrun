@@ -12,10 +12,10 @@ namespace HomeBuild.Workers.Contracts;
 
 internal sealed class ContractOptions
 {
-    /// <summary>C5's bucket (HomeBuild-Storage-C5's BucketName output). Unset: documents are kept in memory (tests).</summary>
+    /// <summary>the bucket (HomeBuild-Storage-the BucketName output). Unset: documents are kept in memory (tests).</summary>
     public string? BucketName { get; set; }
 
-    /// <summary><c>homebuild-worker-contracts</c> (Lab 1): consume the contracts queue, write <c>contracts/*</c>.</summary>
+    /// <summary><c>homebuild-worker-contracts</c>: consume the contracts queue, write <c>contracts/*</c>.</summary>
     public string? RoleArn { get; set; }
 
     public string? QueueUrl { get; set; }
@@ -24,7 +24,7 @@ internal sealed class ContractOptions
 
     public int Processors { get; set; } = 4;
 
-    /// <summary>C9 Lab 4: the first transient retry's wait; doubles per receive.</summary>
+    /// <summary>The first transient retry's wait; doubles per receive.</summary>
     public TimeSpan RetryBaseDelay { get; set; } = TimeSpan.FromSeconds(10);
 }
 

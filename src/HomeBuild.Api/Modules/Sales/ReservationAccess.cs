@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Authorization.Infrastructure;
 
 namespace HomeBuild.Api.Modules.Sales;
 
-/// <summary>C4 Lab 4: what may be done to one reservation, and by whom (the brief's table).</summary>
+/// <summary>What may be done to one reservation, and by whom (the brief's table).</summary>
 internal static class ReservationOperations
 {
     public static readonly OperationAuthorizationRequirement Read = new() { Name = nameof(Read) };

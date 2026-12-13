@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- C6 Lab 5: browser journeys against a running API and web app. Opt-in (HOMEBUILD_E2E=1), local only: CI has no
+  <!-- Browser journeys against a running API and web app. Opt-in (HOMEBUILD_E2E=1), local only: CI has no
        Cognito sign-in and installs no browser. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -10,7 +10,7 @@
     <PackageReference Include="TUnit" />
     <PackageReference Include="TUnit.Playwright" />
     <PackageReference Include="Npgsql" />
-    <PackageReference Include="Stripe.net" /><!-- C10 Lab 6: the API version the webhook endpoint expects -->
+    <PackageReference Include="Stripe.net" /><!-- The API version the webhook endpoint expects -->
   </ItemGroup>
 
   <ItemGroup>

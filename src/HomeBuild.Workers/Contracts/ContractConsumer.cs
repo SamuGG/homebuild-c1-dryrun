@@ -13,8 +13,8 @@ using Npgsql;
 namespace HomeBuild.Workers.Contracts;
 
 /// <summary>
-/// C9 Lab 3: <c>DepositPaid</c> → the contract pack (a PDF stub) in C5's bucket, a contract row and <c>ContractIssued</c> in
-/// this schema's outbox. The PDF write can't join the transaction (no external call inside one, C8 Lab 4), so it comes
+/// <c>DepositPaid</c> → the contract pack (a PDF stub) in the bucket, a contract row and <c>ContractIssued</c> in
+/// this schema's outbox. The PDF write can't join the transaction (no external call inside one), so it comes
 /// first, under a key fixed by the reservation: a retry overwrites it. Then one transaction: inbox row, contract, outbox row.
 /// A duplicate hits the inbox key (or the one-contract-per-reservation key) and changes nothing.
 /// </summary>
@@ -24,9 +24,9 @@ internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQue
     {
         Processors = options.Value.Processors,
         Buffer = options.Value.Processors,
-        VisibilityTimeout = TimeSpan.FromSeconds(120), // the stack's contracts queue (Lab 1)
+        VisibilityTimeout = TimeSpan.FromSeconds(120), // the stack's contracts queue
         RetryBaseDelay = options.Value.RetryBaseDelay,
-        WaitUntilReady = readiness.WaitUntilReadyAsync, // C11 Lab 5: no receiving while not ready
+        WaitUntilReady = readiness.WaitUntilReadyAsync, // No receiving while not ready
     }, logger)
 {
     public static string DocumentKey(Guid tenantId, Guid reservationId) => $"contracts/{tenantId}/{reservationId}.pdf";
@@ -85,7 +85,7 @@ internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQue
         return processed;
     }
 
-    // C9 Lab 4: a payload that can't be processed is permanent: no retry will fix it.
+    // A payload that can't be processed is permanent: no retry will fix it.
     private static DepositPaidMessage Validate(ReceivedMessage message)
     {
         DepositPaidMessage? paid;

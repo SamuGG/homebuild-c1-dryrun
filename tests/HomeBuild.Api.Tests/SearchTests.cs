@@ -2,7 +2,7 @@ using System.Net.Http.Json;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 5 acceptance tests: full-text search over the migrated fixed units.</summary>
+/// <summary>Full-text search over the migrated fixed units.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class SearchTests(PostgresFixture postgres)
 {

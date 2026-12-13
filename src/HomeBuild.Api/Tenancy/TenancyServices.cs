@@ -12,7 +12,7 @@ internal static class TenancyServices
         // Scoped: they read the request's tenant.
         services.AddScoped<TenantTransactionInterceptor>();
         services.AddScoped<TenantCommandInterceptor>();
-        // C4 Lab 5: memberships, read as the app role (the table has no RLS: it's how the tenant is found).
+        // Memberships, read as the app role (the table has no RLS: it's how the tenant is found).
         services.AddDbContext<TenancyDbContext>(o => o
             .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "tenancy"))
             .UseSnakeCaseNamingConvention());

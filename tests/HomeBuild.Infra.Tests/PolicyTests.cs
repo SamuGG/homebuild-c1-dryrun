@@ -6,7 +6,7 @@ using Infra;
 namespace HomeBuild.Infra.Tests;
 
 /// <summary>
-/// C12 Lab 4: no IAM statement in any dev or staging template may use <c>*</c> in an action, or in a resource that
+/// No IAM statement in any dev or staging template may use <c>*</c> in an action, or in a resource that
 /// isn't on this written allow list. Each entry says which actions may use it and why.
 /// </summary>
 public partial class PolicyTests
@@ -17,15 +17,15 @@ public partial class PolicyTests
     [
         new(Exact("*"), ["ecr:GetAuthorizationToken"], "ECR's registry token has no resource-level permissions"),
         new(Exact("*"), ["access-analyzer:ValidatePolicy"], "Access Analyzer validation has no resource-level permissions"),
-        new(Suffix("/incoming/*"), ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"], "C5 uploads: the upload role's own prefix"),
-        new(Suffix("/floor-plans/*"), ["s3:PutObject"], "C5: floor plans, written under their own prefix"),
-        new(Suffix("/diary/*"), ["s3:PutObject"], "C7: site diary photos"),
-        new(Suffix("/snags/*"), ["s3:PutObject", "s3:GetObject"], "C10: snag photos"),
-        new(Suffix("/contracts/*"), ["s3:PutObject"], "C9: the contracts worker's documents"),
-        new(Suffix(":log-stream:*"), ["logs:CreateLogStream", "logs:PutLogEvents"], "C12 Lab 4: a Lambda's streams in its own log group"),
-        new(Suffix("/notifications/*"), ["s3:PutObject", "s3:GetObject"], "C9: notifications written by the Lambda, read by the API"),
-        new(new(@"parameter/homebuild/[a-z]+/\*$"), ["ssm:GetParametersByPath"], "C4: each app reads its environment's settings by path"),
-        new(new(@"parameter/homebuild/[a-z]+/data-protection/[a-z]+\*$"), ["ssm:PutParameter"], "C12: each app's key ring, named by the library"),
+        new(Suffix("/incoming/*"), ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"], "Uploads: the upload role's own prefix"),
+        new(Suffix("/floor-plans/*"), ["s3:PutObject"], "Floor plans, written under their own prefix"),
+        new(Suffix("/diary/*"), ["s3:PutObject"], "Site diary photos"),
+        new(Suffix("/snags/*"), ["s3:PutObject", "s3:GetObject"], "Snag photos"),
+        new(Suffix("/contracts/*"), ["s3:PutObject"], "The contracts worker's documents"),
+        new(Suffix(":log-stream:*"), ["logs:CreateLogStream", "logs:PutLogEvents"], "A Lambda's streams in its own log group"),
+        new(Suffix("/notifications/*"), ["s3:PutObject", "s3:GetObject"], "Notifications written by the Lambda, read by the API"),
+        new(new(@"parameter/homebuild/[a-z]+/\*$"), ["ssm:GetParametersByPath"], "Each app reads its environment's settings by path"),
+        new(new(@"parameter/homebuild/[a-z]+/data-protection/[a-z]+\*$"), ["ssm:PutParameter"], "Each app's key ring, named by the library"),
         new(new(@"schedule/homebuild(-[a-z]+)?/\*$"), ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:GetSchedule"], "C11: one-off schedules in the environment's group"),
     ];
 
@@ -33,7 +33,7 @@ public partial class PolicyTests
     private static readonly Dictionary<string, string> ManagedPolicies = new()
     {
         ["service-role/AWSLambdaBasicExecutionRole"] = "CDK's own AwsCustomResource and auto-delete Lambdas, which run only during deploys",
-        ["service-role/AmazonECSInfrastructureRoleforExpressGatewayServices"] = "ECS Express Mode's infrastructure role (C12 Lab 3)",
+        ["service-role/AmazonECSInfrastructureRoleforExpressGatewayServices"] = "ECS Express Mode's infrastructure role",
     };
 
     [Test]

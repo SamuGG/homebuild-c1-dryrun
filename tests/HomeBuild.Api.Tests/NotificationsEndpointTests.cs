@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C9 Lab 6: My Home's notifications come only from the signed-in buyer's own units, in their own tenant.</summary>
+/// <summary>My Home's notifications come only from the signed-in buyer's own units, in their own tenant.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class NotificationsEndpointTests(PostgresFixture postgres)
 {

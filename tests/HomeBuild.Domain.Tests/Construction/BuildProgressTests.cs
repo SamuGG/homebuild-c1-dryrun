@@ -4,7 +4,7 @@ using static HomeBuild.Testing.TestData;
 
 namespace HomeBuild.Domain.Tests.Construction;
 
-/// <summary>C7 Lab 1: the rules BuildProgress holds in one transaction.</summary>
+/// <summary>The rules BuildProgress holds in one transaction.</summary>
 public sealed class BuildProgressTests
 {
     [Test]

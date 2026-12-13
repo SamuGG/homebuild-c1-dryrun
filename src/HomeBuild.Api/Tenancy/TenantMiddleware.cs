@@ -3,7 +3,7 @@ using System.Security.Claims;
 namespace HomeBuild.Api.Tenancy;
 
 /// <summary>
-/// Sets the scoped <see cref="TenantContext"/>. C4 Lab 5: a signed-in user's tenant comes only from the <c>tenant_id</c>
+/// Sets the scoped <see cref="TenantContext"/>. A signed-in user's tenant comes only from the <c>tenant_id</c>
 /// claim (their membership), and <c>X-Tenant-Id</c> is ignored; a signed-in user without a membership gets 403. Anonymous
 /// callers (the public catalogue reads) still name the builder with <c>X-Tenant-Id</c>; without it RLS shows them nothing.
 /// </summary>

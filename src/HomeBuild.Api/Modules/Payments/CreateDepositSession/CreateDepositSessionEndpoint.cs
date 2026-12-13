@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Modules.Payments.CreateDepositSession;
 
-/// <summary>C8 Lab 1: a Stripe Checkout Session for a held reservation's deposit.</summary>
+/// <summary>A Stripe Checkout Session for a held reservation's deposit.</summary>
 internal static class CreateDepositSessionEndpoint
 {
     /// <summary>Stripe's limits on <c>expires_at</c>: 30 minutes to 24 hours from now.</summary>
@@ -24,7 +24,7 @@ internal static class CreateDepositSessionEndpoint
             .WithSummary("Start paying a held reservation's deposit on Stripe's hosted page")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .RequireAuthorization(p => p.RequireRole(Roles.Buyer))
-            .RequireIdempotencyKey(); // C8 Lab 3
+            .RequireIdempotencyKey();
         return app;
     }
 
@@ -53,7 +53,7 @@ internal static class CreateDepositSessionEndpoint
             return TypedResults.UnprocessableEntity(new ProblemDetails { Title = "The deposit can't be charged exactly in its currency" });
         }
 
-        // C8 Lab 3: the 24-hour cap sits on an hourly grid, so a retry within the hour sends the same expires_at (and key).
+        // The 24-hour cap sits on an hourly grid, so a retry within the hour sends the same expires_at (and key).
         var cap = now + MaximumSession;
         cap = new DateTimeOffset(cap.Year, cap.Month, cap.Day, cap.Hour, 0, 0, TimeSpan.Zero);
         var expiresAt = r.ExpiresAt < cap ? r.ExpiresAt : cap;

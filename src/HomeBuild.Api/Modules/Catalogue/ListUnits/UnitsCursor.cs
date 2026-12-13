@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.DataProtection;
 
 namespace HomeBuild.Api.Modules.Catalogue.ListUnits;
 
-/// <summary>Opaque, tamper-evident keyset cursor: "price|id" protected with Data Protection (C12 shares the key ring).</summary>
+/// <summary>Opaque, tamper-evident keyset cursor: "price|id" protected with Data Protection.</summary>
 internal sealed class UnitsCursor(IDataProtectionProvider provider)
 {
     private readonly IDataProtector protector = provider.CreateProtector("HomeBuild.Catalogue.UnitsCursor.v1");

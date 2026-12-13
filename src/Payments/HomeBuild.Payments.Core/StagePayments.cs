@@ -3,7 +3,7 @@ using HomeBuild.Domain.Construction;
 
 namespace HomeBuild.Payments;
 
-// C7 Lab 5: stage payments. A completed milestone may make a payment due, by the development's schedule (C7 Lab 3).
+// Stage payments. A completed milestone may make a payment due, by the development's schedule.
 
 /// <summary>Record the stage payment (if any) that a completed milestone makes due.</summary>
 public sealed record RecordStagePaymentDue(UnitId UnitId, Milestone Milestone, DateTimeOffset CompletedAt);
@@ -37,7 +37,7 @@ public interface IStageSchedules
     IStagePaymentSchedule Named(string key);
 }
 
-/// <summary>C7 Lab 6: mark a due stage payment paid, by charging it through the gateway.</summary>
+/// <summary>Mark a due stage payment paid, by charging it through the gateway.</summary>
 public sealed record MarkPaid(UnitId UnitId, Milestone Milestone, string IdempotencyKey);
 
 /// <summary>A stage payment as stored: due, and paid once <see cref="PaidAt"/> is set.</summary>
@@ -56,7 +56,7 @@ public sealed record NoStagePaymentDue(UnitId UnitId, Milestone Milestone) : Mar
 
 public sealed record StagePaymentDeclined(string Reason) : MarkPaidResult;
 
-/// <summary>C7 Lab 6: the port to where stage payments are stored (EF Core in HomeBuild.Payments.Infrastructure).</summary>
+/// <summary>The port to where stage payments are stored (EF Core in HomeBuild.Payments.Infrastructure).</summary>
 public interface IPaymentStore
 {
     /// <summary>False when one is already recorded for the unit and milestone.</summary>
@@ -70,7 +70,7 @@ public interface IPaymentStore
     Task<IReadOnlyList<StagePaymentDue>> UnpaidDueBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
 }
 
-/// <summary>C7 Lab 6 comparison feature: a stage payment is overdue once it's unpaid for longer than the payment terms.</summary>
+/// <summary>A stage payment is overdue once it's unpaid for longer than the payment terms.</summary>
 public sealed record OverdueStagePayment(UnitId UnitId, Milestone Milestone, Money Amount, DateTimeOffset DueFrom, int DaysOverdue);
 
 public interface IOverdueStagePayments
@@ -83,7 +83,7 @@ public interface IStagePayments
     Task<RecordStagePaymentDueResult> RecordDueAsync(RecordStagePaymentDue command, CancellationToken cancellationToken);
 }
 
-/// <summary>C7 Lab 6: paying stage payments. Needs the gateway, so the host registers it in C8 with the Stripe adapter.</summary>
+/// <summary>Paying stage payments. Needs the gateway, so the host registers it with the Stripe adapter.</summary>
 public interface IStagePaymentPayer
 {
     Task<MarkPaidResult> MarkPaidAsync(MarkPaid command, CancellationToken cancellationToken);
@@ -141,7 +141,7 @@ internal sealed class MarkPaidHandler(IPaymentGateway gateway, IPaymentStore sto
             return new StageAlreadyPaid(command.UnitId, command.Milestone);
         }
 
-        // The idempotency key makes a retried charge return the first one's result, not charge twice (C8: Stripe).
+        // The idempotency key makes a retried charge return the first one's result, not charge twice (Stripe).
         var charge = await gateway.ChargeAsync(payment.Due.Amount, command.IdempotencyKey, cancellationToken);
         if (!charge.Succeeded)
         {

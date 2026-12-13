@@ -5,10 +5,10 @@ namespace HomeBuild.Web.Api;
 
 public sealed record BasketLine(Guid ExtraId, string Name, int Quantity, decimal UnitPrice);
 
-/// <summary>C10 Lab 2: the buyer's basket as the API last recorded it. State is never ahead of the API's.</summary>
+/// <summary>The buyer's basket as the API last recorded it. State is never ahead of the API's.</summary>
 public sealed record BasketView(Guid? Id, string State, string Currency, IReadOnlyList<BasketLine> Items, decimal Total, string? Notice, DateTimeOffset? PaidAt);
 
-/// <summary>C10 Lab 2: a basket of extras per reserved home, and paying for it on Stripe's Checkout page.</summary>
+/// <summary>A basket of extras per reserved home, and paying for it on Stripe's Checkout page.</summary>
 public interface IExtrasClient
 {
     Task<BasketView?> GetBasketAsync(Guid reservationId, CancellationToken cancellationToken);

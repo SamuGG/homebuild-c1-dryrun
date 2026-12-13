@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C4 Lab 4: the brief's table, one row per role and action. Filled from the brief before the code.</summary>
+/// <summary>The brief's table, one row per role and action. Filled from the brief before the code.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class RoleActionTests(PostgresFixture postgres)
 {
@@ -46,12 +46,12 @@ public sealed class RoleActionTests(PostgresFixture postgres)
         yield return ("sales-agent", "cancel-confirmed", 204);
         yield return ("admin", "cancel-confirmed", 204);
         yield return ("site-manager", "cancel-confirmed", 403);
-        // C5 Lab 5: PUT /v2/units/{id}.
+        // PUT /v2/units/{id}.
         yield return ("admin", "edit-unit", 204);
         yield return ("sales-agent", "edit-unit", 403);
         yield return ("site-manager", "edit-unit", 403);
         yield return ("buyer", "edit-unit", 403);
-        // C5 Lab 6: the staff board and the buyer's progress.
+        // The staff board and the buyer's progress.
         yield return ("admin", "view-board", 200);
         yield return ("site-manager", "view-board", 200);
         yield return ("sales-agent", "view-board", 403);
@@ -65,7 +65,7 @@ public sealed class RoleActionTests(PostgresFixture postgres)
         yield return ("admin", "read-deposit", 200);
         yield return ("sales-agent", "read-deposit", 403);
         yield return ("site-manager", "read-deposit", 403);
-        // C7 Lab 4: site work. "site-manager" has no assignment; A runs Riverside (the unit's development), B runs Orchard Fields.
+        // Site work. "site-manager" has no assignment; A runs Riverside (the unit's development), B runs Orchard Fields.
         foreach (var (action, ok) in new[] { ("start-milestone", 200), ("complete-milestone", 200), ("write-diary", 201), ("presign-diary-photo", 503) })
         {
             yield return ("site-manager-a", action, ok);
@@ -119,7 +119,7 @@ public sealed class RoleActionTests(PostgresFixture postgres)
             reservation = created.Headers.Location;
             if (action == "cancel-confirmed")
             {
-                // No confirm endpoint until C8: confirm it in the database (owner connection).
+                // No confirm endpoint: confirm it in the database (owner connection).
                 await using var connection = new NpgsqlConnection(api.ConnectionString);
                 await connection.OpenAsync(ct);
                 await using var confirm = new NpgsqlCommand("UPDATE sales.reservations SET state = 'Confirmed|' || to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"+00:00\"')", connection);
@@ -139,7 +139,7 @@ public sealed class RoleActionTests(PostgresFixture postgres)
             "view-board" => await caller.GetAsync($"/v2/developments/{Riverside}/board", ct),
             "my-progress" => await caller.GetAsync("/v2/me/progress", ct),
             "edit-unit" => await caller.PutAsJsonAsync($"/v2/units/{Unit}", new { price = 255_000m, description = "Updated by an admin." }, ct),
-            // C7 Lab 4: the seed has the unit's Foundations in progress and Frame not started; plot 3's Frame completed on 4 July.
+            // The seed has the unit's Foundations in progress and Frame not started; plot 3's Frame completed on 4 July.
             "start-milestone" => await caller.PostAsJsonAsync($"/v2/units/{Unit}/milestones/Frame/start", new { }, ct),
             "complete-milestone" => await caller.PostAsJsonAsync($"/v2/units/{Unit}/milestones/Foundations/complete", new { }, ct),
             "correct-milestone" => await caller.PostAsJsonAsync($"/v2/units/{Plot3}/milestones/Frame/correction",

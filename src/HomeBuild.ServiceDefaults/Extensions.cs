@@ -24,7 +24,7 @@ public static class Extensions
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        builder.AddDeployedDefaults(); // C12 Lab 3: first, so the merged connection string is there for every module
+        builder.AddDeployedDefaults(); // First, so the merged connection string is there for every module
         builder.ConfigureOpenTelemetry();
 
         builder.AddDefaultHealthChecks();
@@ -34,7 +34,7 @@ public static class Extensions
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
             // Turn on resilience by default
-            // C11 Lab 3 (C8): never retry POST, PUT, PATCH or DELETE: the web app's posts for baskets, snags and photos carry
+            // Never retry POST, PUT, PATCH or DELETE: the web app's posts for baskets, snags and photos carry
             // no idempotency key, so a retry could act twice. Reads are retried.
             http.AddStandardResilienceHandler(o => o.Retry.DisableForUnsafeHttpMethods());
 
@@ -69,8 +69,8 @@ public static class Extensions
             .WithTracing(tracing =>
             {
                 tracing.AddSource(builder.Environment.ApplicationName)
-                    .AddSource("Npgsql") // C11 Lab 3: Npgsql's own ActivitySource, so SQL statements appear in the trace
-                    .AddSource("HomeBuild.Messaging") // C11 Lab 6: the outbox relay's and the queue consumers' spans
+                    .AddSource("Npgsql") // Npgsql's own ActivitySource, so SQL statements appear in the trace
+                    .AddSource("HomeBuild.Messaging") // The outbox relay's and the queue consumers' spans
                     .AddAspNetCoreInstrumentation(tracing =>
                         // Exclude health check requests from tracing
                         tracing.Filter = context =>
@@ -110,10 +110,10 @@ public static class Extensions
     {
         builder.Services.AddHealthChecks()
             // Liveness: the process can respond. No dependency check ever goes here: a restart can't fix a database outage,
-            // and under ECS or Kubernetes it would restart every container in a loop (C11 Lab 5).
+            // and under ECS or Kubernetes it would restart every container in a loop.
             .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
 
-        // C11 Lab 5: readiness runs on the publisher's schedule, never per probe. Period must be at least one second.
+        // Readiness runs on the publisher's schedule, never per probe. Period must be at least one second.
         builder.Services.AddSingleton<ReadinessCache>();
         builder.Services.AddSingleton<IHealthCheckPublisher>(sp => sp.GetRequiredService<ReadinessCache>());
         var health = builder.Configuration.GetSection("Health");
@@ -129,9 +129,9 @@ public static class Extensions
     }
 
     /// <summary>
-    /// C11 Lab 5: <c>/alive</c> (the <c>live</c> checks only) and <c>/ready</c> (the cached readiness report), both anonymous
-    /// and outside rate limiting. They're mapped in every environment: the container needs them, and C12 exposes them to the
-    /// load balancer's target group only. A probe carries no credentials, so authentication (and C4's membership lookup)
+    /// <c>/alive</c> (the <c>live</c> checks only) and <c>/ready</c> (the cached readiness report), both anonymous
+    /// and outside rate limiting. They're mapped in every environment: the container needs them, and deployments expose them to the
+    /// load balancer's target group only. A probe carries no credentials, so authentication (and the membership lookup)
     /// never runs for it.
     /// </summary>
     public static WebApplication MapDefaultEndpoints(this WebApplication app)

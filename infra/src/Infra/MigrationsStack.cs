@@ -9,9 +9,9 @@ using SecretsManager = Amazon.CDK.AWS.SecretsManager;
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 5: the migration task, in its own stack so scripts/deploy.sh can point it at a new image and run it before
+/// The migration task, in its own stack so scripts/deploy.sh can point it at a new image and run it before
 /// Compute (and the services) change. It has its own cluster (clusters cost nothing), so it never depends on the stack
-/// it runs ahead of. The task applies C3's bundles as the RDS master user, then gives homebuild_app its login.
+/// it runs ahead of. The task applies the bundles as the RDS master user, then gives homebuild_app its login.
 /// </summary>
 #pragma warning disable CA1711 // CDK names stacks "...Stack" by convention
 public sealed class MigrationsStack : Stack

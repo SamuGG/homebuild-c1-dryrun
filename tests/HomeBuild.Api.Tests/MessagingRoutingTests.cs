@@ -8,7 +8,7 @@ using TUnit.Core.Interfaces;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C9 Lab 1 acceptance tests against the deployed HomeBuild-Messaging stack. Opt-in with HOMEBUILD_AWS_TESTS=1 and AWS credentials
+/// Routing tests against the deployed HomeBuild-Messaging stack. Opt-in with HOMEBUILD_AWS_TESTS=1 and AWS credentials
 /// that may publish to the topic and read every queue. The queues are shared, so one fixture publishes every event once and reads
 /// each queue once; the tests assert on what it saw. Polling per test would make tests receive each other's messages repeatedly,
 /// and every receive counts towards the five that move a message to the DLQ.

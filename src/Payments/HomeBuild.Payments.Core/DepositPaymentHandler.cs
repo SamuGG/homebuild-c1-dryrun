@@ -25,7 +25,7 @@ internal sealed class DepositPaymentHandler(IPaymentGateway gateway, IDepositLed
     }
 }
 
-/// <summary>An internal helper the API must not reach (C6 Lab 4's compile check).</summary>
+/// <summary>An internal helper the API must not reach.</summary>
 internal static class PaymentReferences
 {
     public static bool LooksValid(string reference) => reference.StartsWith("pay_", StringComparison.Ordinal);

@@ -17,7 +17,7 @@ internal static class IdempotencyEndpointExtensions
 }
 
 /// <summary>
-/// C8 Lab 3: claim the key before the endpoint runs, store the response after it. Runs after authentication, authorisation
+/// Claim the key before the endpoint runs, store the response after it. Runs after authentication, authorisation
 /// and the tenant check, so their answers are never stored. A crash between the endpoint and storing leaves the key in
 /// progress (409) until it expires; the business change keeps its own guard. A 5xx (or an exception) releases the claim.
 /// </summary>

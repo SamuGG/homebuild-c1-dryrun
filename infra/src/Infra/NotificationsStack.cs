@@ -28,7 +28,7 @@ public sealed class NotificationsStack : Stack
             RemovalPolicy = RemovalPolicy.DESTROY,
         });
 
-        // C12 Lab 4: its own role, writing only to its own log group (not AWSLambdaBasicExecutionRole's logs:* on *).
+        // Its own role, writing only to its own log group (not AWSLambdaBasicExecutionRole's logs:* on *).
         var role = new Role(this, "FunctionRole", new RoleProps { AssumedBy = new ServicePrincipal("lambda.amazonaws.com") });
         role.AddToPolicy(Guardrails.Allow(["logs:CreateLogStream", "logs:PutLogEvents"], // LogGroupArn already ends in ":*", so build the stream ARN from the name.
             $"arn:{Aws.PARTITION}:logs:{Aws.REGION}:{Aws.ACCOUNT_ID}:log-group:{logs.LogGroupName}:log-stream:*"));
@@ -41,18 +41,18 @@ public sealed class NotificationsStack : Stack
             Handler = "bootstrap",
             Code = Code.FromAsset(lambdaZipPath),
             MemorySize = 256,
-            Timeout = Duration.Seconds(30), // the queue's visibility timeout is six times this (Lab 1)
+            Timeout = Duration.Seconds(30), // the queue's visibility timeout is six times this
             LogGroup = logs,
             Environment = new Dictionary<string, string> { ["BUCKET_NAME"] = filesBucketName },
         });
 
         // The mapping grants receive and delete on this queue only; the function writes notifications and nothing else.
         function.AddEventSource(new SqsEventSource(queue, new SqsEventSourceProps { BatchSize = 10, ReportBatchItemFailures = true }));
-        // C12 Lab 4: by hand, because GrantPut adds s3:Abort* and the object-lock and tagging puts the function never uses.
+        // By hand, because GrantPut adds s3:Abort* and the object-lock and tagging puts the function never uses.
         function.AddToRolePolicy(Guardrails.Allow(["s3:PutObject"], files.ArnForObjects("notifications/*")));
 
         // The API reads a buyer's notifications for My Home.
-        // C12 Lab 4: GrantRead adds s3:GetObject*, s3:GetBucket* and s3:List*; the API only reads objects it names.
+        // GrantRead adds s3:GetObject*, s3:GetBucket* and s3:List*; the API only reads objects it names.
         apiRole.AddToPrincipalPolicy(Guardrails.Allow(["s3:GetObject"], files.ArnForObjects("notifications/*")));
         // S3NotificationReader lists a buyer's prefix (ListObjectsV2) before reading: the bucket, under notifications/ only.
         apiRole.AddToPrincipalPolicy(new PolicyStatement(new PolicyStatementProps

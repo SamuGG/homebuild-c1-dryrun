@@ -15,7 +15,7 @@ internal static partial class ReservationLog
     public static partial void ReservationRejected(
         this ILogger logger, UnitId unitId, string reason, decimal depositAmount, string currency);
 
-    // Nothing expires a reservation yet; C9's scheduled expiry calls this.
+    // Nothing expires a reservation yet; the scheduled expiry calls this.
     [LoggerMessage(EventId = 1003, Level = LogLevel.Information,
         Message = "Reservation {ReservationId} expired at {ExpiredAt}")]
     public static partial void ReservationExpired(

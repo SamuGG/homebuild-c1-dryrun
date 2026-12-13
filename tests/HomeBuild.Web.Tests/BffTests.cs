@@ -15,7 +15,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace HomeBuild.Web.Tests;
 
-/// <summary>C5 Lab 4 acceptance tests that need no Cognito (CI runs these; the Playwright test is opt-in).</summary>
+/// <summary>BFF tests that need no Cognito (CI runs these; the Playwright test is opt-in).</summary>
 public sealed class BffTests
 {
     [Test]

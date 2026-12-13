@@ -7,7 +7,7 @@ using Stripe.Checkout;
 
 namespace HomeBuild.Payments.Infrastructure;
 
-/// <summary>C8 Lab 1: the Stripe adapter for <see cref="IPaymentGateway"/>. Stripe types stay in this project.</summary>
+/// <summary>The Stripe adapter for <see cref="IPaymentGateway"/>. Stripe types stay in this project.</summary>
 internal sealed class StripePaymentGateway(IStripeClient stripe, OpenTransactions transactions) : IPaymentGateway
 {
     public Task<GatewayCharge> ChargeAsync(Money amount, string idempotencyKey, CancellationToken cancellationToken) =>
@@ -18,7 +18,7 @@ internal sealed class StripePaymentGateway(IStripeClient stripe, OpenTransaction
     public async Task<CheckoutSession> CreateCheckoutSessionAsync(CheckoutSessionRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        // C8 Lab 4: write intent, commit, call out, record the result. A call inside a transaction can't be rolled back,
+        // Write intent, commit, call out, record the result. A call inside a transaction can't be rolled back,
         // and under the execution strategy every retry would call Stripe again.
         EnsureNoTransaction();
         var options = new SessionCreateOptions

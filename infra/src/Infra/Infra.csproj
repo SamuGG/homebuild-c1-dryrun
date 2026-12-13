@@ -8,7 +8,7 @@
     <!-- CDK Construct Library dependencies -->
     <PackageReference Include="Amazon.CDK.Lib" />
     <PackageReference Include="Constructs" />
-    <!-- C12 Lab 1: the AWS Solutions rules -->
+    <!-- The AWS Solutions rules -->
     <PackageReference Include="Cdklabs.CdkNag" />
 
     <!-- jsii Roslyn analyzers (un-comment to obtain compile-time checks for missing required props

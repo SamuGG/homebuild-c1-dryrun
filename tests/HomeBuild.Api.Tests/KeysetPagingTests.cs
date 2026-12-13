@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 5 follow-up acceptance tests: keyset paging on v2 of a development's units.</summary>
+/// <summary>Keyset paging on v2 of a development's units.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class KeysetPagingTests(PostgresFixture postgres)
 {

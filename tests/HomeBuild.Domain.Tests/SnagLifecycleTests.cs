@@ -4,9 +4,9 @@ using HomeBuild.Testing;
 namespace HomeBuild.Domain.Tests;
 
 /// <summary>
-/// C10 Lab 3: the snag lifecycle, every (state, action, actor). The expected rows are <see cref="SnagSpec"/>, written out from the brief, not
+/// The snag lifecycle, every (state, action, actor). The expected rows are <see cref="SnagSpec"/>, written out from the brief, not
 /// read from <see cref="SnagLifecycle.Transitions"/>: a test driven by the code's own table would agree with any row
-/// added to it (Lab 3's Break).
+/// added to it.
 /// </summary>
 public sealed class SnagLifecycleTests
 {

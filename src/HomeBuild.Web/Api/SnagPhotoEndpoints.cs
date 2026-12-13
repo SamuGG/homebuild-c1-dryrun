@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Antiforgery;
 namespace HomeBuild.Web.Api;
 
 /// <summary>
-/// C10 Lab 4: the browser's JSON calls for a snag photo go to the web app (same origin, cookie session, antiforgery header),
+/// The browser's JSON calls for a snag photo go to the web app (same origin, cookie session, antiforgery header),
 /// which calls the API with the user's token; the file goes straight to S3. Images are shown through a redirect to the
 /// API's short-lived pre-signed GET, so the page never holds a URL longer than it needs.
 /// </summary>

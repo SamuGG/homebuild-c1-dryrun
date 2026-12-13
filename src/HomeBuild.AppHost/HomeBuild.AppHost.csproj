@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- C11 Lab 4: the CDK stacks, built by the same factory as the CDK app. -->
+    <!-- The CDK stacks, built by the same factory as the CDK app. -->
     <ProjectReference Include="../../infra/src/Infra/Infra.csproj" IsAspireProjectResource="false" />
   </ItemGroup>
 

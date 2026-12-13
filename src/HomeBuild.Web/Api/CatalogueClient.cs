@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace HomeBuild.Web.Api;
 
-/// <summary>C5 Lab 1: the public catalogue, read from the API's anonymous v1 endpoints.</summary>
+/// <summary>The public catalogue, read from the API's anonymous v1 endpoints.</summary>
 public interface ICatalogueClient
 {
     Task<IReadOnlyList<DevelopmentSummary>> ListDevelopmentsAsync(CancellationToken cancellationToken);

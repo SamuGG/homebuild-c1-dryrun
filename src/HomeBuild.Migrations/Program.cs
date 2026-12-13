@@ -1,4 +1,4 @@
-// C12 Lab 3: applies C3's migration bundles to a deployed database as its owner (the RDS master user), in CI's order,
+// Applies the migration bundles to a deployed database as its owner (the RDS master user), in CI's order,
 // then gives homebuild_app (created NOLOGIN by the Tenancy migration) its login. Run as a one-off ECS task in the
 // migration security group: nothing else can reach the database. ECS injects every secret from Secrets Manager.
 //
@@ -57,7 +57,7 @@ await using (var connection = new NpgsqlConnection(owner))
 
 Console.WriteLine("homebuild_app can log in");
 
-// C12 Lab 3: a deployed copy's test users. scripts/cognito-users.sh passes "sub,tenant,role;…" (no secrets) when it runs
+// A deployed copy's test users. scripts/cognito-users.sh passes "sub,tenant,role;…" (no secrets) when it runs
 // this task; memberships are written as the owner because the app role can only read them.
 var memberships = Environment.GetEnvironmentVariable("Memberships");
 if (!string.IsNullOrWhiteSpace(memberships))

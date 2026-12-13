@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C2 Lab 4 acceptance tests.</summary>
+/// <summary>Problem details for errors.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ProblemDetailsTests(PostgresFixture postgres)
 {

@@ -2,7 +2,7 @@ namespace HomeBuild.Domain;
 
 public readonly record struct UnitId(Guid Value) : IComparable<UnitId>
 {
-    // Ordering lets a keyset query say "after this id" (C3 Lab 5); the database orders uuids itself.
+    // Ordering lets a keyset query say "after this id"; the database orders uuids itself.
     public int CompareTo(UnitId other) => Value.CompareTo(other.Value);
     public static bool operator <(UnitId left, UnitId right) => left.CompareTo(right) < 0;
     public static bool operator >(UnitId left, UnitId right) => left.CompareTo(right) > 0;

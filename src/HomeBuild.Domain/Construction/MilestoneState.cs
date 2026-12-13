@@ -1,7 +1,7 @@
 namespace HomeBuild.Domain.Construction;
 
 /// <summary>
-/// C7 Lab 2: one milestone's state (State pattern). Each state decides only what its own milestone may do; rules
+/// One milestone's state (State pattern). Each state decides only what its own milestone may do; rules
 /// between milestones stay in <see cref="BuildProgress"/>. Closed, so switches over the states stay exhaustive.
 /// </summary>
 public closed record class MilestoneState

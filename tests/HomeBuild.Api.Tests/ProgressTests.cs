@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C5 Lab 6: the buyer's progress is a buyer DTO; staff fields never leave the API for a buyer.</summary>
+/// <summary>The buyer's progress is a buyer DTO; staff fields never leave the API for a buyer.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ProgressTests(PostgresFixture postgres)
 {

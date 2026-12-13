@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Modules.Sales;
 
-/// <summary>C9 Lab 5: the scheduling stack's outputs (<c>HomeBuild-Scheduling</c>). Unset: schedules are kept in memory (tests).</summary>
+/// <summary>The scheduling stack's outputs (<c>HomeBuild-Scheduling</c>). Unset: schedules are kept in memory (tests).</summary>
 internal sealed class SchedulingOptions
 {
     /// <summary>ScheduledQueueUrl: the API consumes it.</summary>
@@ -32,7 +32,7 @@ internal sealed class SchedulingOptions
 }
 
 /// <summary>
-/// C9 Lab 5: one one-time schedule per held reservation, at its hold end, sending <c>ReservationExpiryDue</c>. Deleted when
+/// One one-time schedule per held reservation, at its hold end, sending <c>ReservationExpiryDue</c>. Deleted when
 /// the deposit is paid or the reservation cancelled, after the commit and on a best-effort basis: the expiry handler checks
 /// the reservation's state, so a schedule that survives does nothing.
 /// </summary>

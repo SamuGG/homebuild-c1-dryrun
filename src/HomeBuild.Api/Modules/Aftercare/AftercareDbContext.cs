@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Aftercare;
 
-/// <summary>C10 Lab 3: a completed handover: the checklist as done, the warranties by name, and the defects period.</summary>
+/// <summary>A completed handover: the checklist as done, the warranties by name, and the defects period.</summary>
 internal sealed class Handover
 {
     public Guid UnitId { get; init; }
@@ -33,7 +33,7 @@ internal enum SnagSeverity
     Urgent,
 }
 
-/// <summary>C10 Lab 3: a defect a buyer reports in the defects period. Its state is a <see cref="HomeBuild.Domain.Aftercare.SnagState"/>, stored by name.</summary>
+/// <summary>A defect a buyer reports in the defects period. Its state is a <see cref="HomeBuild.Domain.Aftercare.SnagState"/>, stored by name.</summary>
 internal sealed class Snag
 {
     public Guid Id { get; init; }
@@ -71,11 +71,11 @@ internal enum SnagEntryKind
     /// <summary>The site manager's own note: never in the buyer's DTO.</summary>
     InternalNote,
 
-    /// <summary>C10 Lab 4: a photo either party uploaded; shown through a short-lived pre-signed GET.</summary>
+    /// <summary>A photo either party uploaded; shown through a short-lived pre-signed GET.</summary>
     Photo,
 }
 
-/// <summary>C10 Lab 3: one line of a snag's timeline: a transition, a comment or an internal note, with actor and time.</summary>
+/// <summary>One line of a snag's timeline: a transition, a comment or an internal note, with actor and time.</summary>
 internal sealed class SnagEntry
 {
     public Guid Id { get; init; }
@@ -96,11 +96,11 @@ internal sealed class SnagEntry
 
     public string? Text { get; init; }
 
-    /// <summary>C10 Lab 4: the S3 key, under <c>snags/{tenantId}/{snagId}/</c>. Never sent to clients.</summary>
+    /// <summary>The S3 key, under <c>snags/{tenantId}/{snagId}/</c>. Never sent to clients.</summary>
     public string? PhotoKey { get; init; }
 }
 
-/// <summary>C10 Lab 3: Aftercare's tables, in schema <c>aftercare</c>, under row-level security; the outbox is not tenant data.</summary>
+/// <summary>Aftercare's tables, in schema <c>aftercare</c>, under row-level security; the outbox is not tenant data.</summary>
 internal sealed class AftercareDbContext(DbContextOptions<AftercareDbContext> options) : DbContext(options), IHasOutbox
 {
     public const string Schema = "aftercare";

@@ -6,7 +6,7 @@ using TUnit.Playwright;
 
 namespace HomeBuild.E2E.Tests;
 
-/// <summary>C6 Lab 5: the buyer and staff journeys, from the storage state scripts/e2e-users.sh saved.</summary>
+/// <summary>The buyer and staff journeys, from the storage state scripts/e2e-users.sh saved.</summary>
 [OptIn(E2E.OptInVariable, E2E.OptInReason)]
 public sealed class SignedInJourneys : BrowserTest
 {

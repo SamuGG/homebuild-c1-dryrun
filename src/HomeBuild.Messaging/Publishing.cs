@@ -7,7 +7,7 @@ using Amazon.SimpleNotificationService.Model;
 
 namespace HomeBuild.Messaging;
 
-/// <summary>C9 Lab 2: one outbox row, published with its ID and type as message attributes (the filter policies route on type).</summary>
+/// <summary>One outbox row, published with its ID and type as message attributes (the filter policies route on type).</summary>
 public interface IMessagePublisher
 {
     Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken);
@@ -18,7 +18,7 @@ public sealed class MessagingOptions
     /// <summary>The <c>HomeBuild-Messaging</c> topic. Unset: the in-memory bus (tests, CI, a machine without AWS).</summary>
     public string? TopicArn { get; set; }
 
-    /// <summary><c>homebuild-api-messaging</c>, assumed by the API (Lab 1).</summary>
+    /// <summary><c>homebuild-api-messaging</c>, assumed by the API.</summary>
     public string? RoleArn { get; set; }
 
     public string Region { get; set; } = "eu-west-2";
@@ -26,7 +26,7 @@ public sealed class MessagingOptions
     /// <summary>The payments queue the API consumes; with no URL the in-memory queue of that name.</summary>
     public string? PaymentsQueueUrl { get; set; }
 
-    /// <summary>C10 Lab 1: the extras queue the API consumes; with no URL the in-memory queue of that name.</summary>
+    /// <summary>The extras queue the API consumes; with no URL the in-memory queue of that name.</summary>
     public string? ExtrasQueueUrl { get; set; }
 
     public TimeSpan RelayInterval { get; set; } = TimeSpan.FromSeconds(1);

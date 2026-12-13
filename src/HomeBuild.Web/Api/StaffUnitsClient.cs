@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace HomeBuild.Web.Api;
 
-/// <summary>C5 Lab 5: admin edits to a unit, through the API's v2 (the signed-in user's token is attached).</summary>
+/// <summary>Admin edits to a unit, through the API's v2 (the signed-in user's token is attached).</summary>
 public interface IStaffUnitsClient
 {
     /// <summary>Null when saved; otherwise the API's problem.</summary>

@@ -1,6 +1,6 @@
 namespace HomeBuild.Domain.Tests;
 
-/// <summary>C6 Lab 2: Money's boundaries as named rows.</summary>
+/// <summary>Money's boundaries as named rows.</summary>
 public sealed class MoneyRuleTests
 {
     public static IEnumerable<TestDataRow<(decimal Amount, string Currency, bool Valid)>> Construction()

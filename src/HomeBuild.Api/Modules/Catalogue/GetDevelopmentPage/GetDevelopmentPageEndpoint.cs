@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Catalogue.GetDevelopmentPage;
 
-/// <summary>C3 Lab 4: the inherited endpoint, as the colleague wrote it.</summary>
+/// <summary>The inherited endpoint, as the colleague wrote it.</summary>
 internal static class GetDevelopmentPageEndpoint
 {
     public static IEndpointRouteBuilder MapGetDevelopmentPage(this IEndpointRouteBuilder app)
@@ -18,7 +18,7 @@ internal static class GetDevelopmentPageEndpoint
         return app;
     }
 
-    // C3 Lab 4: one projection for the units and their price history, then one batched call to Sales.
+    // One projection for the units and their price history, then one batched call to Sales.
     static async Task<Ok<List<UnitPageItem>>> GetPage(DevelopmentId id, CatalogueDbContext db,
         IReservationQueries sales, CancellationToken ct)
     {

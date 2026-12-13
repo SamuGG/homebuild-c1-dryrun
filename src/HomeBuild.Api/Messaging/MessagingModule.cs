@@ -8,7 +8,7 @@ namespace HomeBuild.Api.Messaging;
 
 internal static class MessagingModule
 {
-    /// <summary>C9 Lab 2: the transport (HomeBuild.Messaging), one relay per module outbox, and Payments' consumer.</summary>
+    /// <summary>The transport (HomeBuild.Messaging), one relay per module outbox, and Payments' consumer.</summary>
     public static IServiceCollection AddMessaging(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddMessagingTransport(configuration);
@@ -20,7 +20,7 @@ internal static class MessagingModule
         services.AddOutboxRelay<PaymentsOutboxContext>();
         services.AddSingleton<PaymentsConsumer>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<PaymentsConsumer>());
-        services.AddSingleton<ScheduledConsumer>(); // C9 Lab 5
+        services.AddSingleton<ScheduledConsumer>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<ScheduledConsumer>());
         return services;
     }

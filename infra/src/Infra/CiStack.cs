@@ -6,7 +6,7 @@ using Constructs;
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 4: the identity GitHub Actions uses to validate this repository's IAM policies with IAM Access Analyzer.
+/// The identity GitHub Actions uses to validate this repository's IAM policies with IAM Access Analyzer.
 /// GitHub's OIDC provider (one per account) and a role only this repository's workflows can assume, allowed nothing but
 /// access-analyzer:ValidatePolicy. Account-wide, so it is created once, from the staging app (dev's diff stays empty).
 /// </summary>

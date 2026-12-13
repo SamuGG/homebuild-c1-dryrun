@@ -6,7 +6,7 @@ using HomeBuild.Notifications.Lambda;
 
 namespace HomeBuild.Notifications.Tests;
 
-/// <summary>C9 Lab 6: the Lambda's handler, without Lambda or S3.</summary>
+/// <summary>The Lambda's handler, without Lambda or S3.</summary>
 public sealed class NotificationHandlerTests
 {
     private static readonly Guid Tenant = Guid.Parse("0199a4f0-0000-7000-8003-000000000001");

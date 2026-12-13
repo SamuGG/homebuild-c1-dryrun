@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace HomeBuild.Api.Modules.Catalogue.EditUnit;
 
-/// <summary>C5 Lab 5: admins edit a unit's price and description. Status isn't editable: it follows reservations.</summary>
+/// <summary>Admins edit a unit's price and description. Status isn't editable: it follows reservations.</summary>
 internal static class EditUnitEndpoint
 {
     public static IEndpointRouteBuilder MapEditUnit(this IEndpointRouteBuilder app)
@@ -26,8 +26,8 @@ internal static class EditUnitEndpoint
     static async Task<Results<NoContent, NotFound>> EditUnit(UnitId unitId, EditUnitRequest request, CatalogueDbContext db, IUnitPrices salesPrices, TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // C7 Lab 6: record the price history (C3's unit_prices) when the price changes, in the same transaction as the edit.
-        // C8 Lab 4: under the execution strategy; each attempt starts clean.
+        // Record the price history when the price changes, in the same transaction as the edit.
+        // Under the execution strategy; each attempt starts clean.
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async ct =>
         {

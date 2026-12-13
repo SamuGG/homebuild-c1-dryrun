@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 2: a model change with no migration fails the build.</summary>
+/// <summary>A model change with no migration fails the build.</summary>
 public sealed class MigrationTests
 {
     [Test]

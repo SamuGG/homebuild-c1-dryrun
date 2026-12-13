@@ -7,7 +7,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
 
-    <!-- C12 Lab 3: the shared Data Protection key ring in SSM for deployed copies -->
+    <!-- The shared Data Protection key ring in SSM for deployed copies -->
     <PackageReference Include="Amazon.AspNetCore.DataProtection.SSM" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />

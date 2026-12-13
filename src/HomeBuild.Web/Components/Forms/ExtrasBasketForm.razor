@@ -3,7 +3,7 @@
 @inject IExtrasClient Extras
 @inject NavigationManager Navigation
 
-@* C10 Lab 2: one form per home. Static SSR: each button posts its action; the page shows only the state the API has recorded. *@
+@* One form per home. Static SSR: each button posts its action; the page shows only the state the API has recorded. *@
 <form method="post" @formname="@FormName" @onsubmit="SubmitAsync" class="mt-4" data-testid="basket-@ReservationId">
     <AntiforgeryToken />
     @if (error is not null)

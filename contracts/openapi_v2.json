@@ -673,7 +673,7 @@
         "tags": [
           "Sales"
         ],
-        "summary": "A reservation's deposit and payments (C8 fills in the payments)",
+        "summary": "A reservation's deposit and payments",
         "operationId": "GetDeposit",
         "parameters": [
           {

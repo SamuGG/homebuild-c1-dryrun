@@ -9,11 +9,11 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C6 Lab 3: the test's user, stated once: <c>[AsBuyer(Tenant = "A")]</c>.</summary>
+/// <summary>The test's user, stated once: <c>[AsBuyer(Tenant = "A")]</c>.</summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
 public abstract class TestUserAttribute : Attribute
 {
-    /// <summary>"A" is C2's demo tenant (the fixed data); "B" is a second tenant tests can add data to.</summary>
+    /// <summary>"A" is the demo tenant (the fixed data); "B" is a second tenant tests can add data to.</summary>
     public string Tenant { get; set; } = "A";
 
     /// <summary>The user's Cognito subject; by default a fixed one per role and tenant.</summary>
@@ -42,7 +42,7 @@ public sealed class AsStaffAttribute(string role = "admin") : TestUserAttribute
 }
 
 /// <summary>
-/// C6 Lab 3: signs the request in as the user the current test's attribute names, with the claims C4's access tokens plus
+/// Signs the request in as the user the current test's attribute names, with the claims the access tokens plus
 /// the claims transformation produce. A test without the attribute falls through to real JWT validation (Bearer).
 /// </summary>
 public sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)

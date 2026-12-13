@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 
 namespace HomeBuild.Web.Auth;
 
-/// <summary>C5 Lab 4: Cognito sign-in through a backend-for-frontend. The browser gets only an HttpOnly session cookie.</summary>
+/// <summary>Cognito sign-in through a backend-for-frontend. The browser gets only an HttpOnly session cookie.</summary>
 public static class BffSetup
 {
     private static readonly string[] Scopes = ["openid", "email", "profile"];

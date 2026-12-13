@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Extras;
 
-/// <summary>C10 Lab 1: open extras for a buyer's home; every extra and its window for staff.</summary>
+/// <summary>Open extras for a buyer's home; every extra and its window for staff.</summary>
 internal static class ExtrasEndpoints
 {
     public static IEndpointRouteBuilder MapExtras(this IEndpointRouteBuilder app)
@@ -31,7 +31,7 @@ internal static class ExtrasEndpoints
     static async Task<Results<Ok<List<OpenExtra>>, NotFound>> OpenForReservation(ReservationId reservationId, ClaimsPrincipal user,
         IReservationQueries reservations, ExtrasDbContext db, CancellationToken cancellationToken)
     {
-        // Ownership first (C4's BOLA): another buyer's reservation is not found, not forbidden.
+        // Ownership first: another buyer's reservation is not found, not forbidden.
         var reservation = await reservations.FindForPaymentAsync(reservationId, cancellationToken);
         if (reservation is null || ReservationOperations.BuyerOf(user) != reservation.BuyerId)
         {

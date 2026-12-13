@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Construction.Milestones;
 
-/// <summary>C7 Lab 4: site managers start and complete milestones on the developments they're assigned to.</summary>
+/// <summary>Site managers start and complete milestones on the developments they're assigned to.</summary>
 internal static class MilestoneEndpoints
 {
     public static IEndpointRouteBuilder MapMilestones(this IEndpointRouteBuilder app)
@@ -58,7 +58,7 @@ internal static class MilestoneEndpoints
             return TypedResults.NotFound();
         }
 
-        // The development comes from the stored aggregate, never from the request (C7 Lab 4's forged-assignment attack).
+        // The development comes from the stored aggregate, never from the request.
         if (!(await authorization.AuthorizeAsync(http.User, new Site(progress.DevelopmentId), SiteOperations.ChangeMilestone)).Succeeded)
         {
             return TypedResults.Forbid();

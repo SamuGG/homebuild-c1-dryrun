@@ -8,8 +8,8 @@ using Microsoft.Extensions.Hosting;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C11 Lab 5: liveness says the process can respond; readiness says it can do useful work now. Probes are anonymous, so
-/// every client here drops the factory's default token: with a token, C4's claims transformation would query memberships
+/// Liveness says the process can respond; readiness says it can do useful work now. Probes are anonymous, so
+/// every client here drops the factory's default token: with a token, the claims transformation would query memberships
 /// and the probe would fail for a reason that has nothing to do with health.
 /// </summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]

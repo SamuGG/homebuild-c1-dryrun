@@ -2,7 +2,7 @@ using HomeBuild.Domain;
 
 namespace HomeBuild.Payments;
 
-/// <summary>C8 Lab 1: the one place <see cref="Money"/> becomes the integer minor units a provider charges (pence, cents, yen).</summary>
+/// <summary>The one place <see cref="Money"/> becomes the integer minor units a provider charges (pence, cents, yen).</summary>
 public static class MinorUnits
 {
     // ISO 4217 currencies with no minor unit, as Stripe lists them (https://docs.stripe.com/currencies#zero-decimal).

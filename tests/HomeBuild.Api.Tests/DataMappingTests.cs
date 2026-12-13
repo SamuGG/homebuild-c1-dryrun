@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 1 acceptance tests.</summary>
+/// <summary>Data mapping: migrations, schemas and the fixed rows.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class DataMappingTests(PostgresFixture postgres)
 {

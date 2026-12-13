@@ -5,7 +5,7 @@ on:
     branches: [main]
 permissions:
   contents: read
-  id-token: write # C12 Lab 4: GitHub's OIDC token, for the policy-validation role
+  id-token: write # GitHub's OIDC token, for the policy-validation role
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -13,7 +13,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
-    # C3 Lab 1: the Bruno run needs a real database.
+    # The Bruno run needs a real database.
     services:
       postgres:
         image: postgres:19
@@ -35,23 +35,23 @@ jobs:
           cache-dependency-path: '**/packages.lock.json'
       - name: No project disables warnings-as-errors
         run: "! grep -rniE --include='*.csproj' '<TreatWarningsAsErrors>false' ."
-      # C5 Lab 2: the pinned, checksum-verified Tailwind CLI for this runner; the build's target runs it.
+      # The pinned, checksum-verified Tailwind CLI for this runner; the build's target runs it.
       - run: scripts/tailwind.sh
       - run: dotnet restore --locked-mode
       - run: dotnet build --no-restore -c Release
       # Retrospective: whitespace formatting, as .editorconfig sets it.
       - run: dotnet format whitespace --verify-no-changes --no-restore
-      # C6 Lab 1: one dotnet test call per project (Microsoft Testing Platform), with each layer's time in the job summary.
+      # One dotnet test call per project (Microsoft Testing Platform), with each layer's time in the job summary.
       - name: Tests, timed per layer
         env:
           CONFIGURATION: Release
         run: scripts/test-times.sh --no-build
-      # C2 Lab 5: the committed OpenAPI snapshot must match what this build generated.
-      # C6 Lab 2: the API contract is the committed contracts/ folder; the build regenerates it, and any difference
+      # The committed OpenAPI snapshot must match what this build generated.
+      # The API contract is the committed contracts/ folder; the build regenerates it, and any difference
       # must be in the PR as a reviewed diff.
       - name: API contract is up to date
         run: git diff --exit-code contracts/
-      # C2 Lab 5: the Bruno collection, against the API started in the CI environment.
+      # The Bruno collection, against the API started in the CI environment.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: 26
@@ -59,7 +59,7 @@ jobs:
           cache-dependency-path: api-tests/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: api-tests
-      # C12 Lab 1: both environments synthesise, which runs the guardrail aspects and cdk-nag (any error fails the step).
+      # Both environments synthesise, which runs the guardrail aspects and cdk-nag (any error fails the step).
       # No AWS credentials: account-agnostic templates. The Lambda zip is built only for deploys, so a placeholder stands in.
       - name: CDK synth, dev and staging
         working-directory: infra
@@ -70,7 +70,7 @@ jobs:
           APP="dotnet run --no-build -c Release --project src/Infra/Infra.csproj"
           npx cdk synth --quiet --app "$APP" -o cdk.out.dev -c domainPrefix=homebuild-ci
           npx cdk synth --quiet --app "$APP" -o cdk.out.staging -c env=staging -c domainPrefix=homebuild-ci-staging
-      # C12 Lab 4: IAM Access Analyzer validates every synthesised policy; a security warning or an error fails the build.
+      # IAM Access Analyzer validates every synthesised policy; a security warning or an error fails the build.
       # The role (HomeBuild-CI stack) can only call access-analyzer:ValidatePolicy, and trusts only PRs and main.
       - name: AWS credentials for policy validation
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -79,7 +79,7 @@ jobs:
           aws-region: eu-west-2
       - name: Validate IAM policies with Access Analyzer
         run: python3 scripts/validate-policies.py infra/cdk.out.dev infra/cdk.out.staging
-      # C3 Lab 2: migrations as artefacts. One self-contained linux-arm64 bundle per module (the runner and Graviton
+      # Migrations as artefacts. One self-contained linux-arm64 bundle per module (the runner and Graviton
       # are arm64) and an idempotent script; each bundle is applied twice to prove it's repeatable.
       - name: Build migration bundles and idempotent scripts
         env:
@@ -107,7 +107,7 @@ jobs:
           path: |
             artifacts/*-bundle
             artifacts/*.sql
-      # C3 Lab 7: the API runs as homebuild_app (row-level security applies to it); the migration creates it NOLOGIN, and this
+      # The API runs as homebuild_app (row-level security applies to it); the migration creates it NOLOGIN, and this
       # throwaway database gets a password made up for this run only.
       - name: Start the API
         env:
@@ -115,11 +115,11 @@ jobs:
         run: |
           APP_PASSWORD=$(openssl rand -hex 16)
           docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc "ALTER ROLE homebuild_app LOGIN PASSWORD '$APP_PASSWORD'"
-          # C4 Lab 5: the CI token's subject is a member of the demo tenant, as a real user's would be.
+          # The CI token's subject is a member of the demo tenant, as a real user's would be.
           docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc \
             "INSERT INTO tenancy.tenant_memberships (sub, tenant_id, roles) VALUES ('ci-sales-agent', '0199a4f0-0000-7000-8003-000000000001', '{sales-agent}')"
           export ConnectionStrings__HomeBuild="Host=localhost;Database=homebuild;Username=homebuild_app;Password=$APP_PASSWORD"
-          # C4 Lab 3: CI can't sign in to Cognito, so Bruno uses a token from the local test issuer, shaped like Cognito's.
+          # CI can't sign in to Cognito, so Bruno uses a token from the local test issuer, shaped like Cognito's.
           TOKEN=$(dotnet user-jwts create --project src/HomeBuild.Api --audience http://localhost:5080 --name ci-sales-agent \
             --claim token_use=access --claim client_id=ci-dev-tools --claim cognito:groups=sales-agent --output token)
           KEY=$(dotnet user-jwts key --project src/HomeBuild.Api | sed -n "s/^Signing Key: '\(.*\)'$/\1/p")
@@ -133,7 +133,7 @@ jobs:
           dotnet run --no-build -c Release --project src/HomeBuild.Api --no-launch-profile --urls http://localhost:5080 > api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null -H "X-Tenant-Id: 0199a4f0-0000-7000-8003-000000000001" http://localhost:5080/v1/developments && exit 0; sleep 1; done
           cat api.log; exit 1
-      # C5 Lab 1: the web app over the API, for the catalogue smoke test.
+      # The web app over the API, for the catalogue smoke test.
       - name: Start the web app
         env:
           ASPNETCORE_ENVIRONMENT: CI
@@ -144,9 +144,9 @@ jobs:
           cat web.log; exit 1
       - name: Bruno collection
         working-directory: api-tests
-        # C4 Lab 6: name the folders, or bru run also runs the nested red-team collection.
+        # Name the folders, or bru run also runs the nested red-team collection.
         run: mkdir -p results && npx bru run Catalogue Sales V2 Web --env ci --env-var token="$BRUNO_TOKEN" --reporter-junit results/junit.xml
-      # C4 Lab 6: the red team. Attack tokens come from the same test issuer; the buyers get their memberships first.
+      # The red team. Attack tokens come from the same test issuer; the buyers get their memberships first.
       - name: Red team
         run: |
           docker exec -i ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qv ON_ERROR_STOP=1 < scripts/red-team-memberships.sql

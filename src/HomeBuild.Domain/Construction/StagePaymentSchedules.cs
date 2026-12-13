@@ -3,7 +3,7 @@ namespace HomeBuild.Domain.Construction;
 /// <summary>One payment due when a milestone completes.</summary>
 public sealed record StagePayment(Milestone Milestone, Money Amount);
 
-/// <summary>C7 Lab 3 (Strategy): how a development splits a unit's price into stage payments.</summary>
+/// <summary>Strategy: how a development splits a unit's price into stage payments.</summary>
 public interface IStagePaymentSchedule
 {
     IReadOnlyList<StagePayment> PaymentsFor(Money price);

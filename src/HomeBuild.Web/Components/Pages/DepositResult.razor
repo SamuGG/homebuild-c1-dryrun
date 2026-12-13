@@ -3,7 +3,7 @@
 @using HomeBuild.Web.Api
 @inject IReservationsClient Reservations
 
-@* C8 Lab 1: Stripe's success and cancel pages. They only show the reservation's state: the webhook (Lab 2) decides. *@
+@* Stripe's success and cancel pages. They only show the reservation's state: the webhook decides. *@
 <PageTitle>Deposit</PageTitle>
 
 <h1 class="mb-4 text-2xl font-semibold">@(Outcome == "paid" ? "Thank you" : "Payment cancelled")</h1>

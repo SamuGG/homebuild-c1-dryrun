@@ -13,7 +13,7 @@ namespace Infra;
 public sealed class MessagingStack : Stack
 #pragma warning restore CA1711
 {
-    /// <summary>C12 Lab 3: every CfnOutput value, for other stacks (Compute) to reference.</summary>
+    /// <summary>Every CfnOutput value, for other stacks (Compute) to reference.</summary>
     public Dictionary<string, string> Outputs { get; } = [];
 
     public Topic Events { get; }
@@ -29,20 +29,20 @@ public sealed class MessagingStack : Stack
         : base(scope, id, props)
     {
         this.environment = environment;
-        // C12 Lab 1 (cdk-nag SNS3): publishers must use TLS.
+        // cdk-nag SNS3: publishers must use TLS.
         Events = new Topic(this, "Events", new TopicProps { TopicName = environment.ResourceName("events"), EnforceSSL = true });
 
         // Visibility timeout: above the worst-case processing time, or two consumers work on one message.
         // Retention: 4 days (the default) gives a long weekend to fix a stopped consumer.
         Contracts = QueueWithDlq("contracts", Duration.Seconds(120)); // PDF generation and an S3 write
         Payments = QueueWithDlq("payments", Duration.Seconds(30));    // one small transaction
-        Notifications = QueueWithDlq("notifications", Duration.Seconds(180)); // Lab 6: six times the Lambda's timeout
+        Notifications = QueueWithDlq("notifications", Duration.Seconds(180)); // Six times the Lambda's timeout
         Extras = QueueWithDlq("extras", Duration.Seconds(30)); // one small transaction per event
         Subscribe(Extras, "MilestoneCompleted");
 
         Subscribe(Contracts, "DepositPaid");
         Subscribe(Payments, "MilestoneCompleted");
-        Subscribe(Notifications, "MilestoneCompleted", "ContractIssued", "ReservationExpired", "ExtrasUnlocked", "ExtrasPaid", "SnagAcknowledgementOverdue", "SnagVisitTomorrow"); // C10 Lab 2: ExtrasPaid; Lab 5: snag reminders
+        Subscribe(Notifications, "MilestoneCompleted", "ContractIssued", "ReservationExpired", "ExtrasUnlocked", "ExtrasPaid", "SnagAcknowledgementOverdue", "SnagVisitTomorrow"); // ExtrasPaid; Lab 5: snag reminders
 
         var files = Bucket.FromBucketName(this, "Files", filesBucketName);
 
@@ -55,9 +55,9 @@ public sealed class MessagingStack : Stack
         });
         Events.GrantPublish(ApiRole);
         Payments.GrantConsumeMessages(ApiRole);
-        Extras.GrantConsumeMessages(ApiRole); // C10 Lab 1: after ApiRole exists (the doc's placement fails with CS8604)
+        Extras.GrantConsumeMessages(ApiRole); // After ApiRole exists (the doc's placement fails with CS8604)
 
-        // The contract worker consumes one queue, reads its DLQ's depth (Lab 4) and writes contracts.
+        // The contract worker consumes one queue, reads its DLQ's depth and writes contracts.
         var contractsWorker = new Role(this, "ContractsWorkerRole", new RoleProps
         {
             RoleName = environment.ResourceName("worker-contracts"),
@@ -66,7 +66,7 @@ public sealed class MessagingStack : Stack
         });
         Contracts.GrantConsumeMessages(contractsWorker);
         Contracts.DeadLetterQueue!.Queue.Grant(contractsWorker, "sqs:GetQueueAttributes");
-        contractsWorker.AddToPolicy(Guardrails.Allow(["s3:PutObject"], files.ArnForObjects("contracts/*"))); // C12 Lab 4: not GrantPut's s3:Abort*
+        contractsWorker.AddToPolicy(Guardrails.Allow(["s3:PutObject"], files.ArnForObjects("contracts/*"))); // Not GrantPut's s3:Abort*
         Events.GrantPublish(contractsWorker); // ContractIssued, through the worker's own outbox
 
         Guardrails.AcknowledgeAll(ApiRole, "Object keys under notifications/* and schedule names in this environment's group are "
@@ -82,7 +82,7 @@ public sealed class MessagingStack : Stack
         Outputs["ApiRoleArn"] = ApiRole.RoleArn;
         _ = new CfnOutput(this, "ContractsWorkerRoleArn", new CfnOutputProps { Value = contractsWorker.RoleArn });
         Outputs["ContractsWorkerRoleArn"] = contractsWorker.RoleArn;
-        // C11 Lab 4: the queue URLs the AppHost passes to the API and workers (they came from user-secrets before).
+        // The queue URLs the AppHost passes to the API and workers (they came from user-secrets before).
         _ = new CfnOutput(this, "PaymentsQueueUrl", new CfnOutputProps { Value = Payments.QueueUrl });
         Outputs["PaymentsQueueUrl"] = Payments.QueueUrl;
         _ = new CfnOutput(this, "ExtrasQueueUrl", new CfnOutputProps { Value = Extras.QueueUrl });

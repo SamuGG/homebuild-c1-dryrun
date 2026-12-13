@@ -3,7 +3,7 @@ using System.Linq.Expressions;
 namespace HomeBuild.Domain;
 
 /// <summary>
-/// C7 Lab 3: a named business rule about selection. The expression goes to EF Core's <c>Where</c> (translated to SQL);
+/// A named business rule about selection. The expression goes to EF Core's <c>Where</c> (translated to SQL);
 /// <see cref="IsSatisfiedBy"/> runs the same rule in memory, compiled once.
 /// </summary>
 public class Specification<T>(Expression<Func<T, bool>> expression)

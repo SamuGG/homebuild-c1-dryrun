@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace HomeBuild.Messaging;
 
 /// <summary>
-/// C9 Lab 2: publishes one module's outbox. Each batch is one transaction: select up to 50 unpublished rows in order with
+/// Publishes one module's outbox. Each batch is one transaction: select up to 50 unpublished rows in order with
 /// <c>FOR UPDATE SKIP LOCKED</c>, publish each, mark them published, commit. This is the one external call kept inside a
 /// transaction, on purpose: the row locks keep concurrent relays apart, and a crash between publish and commit leaves the
 /// rows unpublished, so they are published again (a duplicate, which consumers expect), never lost.
@@ -54,7 +54,7 @@ public sealed partial class OutboxRelay<TContext>(IServiceScopeFactory scopes, I
         Guid? failing = null;
         try
         {
-            // C8 Lab 4: a user transaction runs under the execution strategy; a retried batch republishes, which consumers expect.
+            // A user transaction runs under the execution strategy; a retried batch republishes, which consumers expect.
             return await db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
             {
                 db.ChangeTracker.Clear();
@@ -72,7 +72,7 @@ public sealed partial class OutboxRelay<TContext>(IServiceScopeFactory scopes, I
                 foreach (var message in batch)
                 {
                     failing = message.Id;
-                    using var span = MessagingTelemetry.StartPublish(message.Id, message.Type); // C11 Lab 6
+                    using var span = MessagingTelemetry.StartPublish(message.Id, message.Type);
                     try
                     {
                         await publisher.PublishAsync(message.Id, message.Type, message.Payload, ct);

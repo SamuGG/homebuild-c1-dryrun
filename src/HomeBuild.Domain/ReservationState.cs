@@ -12,7 +12,7 @@ public closed record class ReservationState
 
     public TransitionResult Cancel(DateTimeOffset now) => this switch
     {
-        // C4 Lab 4: staff may cancel a confirmed reservation; the API keeps buyers to Held.
+        // Staff may cancel a confirmed reservation; the API keeps buyers to Held.
         Held or Confirmed => new Transitioned(new Cancelled(now)),
         Expired or Cancelled => new InvalidTransition(this, "Only a held or confirmed reservation can be cancelled."),
     };
@@ -24,7 +24,7 @@ public closed record class ReservationState
     };
 
     /// <summary>
-    /// C8 Lab 5: a deposit paid after the hold ran out. Allowed only from Expired; the caller must re-hold the unit first
+    /// A deposit paid after the hold ran out. Allowed only from Expired; the caller must re-hold the unit first
     /// (<see cref="Unit.Rehold"/>), because an expired reservation no longer holds it.
     /// </summary>
     public TransitionResult ConfirmLate(DateTimeOffset depositPaidAt) => this switch

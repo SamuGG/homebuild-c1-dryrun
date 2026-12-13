@@ -1,6 +1,6 @@
 @using HomeBuild.Web.Api
 @inject ICatalogueClient Catalogue
-@* Shows one unit. The data depends on UnitId, so it loads in OnParametersSetAsync (Lab 3 Break). *@
+@* Shows one unit. The data depends on UnitId, so it loads in OnParametersSetAsync. *@
 <Card Title="@(unit is null ? "Loading…" : $"Plot {unit.PlotNumber}")">
     @if (unit is not null)
     {

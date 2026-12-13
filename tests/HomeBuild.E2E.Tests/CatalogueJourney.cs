@@ -6,7 +6,7 @@ using TUnit.Playwright;
 
 namespace HomeBuild.E2E.Tests;
 
-/// <summary>C6 Lab 5: the anonymous journey: catalogue → development → unit → its price.</summary>
+/// <summary>The anonymous journey: catalogue → development → unit → its price.</summary>
 [OptIn(E2E.OptInVariable, E2E.OptInReason)]
 public sealed class CatalogueJourney : PageTest
 {

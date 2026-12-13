@@ -13,14 +13,14 @@ internal static class GetUnitEndpoint
             .WithName("GetUnit")
             .WithSummary("Get one unit")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .AllowAnonymous() // C4 Lab 3: public catalogue read
+            .AllowAnonymous() // Public catalogue read
             .MapToApiVersion(1);
         // v2: the same lookup; only the mapping differs (price as { amount, currency }).
         app.MapGet("/units/{unitId:guid}", GetUnitV2)
             .WithName("GetUnitV2")
             .WithSummary("Get one unit, with price as an object")
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .AllowAnonymous() // C4 Lab 3: public catalogue read
+            .AllowAnonymous() // Public catalogue read
             .MapToApiVersion(2);
         return app;
     }
@@ -35,7 +35,7 @@ internal static class GetUnitEndpoint
             ? TypedResults.Ok(UnitResponseV2.From(unit, await StatusOf(unit, availability, cancellationToken)))
             : TypedResults.NotFound();
 
-    // Availability belongs to Sales (C3 Lab 1).
+    // Availability belongs to Sales.
     static async Task<UnitStatus> StatusOf(Unit unit, IUnitAvailability availability, CancellationToken cancellationToken) =>
         (await availability.StatusesAsync([unit.Id], cancellationToken)).GetValueOrDefault(unit.Id);
 }

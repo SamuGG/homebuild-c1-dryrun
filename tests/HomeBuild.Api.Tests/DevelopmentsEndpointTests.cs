@@ -22,6 +22,6 @@ public sealed class DevelopmentsEndpointTests(PostgresFixture postgres)
 
     private sealed record Development(Guid Id, string Name);
 
-    // C2 Lab 2: /developments returns a page.
+    // /developments returns a page.
     private sealed record DevelopmentPage(Development[] Items, int Page, int Size, int Total);
 }

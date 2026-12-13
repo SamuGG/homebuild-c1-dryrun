@@ -10,7 +10,7 @@ namespace Infra;
 public sealed class StorageStack : Stack
 #pragma warning restore CA1711
 {
-    /// <summary>C12 Lab 3: every CfnOutput value, for other stacks (Compute) to reference.</summary>
+    /// <summary>Every CfnOutput value, for other stacks (Compute) to reference.</summary>
     public Dictionary<string, string> Outputs { get; } = [];
 
     public Bucket Bucket { get; }

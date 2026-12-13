@@ -11,7 +11,7 @@ namespace Infra;
 public sealed class SchedulingStack : Stack
 #pragma warning restore CA1711
 {
-    /// <summary>C12 Lab 3: every CfnOutput value, for other stacks (Compute) to reference.</summary>
+    /// <summary>Every CfnOutput value, for other stacks (Compute) to reference.</summary>
     public Dictionary<string, string> Outputs { get; } = [];
 
     public SchedulingStack(Construct scope, string id, IStackProps props, IRole apiRole, HomeBuildEnvironment environment)
@@ -74,7 +74,7 @@ public sealed class SchedulingStack : Stack
                 GroupName = group.Name,
                 ScheduleExpression = expression,
                 ScheduleExpressionTimezone = "Europe/London",
-                // C11 Lab 4: disabled since C10 outside CloudFormation; pinned here so no deploy (AppHost or cdk) turns them on.
+                // Disabled outside CloudFormation; pinned here so no deploy (AppHost or cdk) turns them on.
                 State = "DISABLED",
                 FlexibleTimeWindow = new CfnSchedule.FlexibleTimeWindowProperty { Mode = "OFF" },
                 Target = new CfnSchedule.TargetProperty
@@ -89,7 +89,7 @@ public sealed class SchedulingStack : Stack
 
         _ = new CfnOutput(this, "ScheduledQueueUrl", new CfnOutputProps { Value = queue.QueueUrl });
         Outputs["ScheduledQueueUrl"] = queue.QueueUrl;
-        _ = new CfnOutput(this, "ScheduledQueueArn", new CfnOutputProps { Value = queue.QueueArn }); // C11 Lab 4
+        _ = new CfnOutput(this, "ScheduledQueueArn", new CfnOutputProps { Value = queue.QueueArn });
         Outputs["ScheduledQueueArn"] = queue.QueueArn;
         _ = new CfnOutput(this, "SchedulerRoleArn", new CfnOutputProps { Value = schedulerRole.RoleArn });
         Outputs["SchedulerRoleArn"] = schedulerRole.RoleArn;

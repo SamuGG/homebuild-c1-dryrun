@@ -5,8 +5,8 @@ using Npgsql;
 
 using NpgsqlTypes;
 
-// C3 Lab 4: a deterministic volume seed with binary COPY. Usage: dotnet run --project tools/HomeBuild.Seed -- "<connection>"
-// Keeps C2's fixed rows (the two developments and six units from the migrations) and replaces everything else.
+// A deterministic volume seed with binary COPY. Usage: dotnet run --project tools/HomeBuild.Seed -- "<connection>"
+// Keeps the fixed rows (the two developments and six units from the migrations) and replaces everything else.
 var connectionString = args.Length > 0 ? args[0] : "Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild";
 const int Developments = 200, UnitsPerDevelopment = 250, PricesPerUnit = 3, ReservationsPerUnit = 4;
 var random = new Random(20261130);
@@ -174,7 +174,7 @@ await using (var copy = await connection.BeginBinaryImportAsync("COPY sales.rese
     await copy.CompleteAsync();
 }
 
-// C3 Lab 7: the seeded developments belong to 20 tenants (…8004-000000000001 to …020), round robin; their rows follow.
+// The seeded developments belong to 20 tenants (…8004-000000000001 to …020), round robin; their rows follow.
 // The fixed rows keep the demo tenant from the migration. Runs as the owner (a superuser locally), so RLS doesn't apply.
 await using (var tenants = new NpgsqlCommand("""
     UPDATE catalogue.developments d SET tenant_id = t.tenant_id

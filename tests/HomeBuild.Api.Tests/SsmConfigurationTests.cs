@@ -6,8 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C4 Lab 7: outside Development, configuration comes from SSM under /homebuild/{env}/. Opt-in (HOMEBUILD_AWS_TESTS=1),
-/// because CI has no AWS credentials until C12. Needs the test parameter /homebuild/staging/Lab7/TestSecret (SecureString).
+/// Outside Development, configuration comes from SSM under /homebuild/{env}/. Opt-in (HOMEBUILD_AWS_TESTS=1),
+/// because CI has no AWS credentials for it. Needs the test parameter /homebuild/staging/Lab7/TestSecret (SecureString).
 /// </summary>
 public sealed class SsmConfigurationTests
 {

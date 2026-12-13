@@ -9,21 +9,21 @@ public sealed record BoardUnit(Guid UnitId, int PlotNumber, string SalesStatus, 
 public sealed record BuyerHome(Guid ReservationId, int PlotNumber, string ReservationState, DateTimeOffset HoldExpiresAt, string Progress, int PercentComplete, IReadOnlyList<string> Documents,
     string? PaymentNotice = null);
 
-/// <summary>C5 Lab 6: the staff board and the buyer's progress, from their separate API endpoints and DTOs.</summary>
+/// <summary>The staff board and the buyer's progress, from their separate API endpoints and DTOs.</summary>
 public interface IProgressClient
 {
-    /// <param name="show">C7 Lab 3: "behind", "handover" or empty for every unit.</param>
+    /// <param name="show">"behind", "handover" or empty for every unit.</param>
     Task<BoardView?> GetBoardAsync(Guid developmentId, string show, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<BuyerHome>> GetMyProgressAsync(CancellationToken cancellationToken);
 
-    /// <summary>C9 Lab 6: the buyer's notifications, written to S3 by the notifications Lambda.</summary>
+    /// <summary>The buyer's notifications, written to S3 by the notifications Lambda.</summary>
     Task<IReadOnlyList<BuyerNotification>> GetMyNotificationsAsync(CancellationToken cancellationToken);
 
-    /// <summary>C10 Lab 1: the extras open now for one of the buyer's reservations.</summary>
+    /// <summary>The extras open now for one of the buyer's reservations.</summary>
     Task<IReadOnlyList<OpenExtra>> GetOpenExtrasAsync(Guid reservationId, CancellationToken cancellationToken);
 
-    /// <summary>C10 Lab 1: every extra for a development and its window, for staff.</summary>
+    /// <summary>Every extra for a development and its window, for staff.</summary>
     Task<IReadOnlyList<ExtraWindow>> GetExtrasAsync(Guid developmentId, CancellationToken cancellationToken);
 }
 

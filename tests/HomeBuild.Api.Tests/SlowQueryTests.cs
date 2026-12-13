@@ -6,20 +6,20 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 6 acceptance test: each hot query's plan uses the index added for it.</summary>
+/// <summary>Each hot query's plan uses the index added for it.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class SlowQueryTests(PostgresFixture postgres)
 {
     private static readonly DevelopmentId Riverside = new(Guid.Parse("0199a4f0-0000-7000-8000-000000000001"));
 
-    // C3 Lab 7: a tenant's context, so each query carries the tenant filter as it does in the app.
+    // A tenant's context, so each query carries the tenant filter as it does in the app.
     private static SalesDbContext Sales(string cs) =>
         new(new DbContextOptionsBuilder<SalesDbContext>().UseNpgsql(cs).UseSnakeCaseNamingConvention().Options, new TenantContext { TenantId = Tenants.Demo });
 
     // Rows spread over 20 tenants; the demo tenant is one of them.
     private const string TenantOf = "(CASE WHEN g % 20 = 0 THEN '0199a4f0-0000-7000-8003-000000000001' ELSE '0199a4f0-0000-7000-8004-' || lpad((g % 20)::text, 12, '0') END)::uuid";
 
-    // A volume like the Lab 4 seed's, so the planner has a reason to prefer an index: 50,000 units and 200,000 reservations.
+    // A volume like the seed's, so the planner has a reason to prefer an index: 50,000 units and 200,000 reservations.
     private static async Task FillAsync(string cs)
     {
         await using var connection = new NpgsqlConnection(cs);

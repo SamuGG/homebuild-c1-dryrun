@@ -10,7 +10,7 @@ using System.Text.Json.Nodes;
 
 using Npgsql;
 
-// C8 Lab 5: race scenarios against running API instances.
+// Race scenarios against running API instances.
 //   dotnet run --project tools/RaceScript -- <A|B|C|D> http://localhost:5081 http://localhost:5082
 // Environment (from tools/RaceScript/start-instances.sh, never printed):
 //   RACE_SIGNING_KEY      base64 HS256 key the instances trust (as CI's user-jwts key)
@@ -163,7 +163,7 @@ internal sealed class Race(Uri[] apis, byte[] signingKey, string webhookSecret, 
         return response.StatusCode;
     }
 
-    /// <summary>The hold passes, as C3's expiry (scheduled in C9) would record it: Expired, and the unit released.</summary>
+    /// <summary>The hold passes, as the expiry (scheduled) would record it: Expired, and the unit released.</summary>
     private Task ExpireAsync(Guid reservation, Guid unit) => ExecuteAsync($"""
         UPDATE sales.reservations SET state = 'Expired|' || to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') WHERE id = '{reservation}';
         UPDATE sales.units SET status = 'Available' WHERE id = '{unit}';
@@ -238,7 +238,7 @@ internal sealed class Race(Uri[] apis, byte[] signingKey, string webhookSecret, 
         return $"t={t},v1={Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(webhookSecret), Encoding.UTF8.GetBytes($"{t}.{payload}")))}";
     }
 
-    /// <summary>New buyers with demo-tenant memberships (C4 Lab 5), so the tenant check lets them in.</summary>
+    /// <summary>New buyers with demo-tenant memberships, so the tenant check lets them in.</summary>
     private async Task<Guid[]> NewBuyersAsync(int count)
     {
         var subs = Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7()).ToArray();
@@ -255,7 +255,7 @@ internal sealed class Race(Uri[] apis, byte[] signingKey, string webhookSecret, 
         return subs;
     }
 
-    /// <summary>A demo-tenant unit with no active reservation (C3's partial unique index decides what "active" means).</summary>
+    /// <summary>A demo-tenant unit with no active reservation (the partial unique index decides what "active" means).</summary>
     private async Task<Guid> FreeUnitAsync()
     {
         await using var connection = new NpgsqlConnection(ownerConnection);

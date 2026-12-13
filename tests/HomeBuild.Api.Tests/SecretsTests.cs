@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C4 Lab 7: secrets live in user-secrets and SSM, never in appsettings files.</summary>
+/// <summary>Secrets live in user-secrets and SSM, never in appsettings files.</summary>
 public sealed partial class SecretsTests
 {
     // A key that names a secret, or a connection string that carries a password.

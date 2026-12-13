@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace HomeBuild.Messaging;
 
-/// <summary>How a consumer reads its queue (C9 Lab 3).</summary>
+/// <summary>How a consumer reads its queue.</summary>
 public sealed record QueueConsumerOptions(string Queue)
 {
     /// <summary>Messages processed at once; keep it below the database pool size.</summary>
@@ -18,16 +18,16 @@ public sealed record QueueConsumerOptions(string Queue)
 
     public int MaxMessagesPerReceive { get; init; } = 10;
 
-    /// <summary>C9 Lab 4: the queue's visibility timeout (the stack's). A message still in work at half of it is extended.</summary>
+    /// <summary>The queue's visibility timeout (the stack's). A message still in work at half of it is extended.</summary>
     public TimeSpan VisibilityTimeout { get; init; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>C9 Lab 4: transient retries wait BaseDelay × 2^(receives − 1), at most MaxDelay (SQS allows 12 hours).</summary>
+    /// <summary>Transient retries wait BaseDelay × 2^(receives − 1), at most MaxDelay (SQS allows 12 hours).</summary>
     public TimeSpan RetryBaseDelay { get; init; } = TimeSpan.FromSeconds(10);
 
     public TimeSpan RetryMaxDelay { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// C11 Lab 5: awaited before every receive; returns once the host is ready (its readiness checks pass). Until then the
+    /// Awaited before every receive; returns once the host is ready (its readiness checks pass). Until then the
     /// consumer receives nothing, and messages wait in the queue instead of failing against a database that is down.
     /// Null: always ready.
     /// </summary>
@@ -38,13 +38,13 @@ public sealed record QueueConsumerOptions(string Queue)
 }
 
 /// <summary>
-/// C9 Lab 4: a message that can never succeed (it fails validation). The consumer releases it at once, so it spends its five
+/// A message that can never succeed (it fails validation). The consumer releases it at once, so it spends its five
 /// receives quickly and reaches the DLQ in seconds; retrying it with backoff would only delay that.
 /// </summary>
 public sealed class PermanentMessageException(string message) : Exception(message);
 
 /// <summary>
-/// C9 Lab 3: one queue, read by a long-poll receive loop into a bounded channel and processed by a fixed number of
+/// One queue, read by a long-poll receive loop into a bounded channel and processed by a fixed number of
 /// processors. A message is deleted only after <see cref="HandleAsync"/> returns (its transaction committed); a failure leaves
 /// it to reappear after the visibility timeout. On shutdown: stop receiving, finish what is in flight, and release what is
 /// buffered (visibility 0) so it doesn't stay hidden for the whole timeout.
@@ -131,9 +131,9 @@ public abstract partial class QueueConsumer(IQueueClient queues, QueueConsumerOp
                 continue;
             }
 
-            // In flight: finish it even if shutdown starts meanwhile (the host's shutdown timeout bounds it). Lab 4: while it works,
+            // In flight: finish it even if shutdown starts meanwhile (the host's shutdown timeout bounds it). While it works,
             // keep it hidden, so a slow message isn't handed to a second processor when the visibility timeout runs out.
-            using var span = MessagingTelemetry.StartProcess(message, Options.Queue); // C11 Lab 6
+            using var span = MessagingTelemetry.StartProcess(message, Options.Queue);
             using var heartbeat = new CancellationTokenSource();
             var extending = ExtendWhileWorkingAsync(message, heartbeat.Token);
             try

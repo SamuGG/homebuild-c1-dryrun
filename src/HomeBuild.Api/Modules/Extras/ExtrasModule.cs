@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Modules.Extras;
 
 /// <summary>
-/// C10 Lab 1: extras a development offers, opened and closed by milestones. Replaces C7's in-memory stub and its in-process
+/// Extras a development offers, opened and closed by milestones. Replaces the in-memory stub and its in-process
 /// handler: Extras now learns progress only from <c>MilestoneCompleted</c> on its own queue.
 /// </summary>
 internal static class ExtrasModule
@@ -20,7 +20,7 @@ internal static class ExtrasModule
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(),
                 sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
-        services.AddScoped<ExtrasCheckout>(); // C10 Lab 2
+        services.AddScoped<ExtrasCheckout>();
         services.AddOutboxRelay<ExtrasDbContext>();
         services.AddSingleton<ExtrasConsumer>();
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<ExtrasConsumer>());

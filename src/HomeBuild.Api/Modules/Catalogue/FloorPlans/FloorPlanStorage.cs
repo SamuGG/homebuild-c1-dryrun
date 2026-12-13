@@ -6,7 +6,7 @@ using HomeBuild.Api.Storage;
 namespace HomeBuild.Api.Modules.Catalogue.FloorPlans;
 
 /// <summary>
-/// C5 Lab 7: floor plans go straight from the browser to S3 with a pre-signed POST, signed with a role the API assumes
+/// Floor plans go straight from the browser to S3 with a pre-signed POST, signed with a role the API assumes
 /// (<c>Storage:UploadRoleArn</c>, allowed only incoming/* and floor-plans/*). Not configured → the endpoints answer 503.
 /// </summary>
 internal sealed class FloorPlanStorage(IConfiguration configuration, TimeProvider clock) : IDisposable
@@ -15,7 +15,7 @@ internal sealed class FloorPlanStorage(IConfiguration configuration, TimeProvide
     public const string ContentType = "application/pdf";
     public static readonly TimeSpan Expiry = TimeSpan.FromMinutes(5);
 
-    // C7 Lab 4: the signing moved to the shared UploadSigner; floor plans keep their own prefix, type and size.
+    // Signing is the shared UploadSigner's; floor plans keep their own prefix, type and size.
     private readonly UploadSigner signer = new(configuration, clock);
 
     public string? Bucket => signer.Bucket;

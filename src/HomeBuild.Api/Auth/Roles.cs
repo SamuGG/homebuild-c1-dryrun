@@ -9,7 +9,7 @@ internal static class Roles
     public const string Buyer = "buyer";
 }
 
-/// <summary>C4 Lab 4: named role policies.</summary>
+/// <summary>Named role policies.</summary>
 internal static class Policies
 {
     public const string CanManageCatalogue = nameof(CanManageCatalogue);
@@ -20,9 +20,9 @@ internal static class Policies
     public const string CanViewBoard = nameof(CanViewBoard);
     public const string CanReadOwnProgress = nameof(CanReadOwnProgress);
 
-    /// <summary>C7 Lab 4: site work (milestones, diary); the assignment is checked per development by SiteAccessHandler.</summary>
+    /// <summary>Site work (milestones, diary); the assignment is checked per development by SiteAccessHandler.</summary>
     public const string CanWorkOnSite = nameof(CanWorkOnSite);
 
-    /// <summary>C7 Lab 4: correcting a completed milestone's date.</summary>
+    /// <summary>Correcting a completed milestone's date.</summary>
     public const string CanCorrectMilestones = nameof(CanCorrectMilestones);
 }

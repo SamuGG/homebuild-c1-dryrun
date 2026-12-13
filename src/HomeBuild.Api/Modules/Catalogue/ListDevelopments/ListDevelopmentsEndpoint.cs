@@ -10,7 +10,7 @@ internal static class ListDevelopmentsEndpoint
         app.MapGet("/developments", ListDevelopments)
             .WithName("ListDevelopments")
             .WithSummary("List developments, a page at a time")
-            .AllowAnonymous(); // C4 Lab 3: public catalogue read
+            .AllowAnonymous(); // Public catalogue read
         return app;
     }
 
@@ -22,7 +22,7 @@ internal static class ListDevelopmentsEndpoint
             return TypedResults.Problem(statusCode: 400, title: "Bad paging", detail: "page must be at least 1, and size between 1 and 100.");
         }
 
-        // C3 Lab 1: from PostgreSQL.
+        // From PostgreSQL.
         var total = await db.Developments.CountAsync(cancellationToken);
         var items = await db.Developments.OrderBy(d => d.Id).Skip((page - 1) * size).Take(size)
             .Select(d => new DevelopmentResponse(d.Id.Value, d.Name)).ToListAsync(cancellationToken);

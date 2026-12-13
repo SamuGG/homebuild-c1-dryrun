@@ -14,7 +14,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C8 Lab 6: the reconciliation report against the stub Stripe, and the replay that repairs a missing deposit.</summary>
+/// <summary>The reconciliation report against the stub Stripe, and the replay that repairs a missing deposit.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ReconciliationTests(PostgresFixture postgres)
 {

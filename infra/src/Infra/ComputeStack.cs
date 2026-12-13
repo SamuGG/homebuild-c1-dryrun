@@ -10,7 +10,7 @@ using Constructs;
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 3: staging's apps. One cluster; the API and web app as ECS Express Mode services; the workers as a standard Fargate service.
+/// Staging's apps. One cluster; the API and web app as ECS Express Mode services; the workers as a standard Fargate service.
 /// Images are pinned by the git SHA passed as context (<c>-c imageTag=…</c>), pushed by scripts/push-images.sh.
 /// </summary>
 #pragma warning disable CA1711 // CDK names stacks "...Stack" by convention
@@ -41,18 +41,18 @@ public sealed class ComputeStack : Stack
             ContainerInsightsV2 = ContainerInsights.DISABLED, // per-metric cost; the apps send traces and logs themselves
         });
 
-        // C12 Lab 5: the migration task moved to MigrationsStack, which scripts/deploy.sh runs before this stack changes.
+        // The migration task is in MigrationsStack, which scripts/deploy.sh runs before this stack changes.
         _ = new CfnOutput(this, "ClusterName", new CfnOutputProps { Value = Cluster.ClusterName });
 
-        // The API (C11's image) behind Express Mode's HTTPS load balancer. It assumes C9's ApiRole and C5's UploadRole as in
-        // dev; Lab 4 narrows these task roles.
+        // The API behind Express Mode's HTTPS load balancer. It assumes the ApiRole and the UploadRole as in
+        // dev.
         var apiTask = TaskRole("api");
         apiTask.AddToPolicy(new PolicyStatement(new PolicyStatementProps
         {
             Actions = ["sts:AssumeRole"],
             Resources = [messaging.Outputs["ApiRoleArn"], storage.Outputs["UploadRoleArn"]],
         }));
-        // Lab 3's Break deploys a bad API image alone: -c apiImageTag=<tag> overrides the tag for the API only.
+        // the Break deploys a bad API image alone: -c apiImageTag=<tag> overrides the tag for the API only.
         var apiImageTag = Node.TryGetContext("apiImageTag") as string ?? imageTag;
         Api = ExpressService("api", registry, apiImageTag, data, apiTask, new Dictionary<string, string>
         {
@@ -83,7 +83,7 @@ public sealed class ComputeStack : Stack
             ["Cognito__ClientId"] = identity.Outputs["WebClientId"],
         }, minTasks: 2, secrets: new()
         {
-            // The web client is confidential (C4): Cognito rejects the code exchange without its secret.
+            // The web client is confidential: Cognito rejects the code exchange without its secret.
             ["Cognito__ClientSecret"] = Amazon.CDK.AWS.ECS.Secret.FromSecretsManager(identity.WebClientSecret!),
         });
         _ = new CfnOutput(this, "WebEndpoint", new CfnOutputProps { Value = Web.AttrEndpoint });
@@ -140,7 +140,7 @@ public sealed class ComputeStack : Stack
             RoleName = environment.ResourceName($"{app}-task"),
             AssumedBy = new ServicePrincipal("ecs-tasks.amazonaws.com"),
         });
-        // The apps read their settings from /homebuild/{env}/ (C4 Lab 7) and keep the key ring under its own prefix.
+        // The apps read their settings from /homebuild/{env}/ and keep the key ring under its own prefix.
         string Parameters(string path) => Arn.Format(new ArnComponents
         {
             Service = "ssm",
@@ -168,7 +168,7 @@ public sealed class ComputeStack : Stack
     }
 
     /// <summary>
-    /// One app's ARM64 (Graviton, as C11's images) Fargate task definition: one container named Main on port 8080 (the
+    /// One app's ARM64 (Graviton, as the images) Fargate task definition: one container named Main on port 8080 (the
     /// .NET images' default), with the shared settings for a deployed copy (environment name, forwarded headers from the
     /// VPC, the database password, the Data Protection key ring).
     /// </summary>
@@ -196,7 +196,7 @@ public sealed class ComputeStack : Stack
             Environment = new Dictionary<string, string>(settings)
             {
                 ["ForwardedHeaders__KnownNetwork"] = network.Vpc.VpcCidrBlock,
-                // The apps pick their SSM path and appsettings from the environment name (C4 Lab 7).
+                // The apps pick their SSM path and appsettings from the environment name.
                 ["ASPNETCORE_ENVIRONMENT"] = char.ToUpperInvariant(environment.Name[0]) + environment.Name[1..],
                 ["DOTNET_ENVIRONMENT"] = char.ToUpperInvariant(environment.Name[0]) + environment.Name[1..],
                 ["DataProtection__SsmPrefix"] = $"/homebuild/{environment.Name}/data-protection/{app}",
@@ -217,7 +217,7 @@ public sealed class ComputeStack : Stack
     /// <summary>
     /// An ECS Express Mode service (CDK has only the L1): ECS creates the HTTPS load balancer, target group, security
     /// groups and scaling. Express Mode runs x86_64 unless told otherwise, and CloudFormation can't set its architecture,
-    /// so the service gets its own Fargate task definition (ARM64, Graviton, as C11's images): the container must be named
+    /// so the service gets its own Fargate task definition (ARM64, Graviton, as the images): the container must be named
     /// Main with one named TCP port. Tasks run in the public subnets in the app security group, with the shared settings
     /// for a deployed copy (forwarded headers from the VPC, the database password, the Data Protection key ring).
     /// </summary>
@@ -235,7 +235,7 @@ public sealed class ComputeStack : Stack
         });
 
         // Rolling deploys with the circuit breaker and automatic rollback are Express Mode's own behaviour: the L1 has no
-        // deployment configuration to set. Lab 3's Break showed it ("Service deployment rolled back because the circuit
+        // deployment configuration to set. the Break showed it ("Service deployment rolled back because the circuit
         // breaker threshold was exceeded", about 21 minutes, the old task serving throughout).
         var service = new CfnExpressGatewayService(this, $"{app}Service", new CfnExpressGatewayServiceProps
         {

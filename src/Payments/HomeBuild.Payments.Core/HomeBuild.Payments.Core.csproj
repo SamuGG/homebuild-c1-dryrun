@@ -4,7 +4,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- C6 Lab 4: only the module's own test project sees its internals. -->
+    <!-- Only the module's own test project sees its internals. -->
     <InternalsVisibleTo Include="HomeBuild.Payments.Tests" />
   </ItemGroup>
 

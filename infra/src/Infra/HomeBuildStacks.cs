@@ -5,7 +5,7 @@ using Amazon.CDK;
 namespace Infra;
 
 /// <summary>
-/// C11 Lab 4: the one place the stacks are defined. The CDK app (Program.cs) and the Aspire AppHost both call
+/// The one place the stacks are defined. The CDK app (Program.cs) and the Aspire AppHost both call
 /// <see cref="Create"/>, so the AppHost deploys exactly what <c>cdk deploy</c> would: same stack names, construct IDs,
 /// tags, context and account. Anything that differs would be an update or a second stack.
 /// </summary>
@@ -20,11 +20,11 @@ public sealed record HomeBuildStacks(
     RegistryStack? Registry,
     ComputeStack? Compute)
 {
-    /// <summary>Dev's stacks, as the AppHost deploys them (C11 Lab 4): the AppHost keeps using dev, never staging.</summary>
+    /// <summary>Dev's stacks, as the AppHost deploys them: the AppHost keeps using dev, never staging.</summary>
     public static HomeBuildStacks Create(App app, string? account, string domainPrefix, string repositoryRoot) =>
         Create(app, account, domainPrefix, repositoryRoot, HomeBuildEnvironment.Dev);
 
-    /// <param name="imageTag">C12 Lab 3: the git SHA of the images Compute runs (<c>-c imageTag=…</c>).</param>
+    /// <param name="imageTag">The git SHA of the images Compute runs (<c>-c imageTag=…</c>).</param>
     public static HomeBuildStacks Create(App app, string? account, string domainPrefix, string repositoryRoot,
         HomeBuildEnvironment environment, string imageTag = "latest")
     {
@@ -48,21 +48,21 @@ public sealed record HomeBuildStacks(
             app.Node.SetContext("aws:cdk:version-reporting", true);
         }
 
-        Guardrails.Apply(app); // C12 Lab 1
+        Guardrails.Apply(app);
         Tags.Of(app).Add("project", "homebuild");
         Tags.Of(app).Add("env", environment.Name);
-        // Dev's resources have carried lab=c09 since C9; changing it would update every one of them.
+        // Dev's resources carry lab=c09; changing it would update every one of them.
         Tags.Of(app).Add("lab", environment.IsDev ? "c09" : "c12");
         var env = new Amazon.CDK.Environment { Account = account, Region = "eu-west-2" };
         StackProps Props() => new() { Env = env };
 
-        // C12 Lab 3: the web app's address. Dev's runs on this machine; a deployed copy's comes from Express Mode once the
+        // The web app's address. Dev's runs on this machine; a deployed copy's comes from Express Mode once the
         // service exists, so it is recorded in cdk.json (homebuild:webUrl:<env>) after the first deploy.
         var webUrl = environment.IsDev
             ? "http://localhost:5266"
             : app.Node.TryGetContext($"homebuild:webUrl:{environment.Name}") as string ?? "http://localhost:5266";
         var identity = new IdentityStack(app, environment.StackName("Identity"), Props(), domainPrefix, environment, webUrl);
-        // C5 Lab 7. Dry run on a shared account: dev is deployed as HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).
+        // Dry run on a shared account: dev is deployed as HomeBuild-Storage-C5 (an older HomeBuild-Storage exists).
         var storage = new StorageStack(app, environment.IsDev ? "HomeBuild-Storage-C5" : environment.StackName("Storage"), Props(),
             webOrigins: [webUrl], environment);
         var messaging = new MessagingStack(app, environment.StackName("Messaging"), Props(), storage.Bucket.BucketName, environment);
@@ -71,7 +71,7 @@ public sealed record HomeBuildStacks(
             messaging.Notifications, messaging.ApiRole, storage.Bucket.BucketName,
             Path.Combine(repositoryRoot, "artifacts", "notifications-lambda.zip"), environment);
 
-        // C12 Lab 1: what only a deployed environment needs (dev's apps run on this machine). Lab 2: network and database.
+        // What only a deployed environment needs (dev's apps run on this machine): network and database.
         NetworkStack? network = null;
         DataStack? data = null;
         RegistryStack? registry = null;
@@ -81,9 +81,9 @@ public sealed record HomeBuildStacks(
             network = new NetworkStack(app, environment.StackName("Network"), Props(), environment);
             data = new DataStack(app, environment.StackName("Data"), Props(), network, environment);
             registry = new RegistryStack(app, environment.StackName("Registry"), Props(), environment);
-            // C12 Lab 4: account-wide CI identity, owned by the staging app so dev's stacks never change.
+            // Account-wide CI identity, owned by the staging app so dev's stacks never change.
             _ = new CiStack(app, "HomeBuild-CI", Props());
-            // C12 Lab 5: deployed and run by scripts/deploy.sh before Compute.
+            // Deployed and run by scripts/deploy.sh before Compute.
             _ = new MigrationsStack(app, environment.StackName("Migrations"), Props(), environment, network, data, registry, imageTag);
             compute = new ComputeStack(app, environment.StackName("Compute"), Props(), environment, network, data, registry, imageTag,
                 identity, storage, messaging, scheduling, webUrl);

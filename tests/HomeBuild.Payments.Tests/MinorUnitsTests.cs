@@ -2,7 +2,7 @@ using HomeBuild.Domain;
 
 namespace HomeBuild.Payments.Tests;
 
-/// <summary>C8 Lab 1: boundary rows (C6) for the one conversion from Money to minor units.</summary>
+/// <summary>Boundary rows for the one conversion from Money to minor units.</summary>
 public sealed class MinorUnitsTests
 {
     public static IEnumerable<Func<(decimal Amount, string Currency, long? Expected)>> Rows()

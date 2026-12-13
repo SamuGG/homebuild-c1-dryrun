@@ -5,7 +5,7 @@ using HomeBuild.Web.Api;
 
 namespace HomeBuild.Web.Tests;
 
-/// <summary>C5 Lab 5 acceptance tests: the reservation form shows the API's answers and posts safely.</summary>
+/// <summary>The reservation form shows the API's answers and posts safely.</summary>
 public sealed partial class FormTests
 {
     private sealed class FakeReservations(ReservationResult result) : IReservationsClient
@@ -121,7 +121,7 @@ public sealed partial class FormTests
     [Test]
     public async Task Same_rendered_form_posted_twice_sends_one_key_twice(CancellationToken cancellationToken)
     {
-        // C8 Lab 3: a double submit of one rendered form. The key was generated when the form rendered.
+        // A double submit of one rendered form. The key was generated when the form rendered.
         var reservations = new FakeReservations(new(null, Problem(409, "https://homebuild.dev/problems/unit-unavailable", "Unit unavailable", "The unit is Reserved.")));
         await using var web = new WebFactory(new FakeCatalogue(), reservations);
         using var client = Buyer(web);

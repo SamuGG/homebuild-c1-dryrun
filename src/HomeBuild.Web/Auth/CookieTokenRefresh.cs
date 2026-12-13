@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 namespace HomeBuild.Web.Auth;
 
 /// <summary>
-/// C5 Lab 4: the cookie's OnValidatePrincipal. With SaveTokens the tokens live in the encrypted cookie; when the access
+/// The cookie's OnValidatePrincipal. With SaveTokens the tokens live in the encrypted cookie; when the access
 /// token expires within a minute, refresh it, write the new tokens back and reissue the cookie. If the refresh fails,
 /// the session is over: reject it, so the user signs in again.
 /// </summary>

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 7, layer 1: the filter reads the tenant when the query runs, never a value copied when the context is created.</summary>
+/// <summary>The filter reads the tenant when the query runs, never a value copied when the context is created.</summary>
 public class TenantFilterTests
 {
     [Test]

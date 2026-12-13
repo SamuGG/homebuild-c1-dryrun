@@ -18,7 +18,7 @@ internal static class SalesModule
         services.AddDbContext<SalesDbContext>((sp, o) => o
             .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "sales"))
             .UseSnakeCaseNamingConvention()
-            // C3 Lab 7: app.tenant_id for row-level security, in the transaction each command uses.
+            // App.tenant_id for row-level security, in the transaction each command uses.
             .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(), sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         // Scoped: it reads through the scoped SalesDbContext.
         services.AddScoped<IUnitAvailability, UnitAvailability>();
@@ -28,7 +28,7 @@ internal static class SalesModule
         services.AddSingleton<RaceWindow>();
         // Scoped: works through the scoped SalesDbContext.
         services.AddScoped<ReservationExpiry>();
-        // C9 Lab 5: one-time expiry schedules on EventBridge Scheduler when Scheduling:QueueArn is set, otherwise in memory.
+        // One-time expiry schedules on EventBridge Scheduler when Scheduling:QueueArn is set, otherwise in memory.
         // Chosen at resolve time from the options, so a test host's overrides win over a developer's user-secrets.
         services.Configure<SchedulingOptions>(configuration.GetSection("Scheduling"));
         services.AddSingleton<InMemoryReservationSchedules>();

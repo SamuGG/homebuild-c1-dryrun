@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# C11 Lab 3: migrations for local development, run by the AppHost before the API starts.
-# Builds C3's migration bundles for this machine (CI's are linux-arm64 and don't run on a Mac), applies them in CI's order
+# Migrations for local development, run by the AppHost before the API starts.
+# Builds the migration bundles for this machine (CI's are linux-arm64 and don't run on a Mac), applies them in CI's order
 # as the database owner, then gives homebuild_app (created NOLOGIN by the Tenancy migration) its login.
 # Needs: OWNER_CONNECTION (the AppHost's PostgreSQL as its superuser) and APP_PASSWORD (an AppHost secret parameter).
 set -euo pipefail

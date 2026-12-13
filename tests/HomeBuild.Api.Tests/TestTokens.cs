@@ -6,7 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C4 Lab 3: mints Cognito-shaped tokens (RS256, token_use, client_id, cognito:groups as an array, no aud) with a test key,
+/// Mints Cognito-shaped tokens (RS256, token_use, client_id, cognito:groups as an array, no aud) with a test key,
 /// so tests don't need Cognito. <see cref="ApiFactory"/> points the API's JWT options at this issuer and key.
 /// </summary>
 public static class TestTokens
@@ -15,11 +15,11 @@ public static class TestTokens
     public const string ClientId = "test-dev-tools-client";
     public const string OtherClientId = "some-other-client";
 
-    /// <summary>C4 Lab 5: fixed subjects, so the fixture can give them memberships.</summary>
+    /// <summary>Fixed subjects, so the fixture can give them memberships.</summary>
     public const string BuyerA = "0199a4f0-0000-7000-8005-0000000000a1";
     public const string OtherBuyer = "0199a4f0-0000-7000-8005-0000000000a2";
 
-    /// <summary>C7 Lab 4: seeded site assignments. A runs Riverside Gardens, B runs Orchard Fields.</summary>
+    /// <summary>Seeded site assignments. A runs Riverside Gardens, B runs Orchard Fields.</summary>
     public const string SiteManagerA = "0199a4f0-0000-7000-8007-0000000000a1";
     public const string SiteManagerB = "0199a4f0-0000-7000-8007-0000000000b1";
 

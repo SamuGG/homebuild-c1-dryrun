@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C11 Lab 3: psql in the AppHost's PostgreSQL container (replaces `docker compose exec postgres psql`).
+# psql in the AppHost's PostgreSQL container.
 # Aspire names a persistent container after the resource plus a suffix: postgres-xxxxxxxx. Pass psql arguments through;
 # SQL can also come on standard input (-i), so secrets never appear on a command line.
 set -euo pipefail

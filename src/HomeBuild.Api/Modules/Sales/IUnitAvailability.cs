@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeBuild.Api.Modules.Sales;
 
-/// <summary>Whether units are available: Sales owns it (C3 Lab 1), Catalogue asks.</summary>
+/// <summary>Whether units are available: Sales owns it, Catalogue asks.</summary>
 public interface IUnitAvailability
 {
     Task<IReadOnlyDictionary<UnitId, UnitStatus>> StatusesAsync(IReadOnlyCollection<UnitId> unitIds, CancellationToken cancellationToken);
 
-    /// <summary>C7 Lab 1: a development's units with their plot numbers and sales status, for Construction's board.</summary>
+    /// <summary>A development's units with their plot numbers and sales status, for Construction's board.</summary>
     Task<IReadOnlyList<SalesUnit>> InDevelopmentAsync(DevelopmentId developmentId, CancellationToken cancellationToken);
 }
 

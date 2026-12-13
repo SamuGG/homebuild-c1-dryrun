@@ -10,7 +10,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C8 Lab 2: the Stripe webhook, with payloads the test signs itself.</summary>
+/// <summary>The Stripe webhook, with payloads the test signs itself.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class WebhookTests(PostgresFixture postgres)
 {

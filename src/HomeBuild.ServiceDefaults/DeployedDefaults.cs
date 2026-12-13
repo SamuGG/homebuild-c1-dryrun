@@ -10,13 +10,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Microsoft.Extensions.Hosting;
 
 /// <summary>
-/// C12 Lab 3: what a deployed copy needs behind a load balancer, each switched on by configuration only, so dev and the
+/// What a deployed copy needs behind a load balancer, each switched on by configuration only, so dev and the
 /// tests behave as before.
 /// <list type="bullet">
 /// <item><c>Database:Password</c>: merged into <c>ConnectionStrings:HomeBuild</c>. ECS injects it from Secrets Manager,
 /// so the password is never in a task definition, an environment listing or this repository.</item>
 /// <item><c>ForwardedHeaders:KnownNetwork</c> (a CIDR): the load balancer's network. Requests forwarded from it keep the
-/// client's address (C4's rate limiter) and scheme (cookies stay <c>Secure</c>).</item>
+/// client's address and scheme (cookies stay <c>Secure</c>).</item>
 /// <item><c>DataProtection:SsmPrefix</c>: the key ring lives in SSM Parameter Store (SecureString, encrypted with KMS), so
 /// every copy of an app decrypts the others' cookies and cursors.</item>
 /// </list>

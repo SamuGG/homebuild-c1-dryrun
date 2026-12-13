@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 4: only the site manager assigned to a development works on its milestones and diary.</summary>
+/// <summary>Only the site manager assigned to a development works on its milestones and diary.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class SiteAccessTests(PostgresFixture postgres)
 {

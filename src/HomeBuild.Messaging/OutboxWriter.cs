@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Messaging;
 
 /// <summary>
-/// C9 Lab 2: writes an outbox row with SQL on the caller's context, so it joins whatever transaction that context has open.
+/// Writes an outbox row with SQL on the caller's context, so it joins whatever transaction that context has open.
 /// For a context whose model can't map the outbox entity (Payments: its model lives in HomeBuild.Payments.Infrastructure).
 /// </summary>
 public static class OutboxWriter

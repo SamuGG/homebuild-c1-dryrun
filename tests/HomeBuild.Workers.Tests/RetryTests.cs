@@ -7,7 +7,7 @@ using HomeBuild.Workers.Contracts;
 
 namespace HomeBuild.Workers.Tests;
 
-/// <summary>C9 Lab 4: transient failures back off; permanent ones reach the DLQ quickly; a redrive after the fix processes once.</summary>
+/// <summary>Transient failures back off; permanent ones reach the DLQ quickly; a redrive after the fix processes once.</summary>
 [ClassDataSource<WorkerFixture>(Shared = SharedType.PerTestSession)]
 public sealed class RetryTests(WorkerFixture fixture)
 {

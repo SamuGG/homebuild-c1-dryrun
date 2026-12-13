@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C2 Lab 2 acceptance tests. A new factory per test: units and reservations live in singletons.</summary>
+/// <summary>Reservation endpoints. A new factory per test: units and reservations live in singletons.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class ReservationEndpointsTests(PostgresFixture postgres)
 {

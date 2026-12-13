@@ -1,6 +1,6 @@
 namespace HomeBuild.Domain.Tests;
 
-/// <summary>C6 Lab 2: the deposit rule's boundaries as named rows (docs/testing.md lists them).</summary>
+/// <summary>The deposit rule's boundaries as named rows (docs/testing.md lists them).</summary>
 public sealed class DepositRuleTests
 {
     private const decimal Price = 250_000m;

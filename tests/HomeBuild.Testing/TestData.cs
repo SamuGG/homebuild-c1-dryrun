@@ -4,7 +4,7 @@ using HomeBuild.Domain.Construction;
 namespace HomeBuild.Testing;
 
 /// <summary>
-/// C6 Lab 1: test data builders. Each produces a valid object by default and changes one thing per call:
+/// Test data builders. Each produces a valid object by default and changes one thing per call:
 /// <c>AUnit().Reserved().InDevelopment(dev).Build()</c>. Use with <c>using static HomeBuild.Testing.TestData;</c>.
 /// </summary>
 public static class TestData
@@ -126,7 +126,7 @@ public sealed class ReservationBuilder
     }
 }
 
-/// <summary>C7 Lab 1: a unit's build progress, planned a month apart from <see cref="TestData.Now"/>; nothing started.</summary>
+/// <summary>A unit's build progress, planned a month apart from <see cref="TestData.Now"/>; nothing started.</summary>
 public sealed class BuildProgressBuilder
 {
     private UnitId unit = UnitId.New();

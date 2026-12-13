@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# C4 Lab 2: one user per role in each of two tenants, in the HomeBuild-Identity pool.
+# One user per role in each of two tenants, in the HomeBuild-Identity pool.
 # Passwords are generated and written only to $USERS_FILE (outside the repository); nothing secret is printed.
 # Usage: AWS_PROFILE=homebuild scripts/cognito-users.sh [staging]
-# C12 Lab 3: with "staging", users go into HomeBuild-staging-Identity and the memberships into the staging database,
+# With "staging", users go into HomeBuild-staging-Identity and the memberships into the staging database,
 # through one run of the migration task (RDS is reachable only inside the VPC).
 set -euo pipefail
 
@@ -16,10 +16,10 @@ REGION=${AWS_REGION:-eu-west-2}
 USERS_FILE=${HOMEBUILD_USERS_FILE:?set HOMEBUILD_USERS_FILE to a path inside the workspace (passwords never go to the home folder)}
 ROLES=(admin sales-agent site-manager buyer)
 TENANTS=(a b)
-# C4 Lab 5: tenant a is C2's demo tenant (the fixed data); tenant b is the first of the C3 seed's 20 tenants.
+# Tenant a is the demo tenant (the fixed data); tenant b is the first of the seed's 20 tenants.
 tenant_id() { case "$1" in a) echo 0199a4f0-0000-7000-8003-000000000001 ;; b) echo 0199a4f0-0000-7000-8004-000000000001 ;; esac; }
 # Memberships go into the local database as the owner (the app role can only read them).
-PSQL=(scripts/local-psql.sh -q) # C11 Lab 3: the AppHost's PostgreSQL (was docker compose exec postgres)
+PSQL=(scripts/local-psql.sh -q) # The AppHost's PostgreSQL
 
 POOL_ID=$(aws cloudformation describe-stacks --stack-name "$STACK" --region "$REGION" \
   --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" --output text)

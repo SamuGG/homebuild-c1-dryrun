@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# C12 Lab 5: one deployment, in order. C13 moves it into GitHub Actions.
-#   1. build and push the images for linux-arm64, tagged with the git SHA (scripts/push-images.sh; it builds C3's bundles);
+# One deployment, in order.
+#   1. build and push the images for linux-arm64, tagged with the git SHA (scripts/push-images.sh; it builds the bundles);
 #   2. point the Migrations stack's task at the new image;
 #   3. run the migration task and wait for it to STOP, then read the container's exit code (not just that it started);
 #   4. only if it exited 0, deploy Compute: the API, web app and workers move to the new image.

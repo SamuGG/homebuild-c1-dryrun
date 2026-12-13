@@ -6,7 +6,7 @@ using Constructs;
 namespace Infra;
 
 /// <summary>
-/// C12 Lab 3: one ECR repository per image (scan on push, the last 10 images kept). Its own stack, deployed before
+/// One ECR repository per image (scan on push, the last 10 images kept). Its own stack, deployed before
 /// Compute, because images are pushed (scripts/push-images.sh) before any service can run them.
 /// </summary>
 #pragma warning disable CA1711 // CDK names stacks "...Stack" by convention
@@ -24,7 +24,7 @@ public sealed class RegistryStack : Stack
             ImageScanOnPush = true,
             ImageTagMutability = TagMutability.MUTABLE, // "latest" moves with each push; services pin the git SHA
             LifecycleRules = [new LifecycleRule { Description = "Keep the last 10 images", MaxImageCount = 10 }],
-            // Teardown leaves nothing behind (Lab 6): destroying the stack deletes the images too.
+            // Teardown leaves nothing behind: destroying the stack deletes the images too.
             RemovalPolicy = RemovalPolicy.DESTROY,
             EmptyOnDelete = true,
         }));

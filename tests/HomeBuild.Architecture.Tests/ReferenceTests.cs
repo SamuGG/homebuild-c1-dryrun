@@ -4,7 +4,7 @@ using System.Xml.Linq;
 namespace HomeBuild.Architecture.Tests;
 
 /// <summary>
-/// C6 Lab 4: which HomeBuild projects may reference which. Checked twice: the compiled assembly (what the code uses) and the
+/// Which HomeBuild projects may reference which. Checked twice: the compiled assembly (what the code uses) and the
 /// project file (what the build references: the compiler drops unused references, so only the project file shows them).
 /// </summary>
 public sealed class ReferenceTests
@@ -15,12 +15,12 @@ public sealed class ReferenceTests
         ["HomeBuild.Domain"] = [],
         ["HomeBuild.Payments.Core"] = ["HomeBuild.Domain"],
         ["HomeBuild.Payments.Infrastructure"] = ["HomeBuild.Payments.Core"],
-        // C7 Lab 6: the API hosts Payments, so as composition root it references the adapters too.
-        // C11 Lab 3: the API, web app and workers each take ServiceDefaults (telemetry, health, resilience); it references nothing.
+        // The API hosts Payments, so as composition root it references the adapters too.
+        // The API, web app and workers each take ServiceDefaults (telemetry, health, resilience); it references nothing.
         ["HomeBuild.Api"] = ["HomeBuild.Domain", "HomeBuild.Messaging", "HomeBuild.Messaging.Contracts", "HomeBuild.Payments.Core", "HomeBuild.Payments.Infrastructure", "HomeBuild.ServiceDefaults"],
-        // C9 Lab 2: message contracts are plain values, readable by any process without the publisher's assembly.
+        // Message contracts are plain values, readable by any process without the publisher's assembly.
         ["HomeBuild.Messaging.Contracts"] = [],
-        // C9 Lab 3: the outbox, relay and queues, shared by the API and the worker host, which can't reference the API.
+        // The outbox, relay and queues, shared by the API and the worker host, which can't reference the API.
         ["HomeBuild.Messaging"] = ["HomeBuild.Messaging.Contracts"],
         ["HomeBuild.Workers"] = ["HomeBuild.Messaging", "HomeBuild.Messaging.Contracts", "HomeBuild.ServiceDefaults"],
         ["HomeBuild.Web"] = ["HomeBuild.ServiceDefaults"],

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 namespace HomeBuild.Web.Auth;
 
 /// <summary>
-/// C5 Lab 4: the signed-in user's access token for calls to the API. In a request (static SSR, a form post, a minimal
+/// The signed-in user's access token for calls to the API. In a request (static SSR, a form post, a minimal
 /// endpoint) it is the request's token: the cookie's OnValidatePrincipal has already refreshed it. In an interactive
 /// circuit there is no request, so it comes from <see cref="CircuitTokens"/>, filled when the circuit starts.
 /// </summary>

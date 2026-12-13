@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C7 Lab 6 comparison feature, through the host: the EF adapter's query and the endpoint.</summary>
+/// <summary>Overdue stage payments, through the host: the EF adapter's query and the endpoint.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class OverdueStagePaymentsTests(PostgresFixture postgres)
 {

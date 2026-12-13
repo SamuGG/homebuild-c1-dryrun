@@ -15,7 +15,7 @@ using Microsoft.Extensions.Options;
 namespace HomeBuild.Api.Messaging;
 
 /// <summary>
-/// C9 Lab 5: the <c>homebuild-scheduled</c> queue, fed by EventBridge Scheduler. A schedule's SQS target can't set message
+/// The <c>homebuild-scheduled</c> queue, fed by EventBridge Scheduler. A schedule's SQS target can't set message
 /// attributes, so the type is read from the body. Every handler decides from current state: a schedule can fire late or twice.
 /// </summary>
 internal sealed partial class ScheduledConsumer(IServiceScopeFactory scopes, IQueueClient queues, TimeProvider clock,
@@ -30,7 +30,7 @@ internal sealed partial class ScheduledConsumer(IServiceScopeFactory scopes, IQu
     /// <summary>Outbox rows published longer ago than this are deleted by the hourly cleanup.</summary>
     public static readonly TimeSpan OutboxRetention = TimeSpan.FromDays(7);
 
-    /// <summary>Idempotency keys older than this are deleted (C8 Lab 3: a retry comes within minutes, not days).</summary>
+    /// <summary>Idempotency keys older than this are deleted (a retry comes within minutes, not days).</summary>
     public static readonly TimeSpan IdempotencyRetention = TimeSpan.FromHours(24);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -109,7 +109,7 @@ internal sealed partial class ScheduledConsumer(IServiceScopeFactory scopes, IQu
     private async Task ReconcileAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        // C8 Lab 6's comparison over the last two days (a nightly run overlaps the previous one).
+        // the comparison over the last two days (a nightly run overlaps the previous one).
         ReconciliationReport report;
         await using (var scope = scopes.CreateAsyncScope())
         {

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Modules.Aftercare;
 
 /// <summary>
-/// C10 Lab 3: buyers report snags on their handed-over home; the site manager of its development manages them. Each party
+/// Buyers report snags on their handed-over home; the site manager of its development manages them. Each party
 /// gets its own DTO: the buyer's never carries internal notes.
 /// </summary>
 internal static class SnagEndpoints

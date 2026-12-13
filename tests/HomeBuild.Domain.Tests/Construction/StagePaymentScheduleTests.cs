@@ -3,7 +3,7 @@ using HomeBuild.Domain.Construction;
 
 namespace HomeBuild.Domain.Tests.Construction;
 
-/// <summary>C7 Lab 3: stage payment schedules.</summary>
+/// <summary>Stage payment schedules.</summary>
 public sealed class StagePaymentScheduleTests
 {
     private static readonly (Milestone, decimal)[] TenTwentyThirtyForty =

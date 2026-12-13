@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace HomeBuild.Payments.Tests;
 
-/// <summary>C7 Lab 6: MarkPaid in the core, with the fake gateway and an in-memory store (the host registers it in C8).</summary>
+/// <summary>MarkPaid in the core, with the fake gateway and an in-memory store (the host registers it).</summary>
 public sealed class StagePaymentTests
 {
     private static readonly UnitId Unit = UnitId.New();
@@ -55,7 +55,7 @@ public sealed class StagePaymentTests
     }
 }
 
-/// <summary>C7 Lab 6 comparison feature, in the core: overdue means unpaid for more than the 28-day terms.</summary>
+/// <summary>In the core: overdue means unpaid for more than the 28-day terms.</summary>
 public sealed class OverdueStagePaymentTests
 {
     [Test]

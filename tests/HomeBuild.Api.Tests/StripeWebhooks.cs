@@ -8,7 +8,7 @@ using Stripe;
 namespace HomeBuild.Api.Tests;
 
 /// <summary>
-/// C8 Lab 2: builds Stripe-shaped events and signs them like Stripe does (EventUtility has no signing helper): the header is
+/// Builds Stripe-shaped events and signs them like Stripe does (EventUtility has no signing helper): the header is
 /// <c>t={unix},v1={hex HMAC-SHA256(secret, "{t}.{payload}")}</c>.
 /// </summary>
 public static class StripeWebhooks

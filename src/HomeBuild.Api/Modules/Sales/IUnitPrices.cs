@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Modules.Sales;
 
 /// <summary>
-/// C5 Lab 5: Sales keeps its own copy of each unit's price (C3 Lab 1) and computes deposits from it, so Catalogue's price
+/// Sales keeps its own copy of each unit's price and computes deposits from it, so Catalogue's price
 /// edit updates it here. It joins the caller's transaction, so both copies change together or not at all.
 /// </summary>
 public interface IUnitPrices

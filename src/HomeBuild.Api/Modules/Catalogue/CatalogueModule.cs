@@ -23,11 +23,11 @@ internal static class CatalogueModule
         services.AddDbContext<CatalogueDbContext>((sp, o) => o
             .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "catalogue"))
             .UseSnakeCaseNamingConvention()
-            // C3 Lab 7: app.tenant_id for row-level security, in the transaction each command uses.
+            // App.tenant_id for row-level security, in the transaction each command uses.
             .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(), sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         // Scoped: it reads through the scoped CatalogueDbContext.
         services.AddScoped<ICatalogueQueries, CatalogueQueries>();
-        // Singleton: holds the assumed role's S3 client until its credentials near expiry (C5 Lab 7).
+        // Singleton: holds the assumed role's S3 client until its credentials near expiry.
         services.AddSingleton<FloorPlanStorage>();
         services.AddSingleton(TimeProvider.System);
         // Singleton: it only wraps a protector, which is thread-safe.

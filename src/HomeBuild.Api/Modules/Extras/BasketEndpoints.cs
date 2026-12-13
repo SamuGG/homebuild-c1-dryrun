@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Modules.Extras;
 
-/// <summary>C10 Lab 2: the buyer's basket of extras for a reserved home, and paying for it on Stripe's Checkout page.</summary>
+/// <summary>The buyer's basket of extras for a reserved home, and paying for it on Stripe's Checkout page.</summary>
 internal static class BasketEndpoints
 {
     public static IEndpointRouteBuilder MapBasket(this IEndpointRouteBuilder app)
@@ -25,7 +25,7 @@ internal static class BasketEndpoints
         return app;
     }
 
-    /// <summary>Ownership first (C4's BOLA): another buyer's reservation is not found. Only a Held or Confirmed home has a basket.</summary>
+    /// <summary>Ownership first: another buyer's reservation is not found. Only a Held or Confirmed home has a basket.</summary>
     static async Task<ExtrasCheckout.Home?> HomeAsync(ReservationId reservationId, ClaimsPrincipal user, IReservationQueries reservations, CancellationToken cancellationToken)
     {
         var r = await reservations.FindForPaymentAsync(reservationId, cancellationToken);

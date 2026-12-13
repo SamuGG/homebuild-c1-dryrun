@@ -2,7 +2,7 @@ using HomeBuild.Domain.Construction;
 
 namespace HomeBuild.Api.Modules.Extras;
 
-/// <summary>C10 Lab 2: Open → Confirming (Checkout page open, or payment not yet confirmed) → Paid.</summary>
+/// <summary>Open → Confirming (Checkout page open, or payment not yet confirmed) → Paid.</summary>
 internal enum BasketState
 {
     Open,
@@ -11,7 +11,7 @@ internal enum BasketState
 }
 
 /// <summary>
-/// C10 Lab 2: a buyer's basket of extras for one reserved home. Each item keeps the price it had when it was added, and the
+/// A buyer's basket of extras for one reserved home. Each item keeps the price it had when it was added, and the
 /// order total is the sum of those snapshots. One basket per reservation is Open or Confirming at a time.
 /// </summary>
 internal sealed class Basket
@@ -51,7 +51,7 @@ internal sealed class Basket
     public decimal Total => Items.Sum(i => i.UnitPrice * i.Quantity);
 }
 
-/// <summary>C10 Lab 2: one extra in a basket, at the price it had when the buyer added it.</summary>
+/// <summary>One extra in a basket, at the price it had when the buyer added it.</summary>
 internal sealed class BasketItem
 {
     public Guid BasketId { get; init; }
@@ -73,7 +73,7 @@ internal enum OrderStatus
 }
 
 /// <summary>
-/// C10 Lab 2: what one Checkout Session's payment became. Keyed by the session, so a redelivered webhook finds it and
+/// What one Checkout Session's payment became. Keyed by the session, so a redelivered webhook finds it and
 /// records nothing new. Paid orders' lines are what the home has bought; a payment that failed revalidation is refunded whole.
 /// </summary>
 internal sealed class ExtrasOrder
@@ -117,7 +117,7 @@ internal sealed class OrderLine
 }
 
 /// <summary>
-/// C10 Lab 2: the rules every basket item must meet, checked when it's added, when Checkout starts and when the payment
+/// The rules every basket item must meet, checked when it's added, when Checkout starts and when the payment
 /// arrives: still open, within its quantity limit, and no conflict with the basket or with what the home already bought.
 /// </summary>
 internal static class BasketRules

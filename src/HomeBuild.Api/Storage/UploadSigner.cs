@@ -7,7 +7,7 @@ using Amazon.SecurityToken.Model;
 namespace HomeBuild.Api.Storage;
 
 /// <summary>
-/// C5 Lab 7, shared in C7 Lab 4: pre-signed POSTs straight from the browser to S3, signed with a role the API assumes
+/// Pre-signed POSTs straight from the browser to S3, signed with a role the API assumes
 /// (<c>Storage:UploadRoleArn</c>). Floor plans (Catalogue) and diary photos (Construction) both use it.
 /// </summary>
 internal sealed class UploadSigner(IConfiguration configuration, TimeProvider clock) : IDisposable
@@ -39,7 +39,7 @@ internal sealed class UploadSigner(IConfiguration configuration, TimeProvider cl
         });
     }
 
-    /// <summary>C10 Lab 4: a GET for exactly this key, valid for <paramref name="expiry"/>: the bucket itself stays private.</summary>
+    /// <summary>A GET for exactly this key, valid for <paramref name="expiry"/>: the bucket itself stays private.</summary>
     public async Task<Uri> PresignGetAsync(string key, TimeSpan expiry, CancellationToken cancellationToken)
     {
         var s3 = await ClientAsync(cancellationToken);
@@ -88,7 +88,7 @@ internal sealed class UploadSigner(IConfiguration configuration, TimeProvider cl
     }
 }
 
-/// <summary>C10 Lab 4: signs short-lived GETs for private objects. A port, so tests can sign without AWS.</summary>
+/// <summary>Signs short-lived GETs for private objects. A port, so tests can sign without AWS.</summary>
 internal interface IObjectUrlSigner
 {
     bool IsConfigured { get; }

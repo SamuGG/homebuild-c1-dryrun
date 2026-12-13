@@ -9,13 +9,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C8 Lab 1: Checkout Sessions for deposits, checked at the form the adapter sends to Stripe.</summary>
+/// <summary>Checkout Sessions for deposits, checked at the form the adapter sends to Stripe.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class DepositSessionTests(PostgresFixture postgres)
 {
     private const string Plot2 = "0199a4f0-0000-7000-8001-000000000002";
 
-    /// <summary>The system clock moved forward: a 1-hour hold (C3's minimum) seen 40 minutes later.</summary>
+    /// <summary>The system clock moved forward: a 1-hour hold seen 40 minutes later.</summary>
     private sealed class LaterClock(TimeSpan ahead) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + ahead;
@@ -115,7 +115,7 @@ public sealed class DepositSessionTests(PostgresFixture postgres)
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Created);
         var sent = DateTimeOffset.FromUnixTimeSeconds(long.Parse(stripe.Requests.Single().Form["expires_at"], System.Globalization.CultureInfo.InvariantCulture));
         var cap = before.UtcDateTime.AddHours(24);
-        var expected = capped ? new DateTimeOffset(cap.Year, cap.Month, cap.Day, cap.Hour, 0, 0, TimeSpan.Zero) : holdEnds; // Lab 3: hourly grid
+        var expected = capped ? new DateTimeOffset(cap.Year, cap.Month, cap.Day, cap.Hour, 0, 0, TimeSpan.Zero) : holdEnds; // Hourly grid
         await Assert.That(Math.Abs((sent - expected).TotalSeconds)).IsLessThan(5);
     }
 

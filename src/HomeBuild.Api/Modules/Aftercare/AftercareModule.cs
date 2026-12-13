@@ -6,19 +6,19 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace HomeBuild.Api.Modules.Aftercare;
 
-/// <summary>C10 Lab 3: how long the defects period runs after handover (default two years).</summary>
+/// <summary>How long the defects period runs after handover (default two years).</summary>
 internal sealed class AftercareOptions
 {
     public int DefectsPeriodMonths { get; set; } = 24;
 
-    /// <summary>C10 Lab 4: how long a photo's pre-signed GET URL works (five minutes; the expiry test sets a few seconds).</summary>
+    /// <summary>How long a photo's pre-signed GET URL works (five minutes; the expiry test sets a few seconds).</summary>
     public int PhotoUrlSeconds { get; set; } = 300;
 
-    /// <summary>C10 Lab 5: bank holidays (London dates), not working days. Configuration, so each year is a settings change.</summary>
+    /// <summary>Bank holidays (London dates), not working days. Configuration, so each year is a settings change.</summary>
     public List<DateOnly> BankHolidays { get; set; } = [];
 }
 
-/// <summary>C10 Lab 3: handover and snags after a home is finished. Owns schema <c>aftercare</c>.</summary>
+/// <summary>Handover and snags after a home is finished. Owns schema <c>aftercare</c>.</summary>
 internal static class AftercareModule
 {
     public const string Name = "Aftercare";
@@ -32,9 +32,9 @@ internal static class AftercareModule
                 sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>()));
         services.AddOutboxRelay<AftercareDbContext>();
         services.Configure<AftercareOptions>(configuration.GetSection("Aftercare"));
-        services.AddAftercareClock(); // C10 Lab 6
+        services.AddAftercareClock();
         services.AddScoped<Snags>();
-        // C10 Lab 5: the time rules, reminders on the scheduled queue (in memory without the scheduling stack's outputs).
+        // The time rules, reminders on the scheduled queue (in memory without the scheduling stack's outputs).
         services.AddSingleton(sp => new HomeBuild.Domain.Aftercare.AftercareTime(
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AftercareOptions>>().Value.BankHolidays.ToHashSet()));
         services.AddSingleton<InMemorySnagSchedules>();
@@ -44,7 +44,7 @@ internal static class AftercareModule
         services.AddScoped<SnagReminderScheduling>();
         services.AddScoped<SnagReminderHandler>();
         services.TryAddSingleton<HomeBuild.Api.Storage.UploadSigner>();
-        services.AddSingleton<HomeBuild.Api.Storage.IObjectUrlSigner, HomeBuild.Api.Storage.S3ObjectUrlSigner>(); // C10 Lab 4
+        services.AddSingleton<HomeBuild.Api.Storage.IObjectUrlSigner, HomeBuild.Api.Storage.S3ObjectUrlSigner>();
         return services;
     }
 

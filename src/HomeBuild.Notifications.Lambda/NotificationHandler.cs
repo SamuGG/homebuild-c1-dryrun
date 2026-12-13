@@ -11,7 +11,7 @@ internal interface INotificationStore
 }
 
 /// <summary>
-/// C9 Lab 6: the notifications consumer. One object per message at <c>notifications/{tenantId}/units/{unitId}/{messageId}.json</c>:
+/// The notifications consumer. One object per message at <c>notifications/{tenantId}/units/{unitId}/{messageId}.json</c>:
 /// the message ID as the key makes it idempotent (a duplicate overwrites the same object). Partial batch responses: a failing
 /// message is reported on its own, so its batch-mates aren't processed again.
 /// </summary>
@@ -39,7 +39,7 @@ internal sealed class NotificationHandler(INotificationStore store)
         return new SQSBatchResponse(failures);
     }
 
-    /// <summary>The SNS subscription uses raw delivery (Lab 1): the body is the event, the type and message ID are attributes.</summary>
+    /// <summary>The SNS subscription uses raw delivery: the body is the event, the type and message ID are attributes.</summary>
     internal static (string Key, string Json) Read(SQSEvent.SQSMessage record)
     {
         var messageId = Attribute(record, "message_id") is { } id && Guid.TryParse(id, out var parsed) ? parsed

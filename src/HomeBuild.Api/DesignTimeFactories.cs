@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace HomeBuild.Api;
 
 /// <summary>
-/// C3 Lab 2: lets <c>dotnet ef</c> (migrations, bundles, scripts) build each context without starting the web host.
+/// Lets <c>dotnet ef</c> (migrations, bundles, scripts) build each context without starting the web host.
 /// The connection comes from <c>HOMEBUILD_MIGRATIONS_CONNECTION</c> when a command needs one; a bundle takes <c>--connection</c>.
 /// </summary>
 internal static class DesignTime
@@ -59,7 +59,6 @@ internal sealed class IdempotencyDbContextFactory : IDesignTimeDbContextFactory<
         .UseSnakeCaseNamingConvention().Options);
 }
 
-// C10 Lab 1
 internal sealed class ExtrasDbContextFactory : IDesignTimeDbContextFactory<HomeBuild.Api.Modules.Extras.ExtrasDbContext>
 {
     public HomeBuild.Api.Modules.Extras.ExtrasDbContext CreateDbContext(string[] args) => new(new DbContextOptionsBuilder<HomeBuild.Api.Modules.Extras.ExtrasDbContext>()

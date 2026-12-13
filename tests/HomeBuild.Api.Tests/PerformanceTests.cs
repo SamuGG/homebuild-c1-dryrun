@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C3 Lab 4 acceptance tests.</summary>
+/// <summary>Query performance over the seeded volume.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class PerformanceTests(PostgresFixture postgres)
 {

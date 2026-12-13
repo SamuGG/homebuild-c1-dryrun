@@ -388,12 +388,12 @@ dotnet_naming_style.s_camelcase.word_separator =
 dotnet_naming_style.s_camelcase.capitalization = camel_case
 
 
-# HomeBuild: Lab 4 depends on these (SYSLIB1006, a duplicate log event ID, is not a warning by default)
+# HomeBuild depends on these (SYSLIB1006, a duplicate log event ID, is not a warning by default)
 [*.cs]
 dotnet_diagnostic.CA1848.severity = error
 dotnet_diagnostic.CA2254.severity = error
 dotnet_diagnostic.SYSLIB1006.severity = error
 
-# C3 Lab 1: EF Core migrations are scaffolded code; analysers such as CA1861 must not fail the build on them.
+# EF Core migrations are scaffolded code; analysers such as CA1861 must not fail the build on them.
 [**/Migrations/**.cs]
 generated_code = true

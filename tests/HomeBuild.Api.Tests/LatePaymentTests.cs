@@ -14,7 +14,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>C8 Lab 5: late payments and concurrent webhooks, decided from current state.</summary>
+/// <summary>Late payments and concurrent webhooks, decided from current state.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class LatePaymentTests(PostgresFixture postgres)
 {
@@ -35,7 +35,7 @@ public sealed class LatePaymentTests(PostgresFixture postgres)
         return JsonElement.Parse(await response.Content.ReadAsStringAsync(cancellationToken)).GetProperty("id").GetGuid();
     }
 
-    /// <summary>The hold passes: C9's expiry handler runs as if eight days later (reconciliation's overdue pass).</summary>
+    /// <summary>The hold passes: the expiry handler runs as if eight days later (reconciliation's overdue pass).</summary>
     private static async Task ExpireHoldsAsync(ApiFactory api, CancellationToken cancellationToken)
     {
         await using var scope = api.Services.CreateAsyncScope();

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# C6 Lab 1: where the test time goes. One `dotnet test --project` call per test project (Microsoft Testing Platform takes
+# Where the test time goes. One `dotnet test --project` call per test project (Microsoft Testing Platform takes
 # one project per call), ANSI colours stripped, then a Markdown table of project, tests and seconds.
 # With GITHUB_STEP_SUMMARY set (CI), the table is also appended to the job summary. Exits non-zero if any project fails.
 set -uo pipefail

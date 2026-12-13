@@ -33,10 +33,10 @@ internal enum ExtrasPaymentOutcome
 }
 
 /// <summary>
-/// C10 Lab 2: the basket's whole life: items added at snapshot prices, Checkout started, the payment webhook (paid or
+/// The basket's whole life: items added at snapshot prices, Checkout started, the payment webhook (paid or
 /// refunded whole), and an expired Checkout page. Every step revalidates against the same <see cref="BasketRules"/>. Each
 /// change runs in one transaction under the execution strategy with the basket row locked; Stripe is called only after the
-/// commit (C8 Lab 4).
+/// commit.
 /// </summary>
 internal sealed partial class ExtrasCheckout(ExtrasDbContext db, IPaymentGateway gateway, ITenantContext tenant, TimeProvider clock, ILogger<ExtrasCheckout> logger)
 {
@@ -248,7 +248,7 @@ internal sealed partial class ExtrasCheckout(ExtrasDbContext db, IPaymentGateway
         return reopened ? ExtrasPaymentOutcome.Expired : ExtrasPaymentOutcome.Ignored;
     }
 
-    /// <summary>C8 Lab 5's refund path: one refund per session (its idempotency key), called after the commit.</summary>
+    /// <summary>the refund path: one refund per session (its idempotency key), called after the commit.</summary>
     private async Task<bool> FinishRefundAsync(string sessionId, CancellationToken cancellationToken)
     {
         var pending = await db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.SessionId == sessionId && o.Status == OrderStatus.RefundPending, cancellationToken);

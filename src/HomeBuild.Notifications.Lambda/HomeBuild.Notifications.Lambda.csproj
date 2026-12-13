@@ -3,13 +3,13 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>bootstrap</AssemblyName>
-    <!-- C9 Lab 6: AOT only for a runtime-specific publish (the arm64 container build). Unconditionally, the host's ILCompiler
+    <!-- AOT only for a runtime-specific publish (the arm64 container build). Unconditionally, the host's ILCompiler
          package lands in the lock file and CI's locked restore fails. -->
     <PublishAot Condition="'$(RuntimeIdentifier)' != ''">true</PublishAot>
     <IsAotCompatible>true</IsAotCompatible>
     <InvariantGlobalization>true</InvariantGlobalization>
     <StripSymbols>true</StripSymbols>
-    <!-- C11 Lab 2: an image on runtime-deps (no .NET runtime: the AOT binary is self-contained), built in C9's arm64 build
+    <!-- An image on runtime-deps (no .NET runtime: the AOT binary is self-contained), built in the arm64 build
          container, which has no Docker, so the image is written as a tarball to docker load on the Mac. -->
     <ContainerBaseImage>mcr.microsoft.com/dotnet/runtime-deps:11.0-resolute-chiseled</ContainerBaseImage>
     <ContainerRepository>homebuild-notifications</ContainerRepository>
