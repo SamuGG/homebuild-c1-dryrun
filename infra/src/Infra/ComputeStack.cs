@@ -94,7 +94,9 @@ public sealed class ComputeStack : Stack
             Actions = ["sts:AssumeRole"],
             Resources = [messaging.Outputs["ApiRoleArn"], storage.Outputs["UploadRoleArn"]],
         }));
-        Api = ExpressService("api", registry, imageTag, data, apiTask, new Dictionary<string, string>
+        // Lab 3's Break deploys a bad API image alone: -c apiImageTag=<tag> overrides the tag for the API only.
+        var apiImageTag = Node.TryGetContext("apiImageTag") as string ?? imageTag;
+        Api = ExpressService("api", registry, apiImageTag, data, apiTask, new Dictionary<string, string>
         {
             ["ConnectionStrings__HomeBuild"] = $"Host={data.Endpoint};Database=homebuild;Username=homebuild_app;SSL Mode=Require",
             ["Cognito__Issuer"] = identity.Outputs["Issuer"],
@@ -121,7 +123,11 @@ public sealed class ComputeStack : Stack
             ["Cognito__Issuer"] = identity.Outputs["Issuer"],
             ["Cognito__Domain"] = identity.Outputs["ManagedLoginDomain"],
             ["Cognito__ClientId"] = identity.Outputs["WebClientId"],
-        }, minTasks: 2);
+        }, minTasks: 2, secrets: new()
+        {
+            // The web client is confidential (C4): Cognito rejects the code exchange without its secret.
+            ["Cognito__ClientSecret"] = Amazon.CDK.AWS.ECS.Secret.FromSecretsManager(identity.WebClientSecret!),
+        });
         _ = new CfnOutput(this, "WebEndpoint", new CfnOutputProps { Value = Web.AttrEndpoint });
 
         // The workers take no traffic: a plain Fargate service, one task, rolling deploys with the circuit breaker.
@@ -215,7 +221,7 @@ public sealed class ComputeStack : Stack
     /// VPC, the database password, the Data Protection key ring).
     /// </summary>
     private FargateTaskDefinition AppTask(string app, RegistryStack registry, string imageTag, DataStack data,
-        Role taskRole, Dictionary<string, string> settings)
+        Role taskRole, Dictionary<string, string> settings, Dictionary<string, Amazon.CDK.AWS.ECS.Secret>? secrets = null)
     {
         var task = new FargateTaskDefinition(this, $"{app}Task", new FargateTaskDefinitionProps
         {
@@ -246,7 +252,7 @@ public sealed class ComputeStack : Stack
             Secrets = new Dictionary<string, Amazon.CDK.AWS.ECS.Secret>
             {
                 ["Database__Password"] = Amazon.CDK.AWS.ECS.Secret.FromSecretsManager(data.AppSecret, "password"),
-            },
+            }.Concat(secrets ?? []).ToDictionary(),
         });
 
         Guardrails.Acknowledge(task, "ECS2", "Environment variables hold only non-secret settings (stack outputs); the database "
@@ -264,9 +270,10 @@ public sealed class ComputeStack : Stack
     /// for a deployed copy (forwarded headers from the VPC, the database password, the Data Protection key ring).
     /// </summary>
     private CfnExpressGatewayService ExpressService(string app, RegistryStack registry, string imageTag, DataStack data,
-        Role taskRole, Dictionary<string, string> settings, int minTasks = 1)
+        Role taskRole, Dictionary<string, string> settings, int minTasks = 1,
+        Dictionary<string, Amazon.CDK.AWS.ECS.Secret>? secrets = null)
     {
-        var task = AppTask(app, registry, imageTag, data, taskRole, settings);
+        var task = AppTask(app, registry, imageTag, data, taskRole, settings, secrets);
 
         var infrastructure = new Role(this, $"{app}InfrastructureRole", new RoleProps
         {
