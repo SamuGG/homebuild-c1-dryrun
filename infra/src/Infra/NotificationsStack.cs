@@ -28,8 +28,13 @@ public sealed class NotificationsStack : Stack
             RemovalPolicy = RemovalPolicy.DESTROY,
         });
 
+        // C12 Lab 4: its own role, writing only to its own log group (not AWSLambdaBasicExecutionRole's logs:* on *).
+        var role = new Role(this, "FunctionRole", new RoleProps { AssumedBy = new ServicePrincipal("lambda.amazonaws.com") });
+        role.AddToPolicy(Guardrails.Allow(["logs:CreateLogStream", "logs:PutLogEvents"], // LogGroupArn already ends in ":*", so build the stream ARN from the name.
+            $"arn:{Aws.PARTITION}:logs:{Aws.REGION}:{Aws.ACCOUNT_ID}:log-group:{logs.LogGroupName}:log-stream:*"));
         var function = new Function(this, "Function", new FunctionProps
         {
+            Role = role,
             FunctionName = environment.ResourceName("notifications"),
             Runtime = Runtime.PROVIDED_AL2023,
             Architecture = Architecture.ARM_64,
@@ -60,11 +65,8 @@ public sealed class NotificationsStack : Stack
             },
         }));
 
-        Guardrails.Acknowledge(function, "IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]",
-            "AWSLambdaBasicExecutionRole is CDK's default for writing the function's logs; "
-            + "Lab 4 replaces it with a statement on this function's log group.");
-        Guardrails.AcknowledgeAll(function, "Notification files get run-time keys under notifications/*; s3:Abort* comes from "
-            + "CDK's GrantPut and is replaced with explicit actions in Lab 4.",
-            Guardrails.FilesObjects(environment, "notifications/*"), "IAM5[Action::s3:Abort*]");
+        Guardrails.AcknowledgeAll(role, "Notification files get run-time keys under notifications/*, and log streams are "
+            + "named by Lambda at run time.",
+            Guardrails.FilesObjects(environment, "notifications/*"), "IAM5[Resource::arn:<AWS::Partition>:logs:<AWS::Region>:<AWS::AccountId>:log-group:<Logs6819BB44>:log-stream:*]");
     }
 }

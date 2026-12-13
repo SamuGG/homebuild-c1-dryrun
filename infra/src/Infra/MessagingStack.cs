@@ -70,14 +70,11 @@ public sealed class MessagingStack : Stack
         Events.GrantPublish(contractsWorker); // ContractIssued, through the worker's own outbox
 
         Guardrails.AcknowledgeAll(ApiRole, "Object keys under notifications/* and schedule names in this environment's group are "
-            + "made at run time, so the resource needs a trailing wildcard; the s3:GetObject*/GetBucket*/List* actions come from "
-            + "CDK's GrantRead and are replaced with explicit actions in Lab 4.",
+            + "made at run time, so the resource needs a trailing wildcard.",
             Guardrails.FilesObjects(environment, "notifications/*"),
-            $"IAM5[Resource::arn:aws:scheduler:eu-west-2:{(Token.IsUnresolved(Account) ? "<AWS::AccountId>" : Account)}:schedule/{environment.Prefix}/*]",
-            "IAM5[Action::s3:GetBucket*]", "IAM5[Action::s3:GetObject*]", "IAM5[Action::s3:List*]");
-        Guardrails.AcknowledgeAll(contractsWorker, "Contract PDFs get run-time keys under contracts/*; s3:Abort* comes from "
-            + "CDK's GrantPut and is replaced with explicit actions in Lab 4.",
-            Guardrails.FilesObjects(environment, "contracts/*"), "IAM5[Action::s3:Abort*]");
+            $"IAM5[Resource::arn:aws:scheduler:eu-west-2:{(Token.IsUnresolved(Account) ? "<AWS::AccountId>" : Account)}:schedule/{environment.Prefix}/*]");
+        Guardrails.AcknowledgeAll(contractsWorker, "Contract PDFs get run-time keys under contracts/*.",
+            Guardrails.FilesObjects(environment, "contracts/*"));
 
         _ = new CfnOutput(this, "TopicArn", new CfnOutputProps { Value = Events.TopicArn });
         Outputs["TopicArn"] = Events.TopicArn;

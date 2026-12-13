@@ -22,11 +22,33 @@ public partial class PolicyTests
         new(Suffix("/diary/*"), ["s3:PutObject"], "C7: site diary photos"),
         new(Suffix("/snags/*"), ["s3:PutObject", "s3:GetObject"], "C10: snag photos"),
         new(Suffix("/contracts/*"), ["s3:PutObject"], "C9: the contracts worker's documents"),
+        new(Suffix(":log-stream:*"), ["logs:CreateLogStream", "logs:PutLogEvents"], "C12 Lab 4: a Lambda's streams in its own log group"),
         new(Suffix("/notifications/*"), ["s3:PutObject", "s3:GetObject"], "C9: notifications written by the Lambda, read by the API"),
         new(new(@"parameter/homebuild/[a-z]+/\*$"), ["ssm:GetParametersByPath"], "C4: each app reads its environment's settings by path"),
         new(new(@"parameter/homebuild/[a-z]+/data-protection/[a-z]+\*$"), ["ssm:PutParameter"], "C12: each app's key ring, named by the library"),
         new(new(@"schedule/homebuild(-[a-z]+)?/\*$"), ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:GetSchedule"], "C11: one-off schedules in the environment's group"),
     ];
+
+    /// <summary>AWS-managed policies attached to roles: their wildcards aren't in the template, so each is listed here.</summary>
+    private static readonly Dictionary<string, string> ManagedPolicies = new()
+    {
+        ["service-role/AWSLambdaBasicExecutionRole"] = "CDK's own AwsCustomResource and auto-delete Lambdas, which run only during deploys",
+        ["service-role/AmazonECSInfrastructureRoleforExpressGatewayServices"] = "ECS Express Mode's infrastructure role (C12 Lab 3)",
+    };
+
+    [Test]
+    [MethodDataSource(nameof(Environments))]
+    public async Task Every_attached_managed_policy_is_on_the_allow_list(HomeBuildEnvironment environment)
+    {
+        var unlisted = Synthesis.Of(environment).SelectMany(stack => stack.Resources
+                .Where(r => r.Value!["Type"]!.GetValue<string>() == "AWS::IAM::Role")
+                .SelectMany(r => Strings(r.Value!["Properties"]?["ManagedPolicyArns"])
+                    .Where(arn => !ManagedPolicies.Keys.Any(arn.EndsWith))
+                    .Select(arn => $"{stack.Name}/{r.Key}: {arn}")))
+            .ToList();
+
+        await Assert.That(unlisted).IsEmpty();
+    }
 
     private static Regex Exact(string value) => new($"^{Regex.Escape(value)}$");
 
@@ -116,8 +138,9 @@ public partial class PolicyTests
     private static IEnumerable<string> Strings(JsonNode? node) => AsArray(node).Select(n => n switch
     {
         JsonValue value => value.GetValue<string>(),
+        JsonObject o when o["Fn::Sub"] is JsonValue sub => sub.GetValue<string>(),
         JsonObject o when o["Fn::Join"] is JsonArray join =>
-            string.Concat(join[1]!.AsArray().Select(part => part is JsonValue v ? v.GetValue<string>() : "<token>")),
+            string.Join(join[0]!.GetValue<string>(), join[1]!.AsArray().Select(part => part is JsonValue v ? v.GetValue<string>() : "<token>")),
         _ => "<token>",
     });
 }

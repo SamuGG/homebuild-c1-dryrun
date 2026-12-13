@@ -2,7 +2,8 @@
 """C12 Lab 4: validates every IAM policy in synthesised CDK templates with IAM Access Analyzer.
 
 Usage: scripts/validate-policies.py <cdk.out directory>...
-Identity policies (inline and AWS::IAM::Policy) and role trust policies are validated. CloudFormation tokens are replaced
+Identity policies (inline and AWS::IAM::Policy), role trust policies and resource policies (S3 buckets, SQS queues,
+SNS topics) are validated. CloudFormation tokens are replaced
 with well-formed placeholders first, so Access Analyzer judges the policy's shape, not the token. Exits 1 if any finding
 is a SECURITY_WARNING or an ERROR; warnings and suggestions are printed but don't fail.
 Needs AWS credentials allowed access-analyzer:ValidatePolicy (CI: the HomeBuild-CI stack's role).
@@ -15,6 +16,9 @@ import sys
 
 ACCOUNT = "111122223333"  # placeholder: no real account ID in the request
 REGION = "eu-west-2"
+# Resource policies by CloudFormation type, with Access Analyzer's service-specific check where it has one (S3);
+# SQS and SNS policies get the generic resource-policy checks.
+RESOURCE_POLICIES = {"AWS::S3::BucketPolicy": "AWS::S3::Bucket", "AWS::SQS::QueuePolicy": None, "AWS::SNS::TopicPolicy": None}
 FAIL_ON = {"SECURITY_WARNING", "ERROR"}
 
 
@@ -102,6 +106,8 @@ def policies(template_path):
         kind, props = resource["Type"], resource.get("Properties", {})
         if kind in ("AWS::IAM::Policy", "AWS::IAM::ManagedPolicy"):
             yield logical_id, "IDENTITY_POLICY", props["PolicyDocument"]
+        elif kind in RESOURCE_POLICIES:
+            yield logical_id, kind, props["PolicyDocument"]
         elif kind == "AWS::IAM::Role":
             yield logical_id, "TRUST", props["AssumeRolePolicyDocument"]
             for inline in props.get("Policies", []):
@@ -112,6 +118,10 @@ def validate(kind, document):
     command = ["aws", "accessanalyzer", "validate-policy", "--output", "json", "--policy-document", json.dumps(clean(document))]
     if kind == "TRUST":
         command += ["--policy-type", "RESOURCE_POLICY", "--validate-policy-resource-type", "AWS::IAM::AssumeRolePolicyDocument"]
+    elif kind in RESOURCE_POLICIES:
+        command += ["--policy-type", "RESOURCE_POLICY"]
+        if RESOURCE_POLICIES[kind]:
+            command += ["--validate-policy-resource-type", RESOURCE_POLICIES[kind]]
     else:
         command += ["--policy-type", "IDENTITY_POLICY"]
     result = subprocess.run(command, capture_output=True, text=True, check=True)
