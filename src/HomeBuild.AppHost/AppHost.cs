@@ -10,6 +10,15 @@ using Infra;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+// C12 Lab 6, read only: the AWS CDK deployment environment (preview), so `publish` writes a CDK app beside our own
+// stacks for comparison. Never deployed: staging is the hand-written CDK in infra/.
+if (builder.ExecutionContext.IsPublishMode)
+{
+#pragma warning disable ASPIREAWSPUBLISHERS001 // the AWS publish API is a preview; used here for a read-only comparison
+    builder.AddAWSCDKEnvironment("HomeBuild-AspirePreview", Aspire.Hosting.AWS.Deployment.CDKDefaultsProviderFactory.Preview_V1);
+#pragma warning restore ASPIREAWSPUBLISHERS001
+}
+
 // The app role's password: an AppHost secret in Aspire's secret store (`dotnet aspire secret set Parameters:app-password`),
 // passed to migrations and the apps.
 var appPassword = builder.AddParameter("app-password", secret: true);
