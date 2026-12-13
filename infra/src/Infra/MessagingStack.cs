@@ -66,7 +66,7 @@ public sealed class MessagingStack : Stack
         });
         Contracts.GrantConsumeMessages(contractsWorker);
         Contracts.DeadLetterQueue!.Queue.Grant(contractsWorker, "sqs:GetQueueAttributes");
-        files.GrantPut(contractsWorker, "contracts/*");
+        contractsWorker.AddToPolicy(Guardrails.Allow(["s3:PutObject"], files.ArnForObjects("contracts/*"))); // C12 Lab 4: not GrantPut's s3:Abort*
         Events.GrantPublish(contractsWorker); // ContractIssued, through the worker's own outbox
 
         Guardrails.AcknowledgeAll(ApiRole, "Object keys under notifications/* and schedule names in this environment's group are "

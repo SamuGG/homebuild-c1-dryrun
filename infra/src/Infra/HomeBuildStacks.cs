@@ -81,6 +81,8 @@ public sealed record HomeBuildStacks(
             network = new NetworkStack(app, environment.StackName("Network"), Props(), environment);
             data = new DataStack(app, environment.StackName("Data"), Props(), network, environment);
             registry = new RegistryStack(app, environment.StackName("Registry"), Props(), environment);
+            // C12 Lab 4: account-wide CI identity, owned by the staging app so dev's stacks never change.
+            _ = new CiStack(app, "HomeBuild-CI", Props());
             compute = new ComputeStack(app, environment.StackName("Compute"), Props(), environment, network, data, registry, imageTag,
                 identity, storage, messaging, scheduling, webUrl);
         }

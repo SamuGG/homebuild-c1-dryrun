@@ -43,10 +43,22 @@ public sealed class NotificationsStack : Stack
 
         // The mapping grants receive and delete on this queue only; the function writes notifications and nothing else.
         function.AddEventSource(new SqsEventSource(queue, new SqsEventSourceProps { BatchSize = 10, ReportBatchItemFailures = true }));
-        files.GrantPut(function, "notifications/*");
+        // C12 Lab 4: by hand, because GrantPut adds s3:Abort* and the object-lock and tagging puts the function never uses.
+        function.AddToRolePolicy(Guardrails.Allow(["s3:PutObject"], files.ArnForObjects("notifications/*")));
 
         // The API reads a buyer's notifications for My Home.
-        files.GrantRead(apiRole, "notifications/*");
+        // C12 Lab 4: GrantRead adds s3:GetObject*, s3:GetBucket* and s3:List*; the API only reads objects it names.
+        apiRole.AddToPrincipalPolicy(Guardrails.Allow(["s3:GetObject"], files.ArnForObjects("notifications/*")));
+        // S3NotificationReader lists a buyer's prefix (ListObjectsV2) before reading: the bucket, under notifications/ only.
+        apiRole.AddToPrincipalPolicy(new PolicyStatement(new PolicyStatementProps
+        {
+            Actions = ["s3:ListBucket"],
+            Resources = [files.BucketArn],
+            Conditions = new Dictionary<string, object>
+            {
+                ["StringLike"] = new Dictionary<string, string> { ["s3:prefix"] = "notifications/*" },
+            },
+        }));
 
         Guardrails.Acknowledge(function, "IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]",
             "AWSLambdaBasicExecutionRole is CDK's default for writing the function's logs; "

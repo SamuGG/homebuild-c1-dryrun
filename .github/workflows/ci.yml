@@ -5,6 +5,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  id-token: write # C12 Lab 4: GitHub's OIDC token, for the policy-validation role
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -67,8 +68,17 @@ jobs:
           python3 -c "import zipfile; zipfile.ZipFile('../artifacts/notifications-lambda.zip', 'w').writestr('placeholder.txt', '')"
           npm ci --no-audit --no-fund
           APP="dotnet run --no-build -c Release --project src/Infra/Infra.csproj"
-          npx cdk synth --quiet --app "$APP" -c domainPrefix=homebuild-ci
-          npx cdk synth --quiet --app "$APP" -c env=staging -c domainPrefix=homebuild-ci-staging
+          npx cdk synth --quiet --app "$APP" -o cdk.out.dev -c domainPrefix=homebuild-ci
+          npx cdk synth --quiet --app "$APP" -o cdk.out.staging -c env=staging -c domainPrefix=homebuild-ci-staging
+      # C12 Lab 4: IAM Access Analyzer validates every synthesised policy; a security warning or an error fails the build.
+      # The role (HomeBuild-CI stack) can only call access-analyzer:ValidatePolicy, and trusts only PRs and main.
+      - name: AWS credentials for policy validation
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_POLICY_VALIDATION_ROLE_ARN }}
+          aws-region: eu-west-2
+      - name: Validate IAM policies with Access Analyzer
+        run: python3 scripts/validate-policies.py infra/cdk.out.dev infra/cdk.out.staging
       # C3 Lab 2: migrations as artefacts. One self-contained linux-arm64 bundle per module (the runner and Graviton
       # are arm64) and an idempotent script; each bundle is applied twice to prove it's repeatable.
       - name: Build migration bundles and idempotent scripts
