@@ -4,9 +4,9 @@
     "net11.0": {
       "TUnit.Core": {
         "type": "Direct",
-        "requested": "[1.90.2, )",
-        "resolved": "1.90.2",
-        "contentHash": "ukqlCFuNd89ybUh4I40kFKlqUKC3794+r0M2V5iDH8Qr7b/rXHrT9rjdwa4cBWof3s4hyfcNHw+2ocTrTEl4jg=="
+        "requested": "[1.93.0, )",
+        "resolved": "1.93.0",
+        "contentHash": "BDVpDaHSSdR9TDGkmjitkdxlBrhue/ycAbfB0mTDhZ0jIWPtoh10JG308A8J3LDenY2voAASPre/q50/Oq4W/w=="
       },
       "homebuild.domain": {
         "type": "Project"
