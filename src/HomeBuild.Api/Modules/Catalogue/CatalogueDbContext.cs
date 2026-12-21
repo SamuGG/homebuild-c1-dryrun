@@ -19,7 +19,6 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         this.StampTenant(this);
-        PlotReference.CopyToOldColumn(ChangeTracker);
         if (FilterByTenant)
         {
             // Every save gets a transaction, so the transaction interceptor can set app.tenant_id for it.
@@ -32,7 +31,6 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         this.StampTenant(this);
-        PlotReference.CopyToOldColumn(ChangeTracker);
         if (FilterByTenant)
         {
             Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
@@ -69,11 +67,7 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
             u.HasTenant(this);
             u.Property(x => x.Id).HasConversion(id => id.Value, value => new UnitId(value));
             u.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
-            // Switch (C13): plot_number is being renamed to plot_reference. Reads use plot_reference; every write still
-            // sets plot_number too (SaveChanges), for the version before this one.
             u.Property(x => x.PlotNumber).HasColumnName("plot_reference");
-            u.Property<int>(PlotReference.OldColumnProperty).HasColumnName("plot_number");
-            u.ToTable(t => t.HasCheckConstraint("ck_units_plot_reference_matches", "plot_reference IS NOT NULL AND plot_reference = plot_number"));
             u.ComplexProperty(x => x.Price, m =>
             {
                 m.Property(x => x.Amount).HasPrecision(12, 2);

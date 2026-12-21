@@ -27,8 +27,8 @@ public sealed class SlowQueryTests(PostgresFixture postgres)
         await using var connection = new NpgsqlConnection(cs);
         await connection.OpenAsync(TestContext.Current!.Execution.CancellationToken);
         await using var fill = new NpgsqlCommand($$"""
-            INSERT INTO sales.units (id, development_id, plot_number, plot_reference, status, price_amount, price_currency, tenant_id)
-            SELECT gen_random_uuid(), ('00000000-0000-7000-8000-' || lpad((g % 200)::text, 12, '0'))::uuid, g, g, (ARRAY['Available','Reserved','Sold'])[1 + g % 3], 250000, 'GBP', {{TenantOf}}
+            INSERT INTO sales.units (id, development_id, plot_reference, status, price_amount, price_currency, tenant_id)
+            SELECT gen_random_uuid(), ('00000000-0000-7000-8000-' || lpad((g % 200)::text, 12, '0'))::uuid, g, (ARRAY['Available','Reserved','Sold'])[1 + g % 3], 250000, 'GBP', {{TenantOf}}
             FROM generate_series(1, 50000) g;
             INSERT INTO sales.reservations (id, unit_id, buyer_id, reserved_at, expires_at, state, deposit_amount, deposit_currency, tenant_id)
             SELECT gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), now() - g * interval '1 minute', now() - g * interval '1 minute' + interval '7 days',
