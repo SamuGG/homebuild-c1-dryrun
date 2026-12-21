@@ -1,6 +1,17 @@
 name: pr
 on:
   pull_request:
+    # Break: skip the pipeline (and the API tests) when only the web project changes.
+    paths:
+      - src/HomeBuild.Api/**
+      - src/HomeBuild.Domain/**
+      - src/Payments/**
+      - src/HomeBuild.Messaging/**
+      - src/HomeBuild.Workers/**
+      - tests/**
+      - infra/**
+      - .github/**
+      - "*.props"
 permissions: {}
 # A new push to the same PR cancels the run it supersedes.
 concurrency:
