@@ -26,10 +26,10 @@ public sealed class TenantClaimTests(PostgresFixture postgres)
         await connection.OpenAsync(TestContext.Current!.Execution.CancellationToken);
         await using var insert = new NpgsqlCommand("""
             INSERT INTO catalogue.developments (id, name, deposit_strategy, tenant_id) VALUES (@dev, 'Tenant B Heights', 'fixed', @tenant);
-            INSERT INTO catalogue.units (id, development_id, plot_number, plot_reference, price_amount, price_currency, name, description, tenant_id)
-            VALUES (@unit, @dev, 1, 1, 300000, 'GBP', 'Plot 1, Tenant B Heights', 'A home with a balcony.', @tenant);
-            INSERT INTO sales.units (id, development_id, plot_number, plot_reference, status, price_amount, price_currency, tenant_id)
-            VALUES (@unit, @dev, 1, 1, 'Available', 300000, 'GBP', @tenant);
+            INSERT INTO catalogue.units (id, development_id, plot_reference, price_amount, price_currency, name, description, tenant_id)
+            VALUES (@unit, @dev, 1, 300000, 'GBP', 'Plot 1, Tenant B Heights', 'A home with a balcony.', @tenant);
+            INSERT INTO sales.units (id, development_id, plot_reference, status, price_amount, price_currency, tenant_id)
+            VALUES (@unit, @dev, 1, 'Available', 300000, 'GBP', @tenant);
             """, connection);
         insert.Parameters.AddWithValue("dev", DevelopmentB);
         insert.Parameters.AddWithValue("unit", UnitB);

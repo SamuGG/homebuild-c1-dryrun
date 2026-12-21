@@ -17,7 +17,7 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221203904_SwitchToPlotReference";
+    public override string LastMigrationId => "20261221220631_ContractPlotNumber";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -120,10 +120,6 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("plot_reference");
 
-                b.Property<int>("PlotNumberColumn")
-                    .HasColumnType("integer")
-                    .HasColumnName("plot_number");
-
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -165,10 +161,7 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("DevelopmentId", "Status")
                     .HasDatabaseName("ix_units_development_id_status");
 
-                b.ToTable("units", "sales", t =>
-                    {
-                        t.HasCheckConstraint("ck_units_plot_reference_matches", "plot_reference IS NOT NULL AND plot_reference = plot_number");
-                    });
+                b.ToTable("units", "sales");
             });
 
         modelBuilder.Entity("HomeBuild.Messaging.OutboxMessage", b =>
