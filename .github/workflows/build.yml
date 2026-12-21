@@ -23,11 +23,10 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
-      # The one job that restores every project, so the only one that saves the NuGet cache.
       - id: setup
         uses: ./.github/actions/setup
         with:
-          save-nuget-cache: true
+          cache-name: solution
       - run: echo "NuGet cache hit ${{ steps.setup.outputs.nuget-cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
       - name: No project disables warnings-as-errors
         run: "! grep -rniE --include='*.csproj' '<TreatWarningsAsErrors>false' ."
@@ -57,6 +56,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          cache-name: test-${{ matrix.project }}
       - run: dotnet restore tests/HomeBuild.${{ matrix.project }}.Tests --locked-mode
       - run: dotnet build tests/HomeBuild.${{ matrix.project }}.Tests --no-restore -c Release
       - run: dotnet test --project tests/HomeBuild.${{ matrix.project }}.Tests --no-build -c Release
@@ -83,6 +84,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: ./.github/actions/setup
         with:
+          cache-name: solution
           node: true
       - run: dotnet restore --locked-mode
       - run: dotnet build --no-restore -c Release
@@ -162,6 +164,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: ./.github/actions/setup
         with:
+          cache-name: infra
           node: true
       - run: dotnet restore infra/src/Infra --locked-mode
       - run: dotnet build infra/src/Infra --no-restore -c Release
@@ -206,6 +209,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          cache-name: migrations
       - run: dotnet restore src/HomeBuild.Api --locked-mode
       # Migrations as artefacts. One self-contained linux-arm64 bundle per module (the runner and Graviton
       # are arm64) and an idempotent script; each bundle is applied twice to prove it's repeatable.
