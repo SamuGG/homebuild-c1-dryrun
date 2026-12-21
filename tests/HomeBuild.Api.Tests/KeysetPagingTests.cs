@@ -23,7 +23,7 @@ public sealed class KeysetPagingTests(PostgresFixture postgres)
         for (var i = 0; i < count; i++)
         {
             await using var insert = new NpgsqlCommand(
-                "INSERT INTO catalogue.units (id, development_id, plot_number, price_amount, price_currency, name, description, tenant_id) VALUES (@id, @dev, @plot, @price, 'GBP', '', '', @tenant)", connection);
+                "INSERT INTO catalogue.units (id, development_id, plot_number, plot_reference, price_amount, price_currency, name, description, tenant_id) VALUES (@id, @dev, @plot, @plot, @price, 'GBP', '', '', @tenant)", connection);
             insert.Parameters.AddWithValue("id", Guid.CreateVersion7());
             insert.Parameters.AddWithValue("dev", Guid.Parse(Riverside));
             insert.Parameters.AddWithValue("plot", firstPlot + i);
