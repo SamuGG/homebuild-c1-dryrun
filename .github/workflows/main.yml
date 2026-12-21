@@ -163,9 +163,8 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: deploy-production-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
-      # Break (C13 Lab 3): rebuild the images here instead of promoting staging's.
-      - run: dotnet restore --locked-mode
-      - run: scripts/push-images.sh production
+      # Promotion: staging's tested images, copied by digest, never rebuilt.
+      - run: scripts/promote-images.sh staging production
       - run: SKIP_PUSH=1 scripts/deploy.sh production homebuild-dryrun-c13-production
       - id: urls
         run: scripts/stack-urls.sh production >> "$GITHUB_OUTPUT"
