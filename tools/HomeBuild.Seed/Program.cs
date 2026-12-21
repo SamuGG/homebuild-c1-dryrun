@@ -106,13 +106,14 @@ foreach (var d in developments)
     }
 }
 
-await using (var copy = await connection.BeginBinaryImportAsync("COPY catalogue.units (id, development_id, plot_number, price_amount, price_currency, specification, name, description) FROM STDIN (FORMAT BINARY)"))
+await using (var copy = await connection.BeginBinaryImportAsync("COPY catalogue.units (id, development_id, plot_number, plot_reference, price_amount, price_currency, specification, name, description) FROM STDIN (FORMAT BINARY)"))
 {
     foreach (var u in units)
     {
         await copy.StartRowAsync();
         await copy.WriteAsync(u.Id, NpgsqlDbType.Uuid);
         await copy.WriteAsync(u.Development, NpgsqlDbType.Uuid);
+        await copy.WriteAsync(u.Plot, NpgsqlDbType.Integer);
         await copy.WriteAsync(u.Plot, NpgsqlDbType.Integer);
         await copy.WriteAsync(u.Price, NpgsqlDbType.Numeric);
         await copy.WriteAsync("GBP", NpgsqlDbType.Varchar);
@@ -124,13 +125,14 @@ await using (var copy = await connection.BeginBinaryImportAsync("COPY catalogue.
     await copy.CompleteAsync();
 }
 
-await using (var copy = await connection.BeginBinaryImportAsync("COPY sales.units (id, development_id, plot_number, price_amount, price_currency, status) FROM STDIN (FORMAT BINARY)"))
+await using (var copy = await connection.BeginBinaryImportAsync("COPY sales.units (id, development_id, plot_number, plot_reference, price_amount, price_currency, status) FROM STDIN (FORMAT BINARY)"))
 {
     foreach (var u in units)
     {
         await copy.StartRowAsync();
         await copy.WriteAsync(u.Id, NpgsqlDbType.Uuid);
         await copy.WriteAsync(u.Development, NpgsqlDbType.Uuid);
+        await copy.WriteAsync(u.Plot, NpgsqlDbType.Integer);
         await copy.WriteAsync(u.Plot, NpgsqlDbType.Integer);
         await copy.WriteAsync(u.Price, NpgsqlDbType.Numeric);
         await copy.WriteAsync("GBP", NpgsqlDbType.Varchar);
