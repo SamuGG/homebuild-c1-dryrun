@@ -60,13 +60,16 @@ public sealed class SignIn : BrowserTest
     /// </summary>
     [Test]
     [Arguments("sales-agent")]
+    [Arguments("admin")]
     [OptIn("HOMEBUILD_E2E_SIGNIN", "Run through scripts/e2e-users.sh.")]
     public async Task Save_api_token(string role)
     {
         var file = Environment.GetEnvironmentVariable("HOMEBUILD_TEST_USERS") ?? throw new InvalidOperationException("Set HOMEBUILD_TEST_USERS.");
         var loginDomain = Environment.GetEnvironmentVariable("HOMEBUILD_LOGIN_DOMAIN") ?? throw new InvalidOperationException("Set HOMEBUILD_LOGIN_DOMAIN.");
         var clientId = Environment.GetEnvironmentVariable("HOMEBUILD_DEVTOOLS_CLIENT_ID") ?? throw new InvalidOperationException("Set HOMEBUILD_DEVTOOLS_CLIENT_ID.");
-        var user = File.ReadLines(file).Select(l => l.Split(' ')).First(p => p.Length == 4 && p[0] == "a" && p[1] == role);
+        // CI's users file has no admin: only scripts/load.sh needs one, run from a machine with the full file.
+        var user = File.ReadLines(file).Select(l => l.Split(' ')).FirstOrDefault(p => p.Length == 4 && p[0] == "a" && p[1] == role);
+        Skip.Unless(user is not null, $"No {role} in {file}.");
         const string callback = "http://localhost:8080/callback";
 
         var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
@@ -82,7 +85,7 @@ public sealed class SignIn : BrowserTest
         await page.GotoAsync($"{loginDomain}/oauth2/authorize?response_type=code&client_id={clientId}"
             + $"&redirect_uri={Uri.EscapeDataString(callback)}&scope=openid+email+profile"
             + $"&code_challenge={challenge}&code_challenge_method=S256");
-        await page.GetByLabel("Email address").FillAsync(user[2]);
+        await page.GetByLabel("Email address").FillAsync(user![2]);
         await page.GetByRole(AriaRole.Textbox, new() { Name = "Password" }).FillAsync(user[3]);
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).First.ClickAsync();
 
