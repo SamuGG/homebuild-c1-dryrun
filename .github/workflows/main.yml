@@ -1,0 +1,18 @@
+name: main
+on:
+  push:
+    branches: [main]
+permissions: {}
+# Every merge to main runs to the end, one after another: never cancelled by the next merge.
+concurrency:
+  group: main
+  cancel-in-progress: false
+jobs:
+  pipeline:
+    uses: ./.github/workflows/build.yml
+    with:
+      e2e: true
+      publish: true
+    permissions:
+      contents: read
+      id-token: write # the infra job's policy-validation role

@@ -33,7 +33,7 @@ public sealed class CiStack : Stack
             MaxSessionDuration = Duration.Hours(1),
             AssumedBy = new WebIdentityPrincipal(github.OidcProviderArn, new Dictionary<string, object>
             {
-                // Only CI's two triggers (ci.yml): pull requests and pushes to main. Access Analyzer warns on a wildcard sub.
+                // Only the pipeline's two triggers (pr.yml and main.yml): pull requests and pushes to main. Access Analyzer warns on a wildcard sub.
                 ["StringEquals"] = new Dictionary<string, object>
                 {
                     ["token.actions.githubusercontent.com:aud"] = "sts.amazonaws.com",
