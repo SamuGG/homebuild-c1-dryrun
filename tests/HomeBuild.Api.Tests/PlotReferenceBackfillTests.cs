@@ -23,15 +23,18 @@ public sealed class PlotReferenceBackfillTests(PostgresFixture postgres)
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellation);
 
-        // Rows as the previous version leaves them: plot_number only. Half of them, as if a first run had stopped part-way.
+        // Back to the schema straight after expand (the later Downs only drop constraints), with rows as the version before
+        // expand leaves them: plot_number only. Half of them, as if a first run had stopped part-way.
+        await MigrateAsync(connectionString, "_ExpandPlotReference", cancellation);
         foreach (var table in Tables)
         {
             await ExecuteAsync(connection, $"UPDATE {table} SET plot_reference = NULL WHERE id IN (SELECT id FROM {table} ORDER BY id LIMIT (SELECT count(*) / 2 FROM {table}))", cancellation);
         }
 
-        await RunBackfillAgainAsync(connectionString, cancellation);
+        await MigrateAsync(connectionString, null, cancellation);
         var afterFirst = await RowVersionsAsync(connection, cancellation);
-        await RunBackfillAgainAsync(connectionString, cancellation);
+        await MigrateAsync(connectionString, "_ExpandPlotReference", cancellation);
+        await MigrateAsync(connectionString, null, cancellation);
         var afterSecond = await RowVersionsAsync(connection, cancellation);
 
         foreach (var table in Tables)
@@ -44,23 +47,21 @@ public sealed class PlotReferenceBackfillTests(PostgresFixture postgres)
         await Assert.That(afterSecond).IsEquivalentTo(afterFirst);
     }
 
-    /// <summary>Undoes the backfill migration in each context (its Down does nothing) and applies it again.</summary>
-    private static async Task RunBackfillAgainAsync(string connectionString, CancellationToken cancellation)
+    /// <summary>Migrates each context to the migration whose name ends with <paramref name="target"/>, or to the latest.</summary>
+    private static async Task MigrateAsync(string connectionString, string? target, CancellationToken cancellation)
     {
         await using var catalogue = new CatalogueDbContext(new DbContextOptionsBuilder<CatalogueDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "catalogue")).UseSnakeCaseNamingConvention().Options);
-        await RerunAsync(catalogue, cancellation);
+        await MigrateAsync(catalogue, target, cancellation);
         await using var sales = new SalesDbContext(new DbContextOptionsBuilder<SalesDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__ef_migrations_history", "sales")).UseSnakeCaseNamingConvention().Options);
-        await RerunAsync(sales, cancellation);
+        await MigrateAsync(sales, target, cancellation);
     }
 
-    private static async Task RerunAsync(DbContext context, CancellationToken cancellation)
+    private static async Task MigrateAsync(DbContext context, string? target, CancellationToken cancellation)
     {
-        var expand = context.Database.GetMigrations().Single(m => m.EndsWith("_ExpandPlotReference", StringComparison.Ordinal));
-        var migrator = context.GetService<IMigrator>();
-        await migrator.MigrateAsync(expand, cancellation);
-        await migrator.MigrateAsync(cancellationToken: cancellation);
+        var migration = target is null ? null : context.Database.GetMigrations().Single(m => m.EndsWith(target, StringComparison.Ordinal));
+        await context.GetService<IMigrator>().MigrateAsync(migration, cancellation);
     }
 
     private static async Task<List<string>> RowVersionsAsync(NpgsqlConnection connection, CancellationToken cancellation)
