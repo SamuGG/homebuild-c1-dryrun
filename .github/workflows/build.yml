@@ -1,0 +1,230 @@
+name: build
+# Every check a change must pass, called by pr.yml and main.yml. Jobs run in parallel; each sets its own permissions.
+on:
+  workflow_call:
+    inputs:
+      e2e:
+        description: Also run the end-to-end journeys (main only).
+        type: boolean
+        default: false
+      publish:
+        description: Keep the migration bundles as an artefact for deployment (main only).
+        type: boolean
+        default: false
+permissions: {}
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+jobs:
+  checks:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
+      - id: setup
+        uses: ./.github/actions/setup
+      - run: echo "NuGet cache hit ${{ steps.setup.outputs.nuget-cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: No project disables warnings-as-errors
+        run: "! grep -rniE --include='*.csproj' '<TreatWarningsAsErrors>false' ."
+      - run: dotnet restore --locked-mode
+      - run: dotnet build --no-restore -c Release
+      # Whitespace formatting, as .editorconfig sets it (the same check the local hook runs after each edit).
+      - run: dotnet format whitespace --verify-no-changes --no-restore
+      # The API contract is the committed contracts/ folder; the build regenerates it, and any difference
+      # must be in the PR as a reviewed diff.
+      - name: API contract is up to date
+        run: git diff --exit-code contracts/
+
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The end-to-end journeys need a deployed environment, so they join on main only.
+        project: >-
+          ${{ fromJSON(inputs.e2e
+            && '["Api","Workers","Infra","Web","Web.Components","Domain","Architecture","Payments","Notifications","E2E"]'
+            || '["Api","Workers","Infra","Web","Web.Components","Domain","Architecture","Payments","Notifications"]') }}
+    name: test (${{ matrix.project }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dotnet restore tests/HomeBuild.${{ matrix.project }}.Tests --locked-mode
+      - run: dotnet build tests/HomeBuild.${{ matrix.project }}.Tests --no-restore -c Release
+      - run: dotnet test --project tests/HomeBuild.${{ matrix.project }}.Tests --no-build -c Release
+
+  api-journeys:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    # The Bruno run needs a real database.
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: homebuild
+          POSTGRES_PASSWORD: homebuild
+          POSTGRES_DB: homebuild
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U homebuild" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ConnectionStrings__HomeBuild: Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dotnet restore --locked-mode
+      - run: dotnet build --no-restore -c Release
+      # The schema, from the same migrations the bundles carry (the migrations job proves the bundles themselves).
+      - name: Migrate the database
+        run: |
+          dotnet tool restore
+          for ctx in Catalogue Sales Tenancy Construction Payments Idempotency Extras Aftercare; do
+            dotnet ef database update --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
+              --no-build --connection "$ConnectionStrings__HomeBuild"
+          done
+      # The API runs as homebuild_app (row-level security applies to it); the migration creates it NOLOGIN, and this
+      # throwaway database gets a password made up for this run only.
+      - name: Start the API
+        env:
+          ASPNETCORE_ENVIRONMENT: CI
+        run: |
+          APP_PASSWORD=$(openssl rand -hex 16)
+          docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc "ALTER ROLE homebuild_app LOGIN PASSWORD '$APP_PASSWORD'"
+          # The CI token's subject is a member of the demo tenant, as a real user's would be.
+          docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc \
+            "INSERT INTO tenancy.tenant_memberships (sub, tenant_id, roles) VALUES ('ci-sales-agent', '0199a4f0-0000-7000-8003-000000000001', '{sales-agent}')"
+          export ConnectionStrings__HomeBuild="Host=localhost;Database=homebuild;Username=homebuild_app;Password=$APP_PASSWORD"
+          # CI can't sign in to Cognito, so Bruno uses a token from the local test issuer, shaped like Cognito's.
+          TOKEN=$(dotnet user-jwts create --project src/HomeBuild.Api --audience http://localhost:5080 --name ci-sales-agent \
+            --claim token_use=access --claim client_id=ci-dev-tools --claim cognito:groups=sales-agent --output token)
+          KEY=$(dotnet user-jwts key --project src/HomeBuild.Api | sed -n "s/^Signing Key: '\(.*\)'$/\1/p")
+          echo "::add-mask::$TOKEN"
+          echo "::add-mask::$KEY"
+          echo "BRUNO_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+          export Authentication__Schemes__Bearer__ValidIssuer=dotnet-user-jwts
+          export Authentication__Schemes__Bearer__SigningKeys__0__Issuer=dotnet-user-jwts
+          export Authentication__Schemes__Bearer__SigningKeys__0__Value="$KEY"
+          export Cognito__AllowedClientIds__0=ci-dev-tools
+          dotnet run --no-build -c Release --project src/HomeBuild.Api --no-launch-profile --urls http://localhost:5080 > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null -H "X-Tenant-Id: 0199a4f0-0000-7000-8003-000000000001" http://localhost:5080/v1/developments && exit 0; sleep 1; done
+          cat api.log; exit 1
+      # The web app over the API, for the catalogue smoke test.
+      - name: Start the web app
+        env:
+          ASPNETCORE_ENVIRONMENT: CI
+          Api__BaseUrl: http://localhost:5080/
+        run: |
+          dotnet run --no-build -c Release --project src/HomeBuild.Web --no-launch-profile --urls http://localhost:5266 > web.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:5266/developments && exit 0; sleep 1; done
+          cat web.log; exit 1
+      - run: npm ci --no-audit --no-fund
+        working-directory: api-tests
+      - name: Bruno collection
+        working-directory: api-tests
+        # Name the folders, or bru run also runs the nested red-team collection.
+        run: mkdir -p results && npx bru run Catalogue Sales V2 Web --env ci --env-var token="$BRUNO_TOKEN" --reporter-junit results/junit.xml
+      # The red team. Attack tokens come from the same test issuer; the buyers get their memberships first.
+      - name: Red team
+        run: |
+          docker exec -i ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qv ON_ERROR_STOP=1 < scripts/red-team-memberships.sql
+          docker exec -i ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qv ON_ERROR_STOP=1 < scripts/red-team-aftercare.sql
+          scripts/red-team-tokens.sh "$RUNNER_TEMP/red-team.env"
+          set -a; . "$RUNNER_TEMP/red-team.env"; set +a
+          cd api-tests/red-team
+          ../node_modules/.bin/bru run --env ci --reporter-junit ../results/red-team.xml \
+            --env-var buyerA="$RT_BUYER_A" --env-var buyerB="$RT_BUYER_B" --env-var buyerC="$RT_BUYER_C" \
+            --env-var idToken="$RT_ID_TOKEN" --env-var forgedAdmin="$RT_FORGED_ADMIN" --env-var siteManagerB="$RT_SITE_MANAGER_B"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: failure()
+        with:
+          name: bruno-junit
+          path: api-tests/results/*.xml
+
+  infra:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # GitHub's OIDC token, for the policy-validation role
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dotnet restore infra/src/Infra --locked-mode
+      - run: dotnet build infra/src/Infra --no-restore -c Release
+      # Both environments synthesise, which runs the guardrail aspects and cdk-nag (any error fails the step).
+      # No AWS credentials: account-agnostic templates. The Lambda zip is built only for deploys, so a placeholder stands in.
+      - name: CDK synth, dev and staging
+        working-directory: infra
+        run: |
+          mkdir -p ../artifacts
+          python3 -c "import zipfile; zipfile.ZipFile('../artifacts/notifications-lambda.zip', 'w').writestr('placeholder.txt', '')"
+          npm ci --no-audit --no-fund
+          APP="dotnet run --no-build -c Release --project src/Infra/Infra.csproj"
+          npx cdk synth --quiet --app "$APP" -o cdk.out.dev -c domainPrefix=homebuild-ci
+          npx cdk synth --quiet --app "$APP" -o cdk.out.staging -c env=staging -c domainPrefix=homebuild-ci-staging
+      # IAM Access Analyzer validates every synthesised policy; a security warning or an error fails the build.
+      # The role (HomeBuild-CI stack) can only call access-analyzer:ValidatePolicy.
+      - name: AWS credentials for policy validation
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_POLICY_VALIDATION_ROLE_ARN }}
+          aws-region: eu-west-2
+      - name: Validate IAM policies with Access Analyzer
+        run: python3 scripts/validate-policies.py infra/cdk.out.dev infra/cdk.out.staging
+
+  migrations:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: homebuild
+          POSTGRES_PASSWORD: homebuild
+          POSTGRES_DB: homebuild
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U homebuild" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ConnectionStrings__HomeBuild: Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: dotnet restore src/HomeBuild.Api --locked-mode
+      # Migrations as artefacts. One self-contained linux-arm64 bundle per module (the runner and Graviton
+      # are arm64) and an idempotent script; each bundle is applied twice to prove it's repeatable.
+      - name: Build migration bundles and idempotent scripts
+        env:
+          HOMEBUILD_MIGRATIONS_CONNECTION: ${{ env.ConnectionStrings__HomeBuild }}
+        run: |
+          dotnet tool restore
+          mkdir -p artifacts
+          for ctx in Catalogue Sales Tenancy Construction Payments Idempotency Extras Aftercare; do
+            dotnet ef migrations bundle --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
+              --self-contained --target-runtime linux-arm64 -o artifacts/${ctx,,}-bundle --force
+            dotnet ef migrations script --idempotent --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
+              -o artifacts/${ctx,,}.sql
+          done
+          ls -la artifacts
+      - name: Apply each bundle twice
+        run: |
+          for ctx in catalogue sales tenancy construction payments idempotency extras aftercare; do
+            ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
+            ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: inputs.publish
+        with:
+          name: migrations
+          path: |
+            artifacts/*-bundle
+            artifacts/*.sql

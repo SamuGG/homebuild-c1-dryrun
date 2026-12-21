@@ -1,0 +1,24 @@
+name: pr
+on:
+  pull_request:
+permissions: {}
+# A new push to the same PR cancels the run it supersedes.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pipeline:
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+      id-token: write # the infra job's policy-validation role
+  # The ruleset requires one check named build: it passes only if every job of the pipeline passed. A skipped or
+  # cancelled job fails it, so no filter can quietly leave a required check unreported.
+  build:
+    needs: pipeline
+    if: always()
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - run: test "${{ needs.pipeline.result }}" = success

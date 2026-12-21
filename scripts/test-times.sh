@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Where the test time goes. One `dotnet test --project` call per test project (Microsoft Testing Platform takes
 # one project per call), ANSI colours stripped, then a Markdown table of project, tests and seconds.
-# With GITHUB_STEP_SUMMARY set (CI), the table is also appended to the job summary. Exits non-zero if any project fails.
+# Exits non-zero if any project fails. CI runs each project as its own matrix job instead.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 CONFIG=${CONFIGURATION:-Debug}
@@ -27,5 +27,4 @@ for project in tests/*Tests/*.csproj; do
 done
 printf "%b" "$table"
 [[ -n "$failures" ]] && printf "\nFailures:\n%b" "$failures"
-[[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && printf "### Test time per project\n\n%b" "$table" >> "$GITHUB_STEP_SUMMARY"
 exit $status
