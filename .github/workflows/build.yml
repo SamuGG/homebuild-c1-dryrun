@@ -23,8 +23,11 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
+      # The one job that restores every project, so the only one that saves the NuGet cache.
       - id: setup
         uses: ./.github/actions/setup
+        with:
+          save-nuget-cache: true
       - run: echo "NuGet cache hit ${{ steps.setup.outputs.nuget-cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
       - name: No project disables warnings-as-errors
         run: "! grep -rniE --include='*.csproj' '<TreatWarningsAsErrors>false' ."
@@ -79,6 +82,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          node: true
       - run: dotnet restore --locked-mode
       - run: dotnet build --no-restore -c Release
       # The schema, from the same migrations the bundles carry (the migrations job proves the bundles themselves).
@@ -156,6 +161,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          node: true
       - run: dotnet restore infra/src/Infra --locked-mode
       - run: dotnet build infra/src/Infra --no-restore -c Release
       # Both environments synthesise, which runs the guardrail aspects and cdk-nag (any error fails the step).
