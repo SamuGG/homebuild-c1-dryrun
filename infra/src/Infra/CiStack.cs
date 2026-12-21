@@ -133,7 +133,7 @@ public sealed class CiStack : Stack
         role.AddToPolicy(new PolicyStatement(new PolicyStatementProps
         {
             Actions = ["iam:PassRole"],
-            Resources = [$"arn:aws:iam::{Aws.ACCOUNT_ID}:role/HomeBuild-{environment}-Migrations-*"],
+            Resources = [$"arn:aws:iam::{Aws.ACCOUNT_ID}:role/{prefix}-migrations-task", $"arn:aws:iam::{Aws.ACCOUNT_ID}:role/{prefix}-migrations-execution"],
             Conditions = new Dictionary<string, object>
             {
                 ["StringEquals"] = new Dictionary<string, object> { ["iam:PassedToService"] = "ecs-tasks.amazonaws.com" },
@@ -158,8 +158,6 @@ public sealed class CiStack : Stack
             "Every revision of the migration task: each deploy registers a new one.");
         Guardrails.Acknowledge(role, $"IAM5[Resource::arn:aws:ecs:<AWS::Region>:<AWS::AccountId>:task/{prefix}-migrations/*]",
             "Task IDs are generated at run time, in the migration cluster only.");
-        Guardrails.Acknowledge(role, $"IAM5[Resource::arn:aws:iam::<AWS::AccountId>:role/HomeBuild-{environment}-Migrations-*]",
-            "The migration task's CDK-named roles, passed to ECS only.");
         Guardrails.Acknowledge(role, $"IAM5[Resource::arn:aws:logs:<AWS::Region>:<AWS::AccountId>:log-group:/ecs/{prefix}-migrate:*]",
             "The migration task's log streams.");
         Guardrails.Acknowledge(role, $"IAM5[Resource::arn:aws:cloudformation:<AWS::Region>:<AWS::AccountId>:stack/HomeBuild-{environment}-*/*]",

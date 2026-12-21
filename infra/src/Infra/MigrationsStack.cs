@@ -1,5 +1,6 @@
 using Amazon.CDK;
 using Amazon.CDK.AWS.ECS;
+using Amazon.CDK.AWS.IAM;
 using Amazon.CDK.AWS.Logs;
 
 using Constructs;
@@ -37,6 +38,17 @@ public sealed class MigrationsStack : Stack
         TaskDefinition = new FargateTaskDefinition(this, "Migrations", new FargateTaskDefinitionProps
         {
             Family = environment.ResourceName("migrations"),
+            // Named, so the deploy role (CiStack) can pass exactly these two: generated names are cut short.
+            TaskRole = new Role(this, "TaskRole", new RoleProps
+            {
+                RoleName = environment.ResourceName("migrations-task"),
+                AssumedBy = new ServicePrincipal("ecs-tasks.amazonaws.com"),
+            }),
+            ExecutionRole = new Role(this, "ExecutionRole", new RoleProps
+            {
+                RoleName = environment.ResourceName("migrations-execution"),
+                AssumedBy = new ServicePrincipal("ecs-tasks.amazonaws.com"),
+            }),
             Cpu = 256,
             MemoryLimitMiB = 512,
             RuntimePlatform = new RuntimePlatform
