@@ -8,7 +8,7 @@ namespace HomeBuild.Infra.Tests;
 public class TemplateTests
 {
     public static IEnumerable<Func<HomeBuildEnvironment>> Environments() =>
-        [() => HomeBuildEnvironment.Dev, () => HomeBuildEnvironment.Staging];
+        [() => HomeBuildEnvironment.Dev, () => HomeBuildEnvironment.Staging, () => HomeBuildEnvironment.Production];
 
     [Test]
     [MethodDataSource(nameof(Environments))]
@@ -67,10 +67,15 @@ public class TemplateTests
     }
 
     [Test]
-    public async Task Dev_and_staging_share_no_physical_name()
+    public async Task No_two_environments_share_a_physical_name()
     {
-        // Two environments in one account: a shared name (queue, role, topic, function) would make the second deploy fail.
-        await Assert.That(PhysicalNames(HomeBuildEnvironment.Dev).Intersect(PhysicalNames(HomeBuildEnvironment.Staging))).IsEmpty();
+        // Three environments in one account: a shared name (queue, role, topic, function) would make a later deploy fail.
+        var dev = PhysicalNames(HomeBuildEnvironment.Dev);
+        var staging = PhysicalNames(HomeBuildEnvironment.Staging);
+        var production = PhysicalNames(HomeBuildEnvironment.Production);
+        await Assert.That(dev.Intersect(staging)).IsEmpty();
+        await Assert.That(dev.Intersect(production)).IsEmpty();
+        await Assert.That(staging.Intersect(production)).IsEmpty();
     }
 
     [Test]

@@ -9,6 +9,7 @@ public sealed record HomeBuildEnvironment
 {
     public static readonly HomeBuildEnvironment Dev = new("dev");
     public static readonly HomeBuildEnvironment Staging = new("staging");
+    public static readonly HomeBuildEnvironment Production = new("production");
 
     private HomeBuildEnvironment(string name) => Name = name;
 
@@ -16,7 +17,7 @@ public sealed record HomeBuildEnvironment
 
     public bool IsDev => Name == Dev.Name;
 
-    /// <summary>The start of every physical name: <c>homebuild</c> for dev, <c>homebuild-staging</c> for staging.</summary>
+    /// <summary>The start of every physical name: <c>homebuild</c> for dev, <c>homebuild-staging</c> for staging, and so on.</summary>
     public string Prefix => IsDev ? "homebuild" : $"homebuild-{Name}";
 
     /// <summary>A physical resource name such as <c>homebuild-events</c> or <c>homebuild-staging-events</c>.</summary>
@@ -34,6 +35,7 @@ public sealed record HomeBuildEnvironment
         null => Dev,
         "dev" => Dev,
         "staging" => Staging,
-        _ => throw new ArgumentException($"Unknown environment '{value}': use -c env=dev or -c env=staging.", nameof(value)),
+        "production" => Production,
+        _ => throw new ArgumentException($"Unknown environment '{value}': use -c env=dev, staging or production.", nameof(value)),
     };
 }
