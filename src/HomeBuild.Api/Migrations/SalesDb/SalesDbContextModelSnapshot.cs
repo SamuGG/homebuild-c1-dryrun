@@ -17,14 +17,14 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208184339_ReadinessGrant";
+    public override string LastMigrationId => "20261221190503_RenamePlotNumberToPlotReference";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("sales")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -118,7 +118,7 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("PlotNumber")
                     .HasColumnType("integer")
-                    .HasColumnName("plot_number");
+                    .HasColumnName("plot_reference");
 
                 b.Property<string>("Status")
                     .IsRequired()

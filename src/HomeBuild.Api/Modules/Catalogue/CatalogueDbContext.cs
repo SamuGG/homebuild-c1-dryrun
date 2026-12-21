@@ -67,7 +67,7 @@ internal sealed class CatalogueDbContext(DbContextOptions<CatalogueDbContext> op
             u.HasTenant(this);
             u.Property(x => x.Id).HasConversion(id => id.Value, value => new UnitId(value));
             u.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
-            u.Property(x => x.PlotNumber);
+            u.Property(x => x.PlotNumber).HasColumnName("plot_reference");
             u.ComplexProperty(x => x.Price, m =>
             {
                 m.Property(x => x.Amount).HasPrecision(12, 2);
