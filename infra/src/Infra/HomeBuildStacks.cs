@@ -52,7 +52,7 @@ public sealed record HomeBuildStacks(
         Tags.Of(app).Add("project", "homebuild");
         Tags.Of(app).Add("env", environment.Name);
         // Dev's resources carry lab=c09; changing it would update every one of them.
-        Tags.Of(app).Add("lab", environment.IsDev ? "c09" : "c12");
+        Tags.Of(app).Add("lab", environment.IsDev ? "c09" : environment == HomeBuildEnvironment.Production ? "c13" : "c12");
         var env = new Amazon.CDK.Environment { Account = account, Region = "eu-west-2" };
         StackProps Props() => new() { Env = env };
 
@@ -81,8 +81,11 @@ public sealed record HomeBuildStacks(
             network = new NetworkStack(app, environment.StackName("Network"), Props(), environment);
             data = new DataStack(app, environment.StackName("Data"), Props(), network, environment);
             registry = new RegistryStack(app, environment.StackName("Registry"), Props(), environment);
-            // Account-wide CI identity, owned by the staging app so dev's stacks never change.
-            _ = new CiStack(app, "HomeBuild-CI", Props());
+            // Account-wide CI identity, owned by the staging app only, so dev's and production's stacks never change it.
+            if (environment == HomeBuildEnvironment.Staging)
+            {
+                _ = new CiStack(app, "HomeBuild-CI", Props());
+            }
             // Deployed and run by scripts/deploy.sh before Compute.
             _ = new MigrationsStack(app, environment.StackName("Migrations"), Props(), environment, network, data, registry, imageTag);
             compute = new ComputeStack(app, environment.StackName("Compute"), Props(), environment, network, data, registry, imageTag,

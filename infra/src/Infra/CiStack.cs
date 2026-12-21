@@ -99,9 +99,20 @@ public sealed class CiStack : Stack
         role.AddToPolicy(new PolicyStatement(new PolicyStatementProps
         {
             Actions = ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
-                "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage"],
+                "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:DescribeImages"],
             Resources = [$"arn:aws:ecr:{Aws.REGION}:{Aws.ACCOUNT_ID}:repository/{prefix}-*"],
         }));
+        if (environment == "production")
+        {
+            // Promotion (scripts/promote-images.sh): production copies staging's tested images by digest.
+            role.AddToPolicy(new PolicyStatement(new PolicyStatementProps
+            {
+                Actions = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability", "ecr:DescribeImages"],
+                Resources = [$"arn:aws:ecr:{Aws.REGION}:{Aws.ACCOUNT_ID}:repository/homebuild-staging-*"],
+            }));
+            Guardrails.Acknowledge(role, $"IAM5[Resource::arn:aws:ecr:<AWS::Region>:<AWS::AccountId>:repository/homebuild-staging-*]",
+                "Staging's image repositories, read only, for promotion.");
+        }
         role.AddToPolicy(new PolicyStatement(new PolicyStatementProps
         {
             Actions = ["ecs:RunTask"],

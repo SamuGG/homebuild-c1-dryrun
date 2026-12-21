@@ -29,19 +29,23 @@ internal static class Synthesis
     private static readonly Lazy<Results> All = new(SynthesiseAll, LazyThreadSafetyMode.ExecutionAndPublication);
 
     public static IReadOnlyList<SynthesisedStack> Of(HomeBuildEnvironment environment) =>
-        environment.IsDev ? All.Value.Dev : All.Value.Staging;
+        environment.IsDev ? All.Value.Dev
+        : environment == HomeBuildEnvironment.Production ? All.Value.Production
+        : All.Value.Staging;
 
     /// <summary>What synthesis reported for staging with a NAT gateway added to its network stack.</summary>
     public static string WithNatGateway => All.Value.NatGatewayFailure;
 
     private sealed record Results(
-        IReadOnlyList<SynthesisedStack> Dev, IReadOnlyList<SynthesisedStack> Staging, string NatGatewayFailure);
+        IReadOnlyList<SynthesisedStack> Dev, IReadOnlyList<SynthesisedStack> Staging, IReadOnlyList<SynthesisedStack> Production,
+        string NatGatewayFailure);
 
     private static Results SynthesiseAll()
     {
         var root = RepositoryRoot();
         var dev = Read(NewApp(root, HomeBuildEnvironment.Dev).App);
         var staging = Read(NewApp(root, HomeBuildEnvironment.Staging).App);
+        var production = Read(NewApp(root, HomeBuildEnvironment.Production).App);
 
         var (app, stacks) = NewApp(root, HomeBuildEnvironment.Staging);
         _ = new CfnNatGateway(stacks.Network!, "Nat", new CfnNatGatewayProps { SubnetId = "subnet-12345678" });
@@ -60,7 +64,7 @@ internal static class Synthesis
             failure = e.Message + (File.Exists(report) ? File.ReadAllText(report) : "");
         }
 
-        return new Results(dev, staging, failure);
+        return new Results(dev, staging, production, failure);
     }
 
     private static (App App, HomeBuildStacks Stacks) NewApp(string root, HomeBuildEnvironment environment)

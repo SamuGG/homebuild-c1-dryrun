@@ -10,7 +10,7 @@ using Constructs;
 namespace Infra;
 
 /// <summary>
-/// Staging's apps. One cluster; the API and web app as ECS Express Mode services; the workers as a standard Fargate service.
+/// A deployed environment's apps. One cluster; the API and web app as ECS Express Mode services; the workers as a standard Fargate service.
 /// Images are pinned by the git SHA passed as context (<c>-c imageTag=…</c>), pushed by scripts/push-images.sh.
 /// </summary>
 #pragma warning disable CA1711 // CDK names stacks "...Stack" by convention

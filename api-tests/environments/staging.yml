@@ -1,11 +1,11 @@
 name: staging
 variables:
   - name: baseUrl
-    value: https://ho-d6634df4fbe24bf1b7486b31e5956e76.ecs.eu-west-2.on.aws/v1
-    description: "C12 Lab 3: staging's API (HomeBuild-staging-Compute output ApiEndpoint), v1 in the base URL as in ci"
+    value: https://ho-50f365519e924e22b72bc1410918468f.ecs.eu-west-2.on.aws/v1
+    description: "Staging's API (C13: CI overrides it with the stack output) (HomeBuild-staging-Compute output ApiEndpoint), v1 in the base URL as in ci"
   - name: host
-    value: https://ho-d6634df4fbe24bf1b7486b31e5956e76.ecs.eu-west-2.on.aws
+    value: https://ho-50f365519e924e22b72bc1410918468f.ecs.eu-west-2.on.aws.ecs.eu-west-2.on.aws
     description: "For v2 requests and for following Location"
   - name: web
-    value: https://ho-7c98c8f3872247b89129b1c0168b291d.ecs.eu-west-2.on.aws
+    value: https://ho-ee532051ac544b6dbc28ee7a0ee7f6b0.ecs.eu-west-2.on.aws
     description: "Staging's web app (output WebEndpoint, also homebuild:webUrl:staging in infra/cdk.json)"

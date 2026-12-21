@@ -1,0 +1,20 @@
+name: Deploy setup
+description: What scripts/deploy.sh needs on a runner, the CDK app built and ready to synthesise.
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup
+      with:
+        cache-name: infra
+        node: true
+    - shell: bash
+      run: dotnet build infra/src/Infra -c Release
+    # deploy.sh deploys only Migrations and Compute (--exclusively), but synthesis reads every stack's assets:
+    # the Notifications Lambda's zip is built and deployed by hand, so a placeholder stands in.
+    - shell: bash
+      run: |
+        mkdir -p artifacts
+        python3 -c "import zipfile; zipfile.ZipFile('artifacts/notifications-lambda.zip', 'w').writestr('placeholder.txt', '')"
+    - shell: bash
+      working-directory: infra
+      run: npm ci --no-audit --no-fund
