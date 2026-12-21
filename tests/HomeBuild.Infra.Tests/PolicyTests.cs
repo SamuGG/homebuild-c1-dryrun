@@ -26,6 +26,12 @@ public partial class PolicyTests
         new(Suffix("/notifications/*"), ["s3:PutObject", "s3:GetObject"], "Notifications written by the Lambda, read by the API"),
         new(new(@"parameter/homebuild/[a-z]+/\*$"), ["ssm:GetParametersByPath"], "Each app reads its environment's settings by path"),
         new(new(@"parameter/homebuild/[a-z]+/data-protection/[a-z]+\*$"), ["ssm:PutParameter"], "Each app's key ring, named by the library"),
+        new(new(@"repository/homebuild-(staging|production)-\*$"), ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage"], "C13: a deploy role pushes its environment's images"),
+        new(new(@"task-definition/homebuild-(staging|production)-migrations:\*$"), ["ecs:RunTask"], "C13: every revision of the migration task, in its cluster only"),
+        new(new(@"task/homebuild-(staging|production)-migrations/\*$"), ["ecs:DescribeTasks"], "C13: migration task IDs are generated at run time"),
+        new(new(@"role/HomeBuild-(staging|production)-Migrations-\*$"), ["iam:PassRole"], "C13: the migration task's CDK-named roles, to ECS only"),
+        new(new(@"log-group:/ecs/homebuild-(staging|production)-migrate:\*$"), ["logs:FilterLogEvents"], "C13: the migration task's log streams"),
+        new(new(@"stack/HomeBuild-(staging|production)-\*/\*$"), ["cloudformation:DescribeStacks"], "C13: the environment's stack outputs"),
         new(new(@"schedule/homebuild(-[a-z]+)?/\*$"), ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:GetSchedule"], "C11: one-off schedules in the environment's group"),
     ];
 

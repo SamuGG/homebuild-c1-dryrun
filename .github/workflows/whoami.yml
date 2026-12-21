@@ -1,0 +1,50 @@
+name: whoami
+
+# Proves who each deploy role trusts: run it from main, then from a feature branch (where every assume must fail).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  staging:
+    runs-on: ubuntu-24.04-arm
+    environment: staging
+    permissions:
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: whoami-${{ github.run_id }}
+          aws-region: eu-west-2
+      - run: aws sts get-caller-identity --query Arn --output text
+
+  # Must be denied: the staging role, from a job in the staging environment, but for production.
+  staging-to-production:
+    runs-on: ubuntu-24.04-arm
+    environment: staging
+    permissions:
+      id-token: write
+    steps:
+      - id: assume
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ format('{0}production', vars.AWS_DEPLOY_ROLE_ARN_PREFIX) }}
+          aws-region: eu-west-2
+      - run: test "${{ steps.assume.outcome }}" = failure
+
+  # Must be denied: the staging role from a job with no environment.
+  no-environment:
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      id-token: write
+    steps:
+      - id: assume
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ format('{0}staging', vars.AWS_DEPLOY_ROLE_ARN_PREFIX) }}
+          aws-region: eu-west-2
+      - run: test "${{ steps.assume.outcome }}" = failure
