@@ -14,7 +14,9 @@ aws ecr get-login-password --region "$REGION" | docker login --username AWS --pa
 for image in api web workers migrations; do
   digest=$(aws ecr describe-images --region "$REGION" --repository-name "homebuild-$FROM-$image" \
     --image-ids imageTag="$TAG" --query "imageDetails[0].imageDigest" --output text)
-  docker buildx imagetools create --tag "$REGISTRY/homebuild-$TO-$image:$TAG" "$REGISTRY/homebuild-$FROM-$image@$digest" >/dev/null
+  # --prefer-index=false: a single-platform image is copied as it is; by default imagetools wraps it in a new index,
+  # whose digest isn't the one staging tested.
+  docker buildx imagetools create --prefer-index=false --tag "$REGISTRY/homebuild-$TO-$image:$TAG" "$REGISTRY/homebuild-$FROM-$image@$digest" >/dev/null
   copied=$(aws ecr describe-images --region "$REGION" --repository-name "homebuild-$TO-$image" \
     --image-ids imageTag="$TAG" --query "imageDetails[0].imageDigest" --output text)
   [ "$copied" = "$digest" ] || { echo "homebuild-$TO-$image:$TAG is $copied, not $digest" >&2; exit 1; }
