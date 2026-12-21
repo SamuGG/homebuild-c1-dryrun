@@ -18,7 +18,7 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221195110_UndoPlotReferenceRename";
+    public override string LastMigrationId => "20261221200341_BackfillPlotReference";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -146,6 +146,10 @@ partial class CatalogueDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("PlotNumber")
                     .HasColumnType("integer")
                     .HasColumnName("plot_number");
+
+                b.Property<int?>("PlotReference")
+                    .HasColumnType("integer")
+                    .HasColumnName("plot_reference");
 
                 b.Property<NpgsqlTsVector>("SearchVector")
                     .ValueGeneratedOnAddOrUpdate()

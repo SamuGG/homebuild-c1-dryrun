@@ -28,7 +28,9 @@ summary() {
 }
 
 body=$(curl -s "$API/v1/units/$UNIT" -H "Authorization: Bearer $TOKEN")
-price=$(echo "$body" | python3 -c "import sys,json; print(json.load(sys.stdin)['price'])")
+# The write sends this price back unchanged; without it every PUT would be a 400 that hides the errors that matter.
+price=$(echo "$body" | python3 -c "import sys,json; print(json.load(sys.stdin)['price'])" 2>/dev/null) \
+  || { echo "Can't read unit $UNIT's price, so the write can't run: $(echo "$body" | head -c 200)" >&2; exit 1; }
 description="Load loop $(date +%F)"
 end=$((SECONDS + SECONDS_TO_RUN)); next=$((SECONDS + 30))
 while [ $SECONDS -lt $end ]; do

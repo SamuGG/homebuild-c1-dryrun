@@ -19,6 +19,7 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, I
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         this.StampTenant(this);
+        PlotReference.CopyFromPlotNumber(ChangeTracker);
         if (FilterByTenant)
         {
             // Every save gets a transaction, so the transaction interceptor can set app.tenant_id for it.
@@ -31,6 +32,7 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, I
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         this.StampTenant(this);
+        PlotReference.CopyFromPlotNumber(ChangeTracker);
         if (FilterByTenant)
         {
             Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
@@ -59,6 +61,9 @@ internal sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, I
             u.Property(x => x.Id).HasConversion(id => id.Value, value => new UnitId(value));
             u.Property(x => x.DevelopmentId).HasConversion(id => id.Value, value => new DevelopmentId(value));
             u.Property(x => x.PlotNumber);
+            // Expand (C13): plot_number is being renamed to plot_reference. Reads stay on plot_number; every write sets
+            // both (SaveChanges); a batched backfill fills the rows written before this version.
+            u.Property<int?>(PlotReference.Property);
             u.ComplexProperty(x => x.Price, m =>
             {
                 m.Property(x => x.Amount).HasPrecision(12, 2);

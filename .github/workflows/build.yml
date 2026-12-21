@@ -60,6 +60,18 @@ jobs:
           cache-name: test-${{ matrix.project }}
       - run: dotnet restore tests/HomeBuild.${{ matrix.project }}.Tests --locked-mode
       - run: dotnet build tests/HomeBuild.${{ matrix.project }}.Tests --no-restore -c Release
+      # The version a deployment replaces keeps serving against the new schema until it's gone, so
+      # Previous_version_works_with_expanded_schema runs its image: the PR's base, or on main the commit before the push.
+      - name: The previous API image
+        if: matrix.project == 'Api'
+        env:
+          PREVIOUS: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git fetch -q --depth 1 origin "$PREVIOUS"
+          git worktree add -q --detach "$RUNNER_TEMP/previous" "$PREVIOUS"
+          dotnet publish "$RUNNER_TEMP/previous/src/HomeBuild.Api" -c Release -r linux-arm64 /t:PublishContainer \
+            -p:ContainerRepository=homebuild-api-previous -p:ContainerImageTag=ci -v q
+          echo "HOMEBUILD_PREVIOUS_API_IMAGE=homebuild-api-previous:ci" >> "$GITHUB_ENV"
       - run: dotnet test --project tests/HomeBuild.${{ matrix.project }}.Tests --no-build -c Release
 
   api-journeys:
