@@ -1,7 +1,7 @@
 # Rolling back the API
 
 The API deploys blue/green (ADR-0020): each release starts as green tasks, the release check calls them through the test
-listener, production traffic then moves to green, and ECS watches two alarms through a 3-minute bake time. This runbook
+listener, production traffic then moves to green, and ECS watches two alarms through a 5-minute bake time. This runbook
 covers the two ways back. **Target: 10 minutes from detection to recovery** for a manual rollback.
 
 Environment variables used below:
@@ -34,28 +34,39 @@ aws ecs describe-service-deployments --service-deployment-arns \
 
 ## 2. Find the release to go back to
 
-Every response carries `X-HomeBuild-Release` (the git SHA). The previous task definition revision runs the previous
-release:
+Every response carries `X-HomeBuild-Release` (the git SHA). Each deploy is a new task definition revision, so the
+revisions before the running one hold the previous releases (`list-task-definitions` lists only ACTIVE revisions, and
+CloudFormation deregisters each one it replaces, so ask for each revision by number):
 
 ```bash
 curl -sI "$(scripts/stack-urls.sh $ENV | sed -n 's/^api=//p')/ready" | grep -i x-homebuild-release
-aws ecs list-task-definitions --family-prefix homebuild-$ENV-api --sort DESC --max-items 3 --query "taskDefinitionArns"
+RUNNING=$(aws ecs describe-services --cluster $CLUSTER --services $SERVICE --query "services[0].taskDefinition" --output text)
+N=${RUNNING##*:}
+for r in $((N-1)) $((N-2)) $((N-3)); do
+  echo "$r: $(aws ecs describe-task-definition --task-definition homebuild-$ENV-api:$r \
+    --query 'taskDefinition.containerDefinitions[0].image' --output text | sed 's/.*://')"
+done
 ```
 
-Pick the newest revision older than the one running, and check its image tag is the release you want:
-
-```bash
-aws ecs describe-task-definition --task-definition <family:revision> --query "taskDefinition.containerDefinitions[0].image"
-```
+Pick the newest revision whose image tag is the release you want (`PREVIOUS=<revision>`).
 
 ## 3. Deploy it
 
+That revision is INACTIVE (`update-service` refuses it: `TaskDefinition is inactive`), so register a copy of it as a new
+revision, then deploy the copy:
+
 ```bash
-aws ecs update-service --cluster $CLUSTER --service $SERVICE --task-definition <family:revision>
+aws ecs describe-task-definition --task-definition homebuild-$ENV-api:$PREVIOUS --query "taskDefinition.{family:family,
+  taskRoleArn:taskRoleArn,executionRoleArn:executionRoleArn,networkMode:networkMode,containerDefinitions:containerDefinitions,
+  requiresCompatibilities:requiresCompatibilities,cpu:cpu,memory:memory,runtimePlatform:runtimePlatform}" > previous.json
+COPY=$(aws ecs register-task-definition --cli-input-json file://previous.json --query "taskDefinition.taskDefinitionArn" --output text)
+rm previous.json
+aws ecs update-service --cluster $CLUSTER --service $SERVICE --task-definition "$COPY"
 ```
 
 This is a blue/green deployment like any other (release check, alarms, bake time), so it is safe while users are on the
-site. It takes about as long as the green tasks need to start, plus the 3-minute bake. Follow it with step 1's commands
+site. Traffic is back on the previous release about 2 minutes after `update-service` (green starts, the release check
+passes), and the deployment is `SUCCESSFUL` after the 5-minute bake. Follow it with step 1's commands
 until `SUCCESSFUL`, and check the header again.
 
 ## 4. After any rollback
