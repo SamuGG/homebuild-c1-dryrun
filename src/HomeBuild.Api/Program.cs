@@ -123,6 +123,13 @@ if (args is ["reconcile", ..])
 
 // Pipeline order, outermost first:
 app.UseDeployedForwardedHeaders(); // Before the rate limiter, which partitions by client address
+// Which release answered, on every response (errors too): the deployment sets HomeBuild:Release to the image's git SHA.
+var release = app.Configuration["HomeBuild:Release"] ?? "local";
+app.Use((context, next) =>
+{
+    context.Response.Headers["X-HomeBuild-Release"] = release;
+    return next(context);
+});
 app.UseExceptionHandler();   // first after forwarded headers, so it catches exceptions from everything after it and answers ProblemDetails
 app.UseStatusCodePages();    // next, so a bare 4xx/5xx with no body (404 from routing, 405) still gets a ProblemDetails body
 // then everything that depends on routing (authentication and authorisation)

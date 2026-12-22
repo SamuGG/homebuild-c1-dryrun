@@ -14,18 +14,47 @@ public class ComputeTests
             .Where(r => r["Type"]!.GetValue<string>() == type)
             .Select(r => r["Properties"]!.AsObject());
 
-    [Test]
-    public async Task The_API_and_web_app_are_Express_Mode_services_checked_on_ready()
-    {
-        var services = Compute("AWS::ECS::ExpressGatewayService").ToList();
+    private static JsonObject Service(string name) =>
+        Compute("AWS::ECS::Service").Single(s => s["ServiceName"]!.GetValue<string>() == $"homebuild-staging-{name}");
 
-        await Assert.That(services.Count).IsEqualTo(2);
-        foreach (var service in services)
-        {
-            await Assert.That(service["HealthCheckPath"]!.GetValue<string>()).IsEqualTo("/ready");
-            // Express Mode runs x86_64 by default and CloudFormation can't set it: our own task definition must be used.
-            await Assert.That(service.ContainsKey("TaskDefinitionArn")).IsTrue();
-        }
+    [Test]
+    public async Task The_web_app_is_an_Express_Mode_service_checked_on_ready()
+    {
+        var web = Compute("AWS::ECS::ExpressGatewayService").Single();
+
+        await Assert.That(web["HealthCheckPath"]!.GetValue<string>()).IsEqualTo("/ready");
+        // Express Mode runs x86_64 by default and CloudFormation can't set it: our own task definition must be used.
+        await Assert.That(web.ContainsKey("TaskDefinitionArn")).IsTrue();
+    }
+
+    [Test]
+    public async Task The_API_deploys_blue_green_with_a_bake_time_alarms_and_a_release_check()
+    {
+        var deployment = Service("api")["DeploymentConfiguration"]!;
+        var alarms = deployment["Alarms"]!;
+        var hook = deployment["LifecycleHooks"]![0]!;
+
+        await Assert.That(deployment["Strategy"]!.GetValue<string>()).IsEqualTo("BLUE_GREEN");
+        await Assert.That(deployment["BakeTimeInMinutes"]!.GetValue<int>()).IsGreaterThan(0);
+        await Assert.That(alarms["Enable"]!.GetValue<bool>()).IsTrue();
+        await Assert.That(alarms["Rollback"]!.GetValue<bool>()).IsTrue();
+        await Assert.That(alarms["AlarmNames"]!.AsArray().Count).IsEqualTo(2); // 5xx rate and p99 latency
+        await Assert.That(hook["LifecycleStages"]![0]!.GetValue<string>()).IsEqualTo("POST_TEST_TRAFFIC_SHIFT");
+        // Both listeners (production and test) are moved by ECS between the blue and green target groups.
+        var target = Service("api")["LoadBalancers"]![0]!["AdvancedConfiguration"]!;
+        await Assert.That(target.AsObject().ContainsKey("ProductionListenerRule")).IsTrue();
+        await Assert.That(target.AsObject().ContainsKey("TestListenerRule")).IsTrue();
+    }
+
+    [Test]
+    public async Task The_API_load_balancer_is_internal_and_reached_through_CloudFront_over_HTTPS()
+    {
+        var loadBalancer = Compute("AWS::ElasticLoadBalancingV2::LoadBalancer").Single();
+        var behaviour = Compute("AWS::CloudFront::Distribution").Single()["DistributionConfig"]!["DefaultCacheBehavior"]!;
+
+        await Assert.That(loadBalancer["Scheme"]!.GetValue<string>()).IsEqualTo("internal");
+        await Assert.That(behaviour["ViewerProtocolPolicy"]!.GetValue<string>()).IsEqualTo("https-only");
+        await Assert.That(Compute("AWS::CloudFront::VpcOrigin").Count()).IsEqualTo(1);
     }
 
     [Test]
@@ -43,7 +72,7 @@ public class ComputeTests
     [Test]
     public async Task The_workers_roll_out_with_the_circuit_breaker_and_rollback()
     {
-        var workers = Compute("AWS::ECS::Service").Single();
+        var workers = Service("workers");
         var breaker = workers["DeploymentConfiguration"]!["DeploymentCircuitBreaker"]!;
 
         await Assert.That(workers["DesiredCount"]!.GetValue<int>()).IsEqualTo(1);

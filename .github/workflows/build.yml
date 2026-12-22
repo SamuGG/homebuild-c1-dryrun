@@ -233,8 +233,10 @@ jobs:
           dotnet tool restore
           mkdir -p artifacts
           for ctx in Catalogue Sales Tenancy Construction Payments Idempotency Extras Aftercare; do
+            # Verbose into a file, shown only on failure: an intermittent "Build failed." gives no error otherwise.
             dotnet ef migrations bundle --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
-              --self-contained --target-runtime linux-arm64 -o artifacts/${ctx,,}-bundle --force
+              --self-contained --target-runtime linux-arm64 -o artifacts/${ctx,,}-bundle --force --verbose \
+              > "$RUNNER_TEMP/bundle-$ctx.log" 2>&1 || { grep -iE "error|warn|fail" "$RUNNER_TEMP/bundle-$ctx.log" | tail -40; exit 1; }
             dotnet ef migrations script --idempotent --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
               -o artifacts/${ctx,,}.sql
           done

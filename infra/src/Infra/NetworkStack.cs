@@ -37,14 +37,27 @@ public sealed class NetworkStack : Stack
             },
         });
 
-        // The load balancer is in front; the app's tasks accept traffic only from it.
-        LoadBalancerSecurityGroup = new SecurityGroup(this, "LoadBalancer", new SecurityGroupProps
+        // The API's internal load balancer (ComputeStack.BlueGreenApi). Its rules are all here, with the groups they name:
+        // a rule in another stack that names a group here makes the stacks depend on each other both ways.
+        LoadBalancerSecurityGroup = new SecurityGroup(this, "ApiLoadBalancer", new SecurityGroupProps
         {
             Vpc = Vpc,
-            SecurityGroupName = environment.ResourceName("load-balancer"),
-            Description = "HomeBuild load balancer: HTTPS and HTTP from the internet",
+            SecurityGroupName = environment.ResourceName("api-load-balancer"),
+            Description = "HomeBuild API load balancer (internal): CloudFront VPC origin and the release check",
             AllowAllOutbound = false,
         });
+        // CloudFront reaches an internal load balancer through VPC origin network interfaces in this VPC, from a security
+        // group it creates only once the origin exists, so the production port allows the VPC's own range.
+        LoadBalancerSecurityGroup.AddIngressRule(Peer.Ipv4(Vpc.VpcCidrBlock), Port.Tcp(80), "CloudFront VPC origin");
+        // The release check (a Lambda) calls green tasks through the test listener only.
+        ReleaseCheckSecurityGroup = new SecurityGroup(this, "ApiReleaseCheck", new SecurityGroupProps
+        {
+            Vpc = Vpc,
+            SecurityGroupName = environment.ResourceName("api-release-check"),
+            Description = "HomeBuild API release check: only to the API load balancer test listener",
+            AllowAllOutbound = false,
+        });
+        LoadBalancerSecurityGroup.Connections.AllowFrom(ReleaseCheckSecurityGroup, Port.Tcp(8080), "Release check");
         AppSecurityGroup = new SecurityGroup(this, "App", new SecurityGroupProps
         {
             Vpc = Vpc,
@@ -52,6 +65,9 @@ public sealed class NetworkStack : Stack
             Description = "HomeBuild API, web and worker tasks: inbound only from the load balancer",
             AllowAllOutbound = true, // Cognito's keys, Stripe and AWS APIs, directly from the public subnets
         });
+        AppSecurityGroup.Connections.AllowFrom(LoadBalancerSecurityGroup, Port.Tcp(8080), "API load balancer");
+        Guardrails.Acknowledge(LoadBalancerSecurityGroup, "EC23", "Inbound on port 80 is from the VPC's own range only (CloudFront's "
+            + "VPC origin interfaces); the rule can't evaluate the range because it is a token.");
         MigrationSecurityGroup = new SecurityGroup(this, "Migration", new SecurityGroupProps
         {
             Vpc = Vpc,
@@ -71,4 +87,6 @@ public sealed class NetworkStack : Stack
     public SecurityGroup AppSecurityGroup { get; }
 
     public SecurityGroup MigrationSecurityGroup { get; }
+
+    public SecurityGroup ReleaseCheckSecurityGroup { get; }
 }
