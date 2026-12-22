@@ -15,6 +15,7 @@
     ]
   },
   "context": {
+    "homebuild:cloudFrontOriginFacingPrefixList:eu-west-2": "pl-93a247fa",
     "homebuild:webUrl:staging": "https://ho-681058711a08455d95dcd065c6797b8c.ecs.eu-west-2.on.aws",
     "@aws-cdk-containers/ecs-service-extensions:enableDefaultLogDriver": true,
     "@aws-cdk/aws-apigateway:authorizerChangeDeploymentLogicalId": true,
