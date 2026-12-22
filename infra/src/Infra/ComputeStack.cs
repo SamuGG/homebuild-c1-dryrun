@@ -375,10 +375,12 @@ public sealed class ComputeStack : Stack
         var latency = new Alarm(this, "ApiLatencyAlarm", new AlarmProps
         {
             AlarmName = environment.ResourceName("api-p99-latency"),
-            AlarmDescription = "The API's p99 response time was over 1.5 s for two minutes in a row",
+            // One minute, not two: ALB metrics arrive about a minute late, so two periods fired 70 s after a 3-minute bake had
+            // ended and the slow release stayed (C13 Lab 5 rehearsal). One period plus the lag fits in the bake.
+            AlarmDescription = "The API's p99 response time was over 1.5 s for a minute",
             Metric = loadBalancer.Metrics.TargetResponseTime(new MetricOptions { Period = minute, Statistic = "p99" }),
             Threshold = 1.5,
-            EvaluationPeriods = 2,
+            EvaluationPeriods = 1,
             ComparisonOperator = ComparisonOperator.GREATER_THAN_THRESHOLD,
             TreatMissingData = TreatMissingData.NOT_BREACHING,
         });
@@ -393,7 +395,8 @@ public sealed class ComputeStack : Stack
             VpcSubnets = new SubnetSelection { SubnetType = SubnetType.PUBLIC },
             SecurityGroups = [network.AppSecurityGroup],
             DeploymentStrategy = DeploymentStrategy.BLUE_GREEN,
-            BakeTime = Duration.Minutes(3),
+            // Long enough for an alarm to see a full minute of production traffic on green and report it (about 3.5 minutes).
+            BakeTime = Duration.Minutes(5),
             DeploymentAlarms = new DeploymentAlarmConfig
             {
                 AlarmNames = [errorRate.AlarmName, latency.AlarmName],

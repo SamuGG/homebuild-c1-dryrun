@@ -13,7 +13,7 @@ and a budget measured in cents per hour.
 
 | Service | Strategy | Why |
 | --- | --- | --- |
-| API | ECS blue/green on a Fargate service behind its own internal Application Load Balancer; a release check (Lambda) on the test listener before production traffic moves; 3-minute bake; rollback on 5xx rate (> 5%) and p99 latency (> 1.5 s for 2 minutes) | The API is what the web app, Bruno and integrations call: it gets the strongest gate and an instant switch back (the old tasks keep running through the bake) |
+| API | ECS blue/green on a Fargate service behind its own internal Application Load Balancer; a release check (Lambda) on the test listener before production traffic moves; 5-minute bake; rollback on 5xx rate (> 5%) and p99 latency (> 1.5 s for a minute) | The API is what the web app, Bruno and integrations call: it gets the strongest gate and an instant switch back (the old tasks keep running through the bake) |
 | Web app | ECS Express Mode (its canary deployment with built-in alarm rollback) | Server-rendered pages over the API: a bad release shows quickly, and Express Mode's managed load balancer and certificate save a second load balancer and a domain |
 | Workers | Rolling, with the deployment circuit breaker and rollback | No traffic to switch; idempotent handlers (C9) make a brief overlap safe |
 | Migrations | Before Compute, expand and contract only (Lab 4) | Every release, and every rollback, must run on the schema that exists |
