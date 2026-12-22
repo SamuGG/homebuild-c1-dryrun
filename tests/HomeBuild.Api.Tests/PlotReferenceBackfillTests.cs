@@ -23,7 +23,7 @@ public sealed class PlotReferenceBackfillTests(PostgresFixture postgres)
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(cancellation);
 
-        // Back to the schema straight after expand (the later Downs only drop constraints), with rows as the version before
+        // Back to the schema straight after expand (the later Downs put plot_number back as it was), with rows as the version before
         // expand leaves them: plot_number only. Half of them, as if a first run had stopped part-way.
         await MigrateAsync(connectionString, "_ExpandPlotReference", cancellation);
         foreach (var table in Tables)
@@ -31,10 +31,10 @@ public sealed class PlotReferenceBackfillTests(PostgresFixture postgres)
             await ExecuteAsync(connection, $"UPDATE {table} SET plot_reference = NULL WHERE id IN (SELECT id FROM {table} ORDER BY id LIMIT (SELECT count(*) / 2 FROM {table}))", cancellation);
         }
 
-        await MigrateAsync(connectionString, null, cancellation);
+        await MigrateAsync(connectionString, "_BackfillPlotReference", cancellation);
         var afterFirst = await RowVersionsAsync(connection, cancellation);
         await MigrateAsync(connectionString, "_ExpandPlotReference", cancellation);
-        await MigrateAsync(connectionString, null, cancellation);
+        await MigrateAsync(connectionString, "_BackfillPlotReference", cancellation);
         var afterSecond = await RowVersionsAsync(connection, cancellation);
 
         foreach (var table in Tables)

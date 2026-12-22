@@ -9,7 +9,9 @@ API=${1:?usage: scripts/load.sh <api-url> <admin-token-file> [seconds]}
 TOKEN=$(cat "${2:?usage: scripts/load.sh <api-url> <admin-token-file> [seconds]}")
 SECONDS_TO_RUN=${3:-1800}
 DEV=0199a4f0-0000-7000-8000-000000000001
-UNIT=0199a4f0-0000-7000-8001-000000000002
+# Written every round, so no staging test may reserve it: each write changes sales.units' xmin, the concurrency token a
+# reservation saves against, and a reservation in flight would fail as "unavailable". Bruno and the journeys use 1-3.
+UNIT=0199a4f0-0000-7000-8001-000000000006
 log=$(mktemp)
 trap 'summary; rm -f "$log"; exit' INT TERM
 
