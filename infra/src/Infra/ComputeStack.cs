@@ -99,6 +99,9 @@ public sealed class ComputeStack : Stack
             // The web client is confidential: Cognito rejects the code exchange without its secret.
             ["Cognito__ClientSecret"] = Amazon.CDK.AWS.ECS.Secret.FromSecretsManager(identity.WebClientSecret!),
         });
+        // The web app's /ready calls the API. Its API address is CloudFront's, which exists long before the API has a task,
+        // so without this the web service starts first, never gets ready, and its first deployment fails.
+        Web.Node.AddDependency(Api!);
         _ = new CfnOutput(this, "WebEndpoint", new CfnOutputProps { Value = Web.AttrEndpoint });
 
         // The workers take no traffic: a plain Fargate service, one task, rolling deploys with the circuit breaker.
