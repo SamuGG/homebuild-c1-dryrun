@@ -395,8 +395,9 @@ public sealed class ComputeStack : Stack
             VpcSubnets = new SubnetSelection { SubnetType = SubnetType.PUBLIC },
             SecurityGroups = [network.AppSecurityGroup],
             DeploymentStrategy = DeploymentStrategy.BLUE_GREEN,
-            // Long enough for an alarm to see a full minute of production traffic on green and report it (about 3.5 minutes).
-            BakeTime = Duration.Minutes(5),
+            // The alarms reported 3.5 to 4.75 minutes after traffic moved, but the bake counts from earlier: a 5-minute bake
+            // left 3 min 39 s after the switch, and a slow release outlived it (C13 Lab 5). 8 minutes covers the slowest case.
+            BakeTime = Duration.Minutes(8),
             DeploymentAlarms = new DeploymentAlarmConfig
             {
                 AlarmNames = [errorRate.AlarmName, latency.AlarmName],

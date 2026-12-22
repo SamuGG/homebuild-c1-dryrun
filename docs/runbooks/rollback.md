@@ -1,7 +1,7 @@
 # Rolling back the API
 
 The API deploys blue/green (ADR-0020): each release starts as green tasks, the release check calls them through the test
-listener, production traffic then moves to green, and ECS watches two alarms through a 5-minute bake time. This runbook
+listener, production traffic then moves to green, and ECS watches two alarms through an 8-minute bake time. This runbook
 covers the two ways back. **Target: 10 minutes from detection to recovery** for a manual rollback.
 
 Environment variables used below:
@@ -52,6 +52,19 @@ Pick the newest revision whose image tag is the release you want (`PREVIOUS=<rev
 
 ## 3. Deploy it
 
+**First, the alarms must read `OK`.** While the bad release serves traffic it keeps its alarm in `ALARM`, and a deployment
+started then is rolled back by that same alarm, back to the bad release. Stop any load you control and wait (missing data
+counts as not breaching):
+
+```bash
+aws cloudwatch describe-alarms --alarm-names homebuild-$ENV-api-p99-latency homebuild-$ENV-api-5xx-rate \
+  --query "MetricAlarms[].[AlarmName,StateValue]" --output text
+```
+
+With real users the bad release keeps the alarm in `ALARM`. That case isn't rehearsed yet: turning the deployment alarms
+off for the rollback is the likely answer, but `update-service --deployment-configuration` replaces the whole
+configuration (bake time and strategy too), so test it on staging before relying on it.
+
 That revision is INACTIVE (`update-service` refuses it: `TaskDefinition is inactive`), so register a copy of it as a new
 revision, then deploy the copy:
 
@@ -66,7 +79,7 @@ aws ecs update-service --cluster $CLUSTER --service $SERVICE --task-definition "
 
 This is a blue/green deployment like any other (release check, alarms, bake time), so it is safe while users are on the
 site. Traffic is back on the previous release about 2 minutes after `update-service` (green starts, the release check
-passes), and the deployment is `SUCCESSFUL` after the 5-minute bake. Follow it with step 1's commands
+passes), and the deployment is `SUCCESSFUL` after the 8-minute bake. Follow it with step 1's commands
 until `SUCCESSFUL`, and check the header again.
 
 ## 4. After any rollback
@@ -76,7 +89,9 @@ until `SUCCESSFUL`, and check the header again.
    `Down` to roll back: if the schema itself is the problem, fix forward with a new migration.
 2. **CloudFormation now differs from what runs.** The Compute stack still names the bad release's task definition until
    the next deploy. Revert the change on `main` (a PR) so the next pipeline run deploys the good release, and don't
-   re-run the bad commit's pipeline.
+   re-run the bad commit's pipeline. Until then, any failed Compute deploy makes CloudFormation roll the stack back to
+   that template, and so to the bad release (this happened in the C13 rehearsal: an automatic rollback was followed by
+   CloudFormation redeploying the release rolled back by hand an hour earlier).
 3. **Record it:** the times (detected, rollback started, recovered), what caught it, and the commit, in the incident log.
 
 ## The web app
