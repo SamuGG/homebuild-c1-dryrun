@@ -48,6 +48,9 @@
     <!-- Aspire AppHost and ServiceDefaults -->
     <PackageVersion Include="Aspire.Hosting.AWS" Version="17.0.0" />
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
+    <!-- Security pin: GHSA-r5w3-c3gf-w53h (recursive node hashing can exhaust the stack) affects YamlDotNet < 18.1.2,
+         which Aspire.Hosting 17.0.1 brings in transitively. Remove when Aspire moves past it. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Valkey" Version="17.0.1" />
