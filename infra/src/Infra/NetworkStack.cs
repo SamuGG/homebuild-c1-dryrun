@@ -46,9 +46,13 @@ public sealed class NetworkStack : Stack
             Description = "HomeBuild API load balancer (internal): CloudFront VPC origin and the release check",
             AllowAllOutbound = false,
         });
-        // CloudFront reaches an internal load balancer through VPC origin network interfaces in this VPC, from a security
-        // group it creates only once the origin exists, so the production port allows the VPC's own range.
-        LoadBalancerSecurityGroup.AddIngressRule(Peer.Ipv4(Vpc.VpcCidrBlock), Port.Tcp(80), "CloudFront VPC origin");
+        // CloudFront's VPC origin connects from CloudFront's origin-facing addresses (an AWS-managed prefix list), not from
+        // its interfaces' VPC addresses: a rule for the VPC's range lets nothing in (504 after 30 s). The list's ID is per
+        // Region and recorded in cdk.json (aws ec2 describe-managed-prefix-lists --filters
+        // Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing), so synthesis needs no AWS lookup.
+        var originFacing = this.Node.TryGetContext($"homebuild:cloudFrontOriginFacingPrefixList:{Region}") as string
+            ?? throw new InvalidOperationException($"Add homebuild:cloudFrontOriginFacingPrefixList:{Region} to cdk.json.");
+        LoadBalancerSecurityGroup.AddIngressRule(Peer.PrefixList(originFacing), Port.Tcp(80), "CloudFront VPC origin");
         // The release check (a Lambda) calls green tasks through the test listener only.
         ReleaseCheckSecurityGroup = new SecurityGroup(this, "ApiReleaseCheck", new SecurityGroupProps
         {
@@ -66,8 +70,6 @@ public sealed class NetworkStack : Stack
             AllowAllOutbound = true, // Cognito's keys, Stripe and AWS APIs, directly from the public subnets
         });
         AppSecurityGroup.Connections.AllowFrom(LoadBalancerSecurityGroup, Port.Tcp(8080), "API load balancer");
-        Guardrails.Acknowledge(LoadBalancerSecurityGroup, "EC23", "Inbound on port 80 is from the VPC's own range only (CloudFront's "
-            + "VPC origin interfaces); the rule can't evaluate the range because it is a token.");
         MigrationSecurityGroup = new SecurityGroup(this, "Migration", new SecurityGroupProps
         {
             Vpc = Vpc,
