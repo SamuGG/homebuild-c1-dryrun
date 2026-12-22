@@ -39,6 +39,8 @@ public partial class PolicyTests
     {
         ["service-role/AWSLambdaBasicExecutionRole"] = "CDK's own AwsCustomResource and auto-delete Lambdas, which run only during deploys",
         ["service-role/AmazonECSInfrastructureRoleforExpressGatewayServices"] = "ECS Express Mode's infrastructure role",
+        ["service-role/AWSLambdaVPCAccessExecutionRole"] = "C13: the API release check, a Lambda in the VPC (its network interfaces)",
+        ["AmazonECSInfrastructureRolePolicyForLoadBalancers"] = "C13: ECS blue/green moving the API's listener rules",
     };
 
     [Test]
