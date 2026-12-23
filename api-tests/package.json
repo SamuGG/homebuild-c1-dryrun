@@ -4,5 +4,8 @@
   "description": "HomeBuild's Bruno collection (C2 Lab 5), run with the local Bruno CLI",
   "devDependencies": {
     "@usebruno/cli": "^4.4.0"
+  },
+  "dependencies": {
+    "lodash": "4.17.20"
   }
 }
