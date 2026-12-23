@@ -26,7 +26,7 @@ public partial class PolicyTests
         new(Suffix("/notifications/*"), ["s3:PutObject", "s3:GetObject"], "Notifications written by the Lambda, read by the API"),
         new(new(@"parameter/homebuild/[a-z]+/\*$"), ["ssm:GetParametersByPath"], "Each app reads its environment's settings by path"),
         new(new(@"parameter/homebuild/[a-z]+/data-protection/[a-z]+\*$"), ["ssm:PutParameter"], "Each app's key ring, named by the library"),
-        new(new(@"repository/homebuild-(staging|production)-\*$"), ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer"], "C13: a deploy role pushes its environment's images; production also reads staging's to promote them"),
+        new(new(@"repository/homebuild-(staging|production)-\*$"), ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer", "ecr:DescribeImageScanFindings"], "C13: a deploy role pushes and verifies its environment's images; production also reads staging's to verify and promote them"),
         new(new(@"task-definition/homebuild-(staging|production)-migrations:\*$"), ["ecs:RunTask"], "C13: every revision of the migration task, in its cluster only"),
         new(new(@"task/homebuild-(staging|production)-migrations/\*$"), ["ecs:DescribeTasks"], "C13: migration task IDs are generated at run time"),
         new(new(@"log-group:/ecs/homebuild-(staging|production)-migrate:\*$"), ["logs:FilterLogEvents"], "C13: the migration task's log streams"),

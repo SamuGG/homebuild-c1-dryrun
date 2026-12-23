@@ -2,6 +2,7 @@
 # Builds the API, web, workers and migrations images for linux-arm64 (Fargate's Graviton) and pushes them to
 # the environment's ECR repositories, tagged with the git SHA (and latest).
 # The migrations image carries the bundles, built here for linux-arm64.
+# Writes each image's manifest and a checksums file (digest, name) to artifacts/images, for attestation.
 # Usage: scripts/push-images.sh staging   (AWS_PROFILE and AWS_REGION from the environment)
 set -euo pipefail
 ENV=${1:?usage: scripts/push-images.sh <environment>}
@@ -27,6 +28,9 @@ for ctx in Catalogue Sales Tenancy Construction Payments Idempotency Extras Afte
 done
 bundle src/HomeBuild.Workers ContractsDbContext
 
+TAG=$(git rev-parse --short=7 HEAD)
+rm -rf artifacts/images
+mkdir -p artifacts/images
 for project in Api Web Workers Migrations; do
   image=$(echo "$project" | tr '[:upper:]' '[:lower:]')
   echo "push homebuild-$ENV-$image"
@@ -36,5 +40,13 @@ for project in Api Web Workers Migrations; do
     grep -E "error" "$log"; rm -f "$log"; exit 1
   fi
   grep -E "Pushed image" "$log" | sed "s/$ACCOUNT/<account>/g"; rm -f "$log"
+  # The names carry no registry: it contains the account ID, and attestations are public.
+  manifest="artifacts/images/homebuild-$image.json"
+  aws ecr batch-get-image --region "$REGION" --repository-name "homebuild-$ENV-$image" --image-ids imageTag="$TAG" \
+    --query "images[0].imageManifest" --output json | python3 -c "import json, sys; sys.stdout.write(json.load(sys.stdin))" > "$manifest"
+  digest=$(aws ecr describe-images --region "$REGION" --repository-name "homebuild-$ENV-$image" --image-ids imageTag="$TAG" \
+    --query "imageDetails[0].imageDigest" --output text)
+  [ "sha256:$(openssl dgst -sha256 -r "$manifest" | cut -d' ' -f1)" = "$digest" ] || { echo "$manifest doesn't match $digest" >&2; exit 1; }
+  echo "${digest#sha256:}  homebuild-$image" >> artifacts/images/checksums.txt
 done
-echo "tag $(git rev-parse --short=7 HEAD)"
+echo "tag $TAG"

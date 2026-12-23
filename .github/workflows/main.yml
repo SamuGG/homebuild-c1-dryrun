@@ -27,7 +27,8 @@ jobs:
     environment: staging
     permissions:
       contents: read
-      id-token: write
+      id-token: write # AWS, and the signing certificate
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -41,6 +42,19 @@ jobs:
       # push-images.sh builds the bundles from the projects' restored assets, which a fresh runner doesn't have.
       - run: dotnet restore --locked-mode
       - run: scripts/push-images.sh staging
+      # Attested here, not in build.yml: the signer is the workflow file the job is written in, and the deploy jobs
+      # accept main.yml only.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: artifacts/images/checksums.txt
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: src/HomeBuild.Migrations/bundles/*-bundle
+      # An image's digest is its manifest's SHA-256, so these files let anyone verify the images without the registry.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-manifests
+          path: artifacts/images/
 
   staging:
     needs: images
@@ -52,6 +66,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/deploy-setup
@@ -60,6 +75,10 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: deploy-staging-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
+      - name: Verify provenance and scans
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/verify-images.sh staging
       - run: SKIP_PUSH=1 scripts/deploy.sh staging homebuild-dryrun-c13-staging
       - id: urls
         run: scripts/stack-urls.sh staging >> "$GITHUB_OUTPUT"
@@ -155,6 +174,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/deploy-setup
@@ -163,7 +183,11 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: deploy-production-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
-      # Promotion: staging's tested images, copied by digest, never rebuilt.
+      - name: Verify provenance and scans
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/verify-images.sh staging
+      # Promotion: the digests just verified, copied, never rebuilt.
       - run: scripts/promote-images.sh staging production
       - run: SKIP_PUSH=1 scripts/deploy.sh production homebuild-dryrun-c13-production
       - id: urls

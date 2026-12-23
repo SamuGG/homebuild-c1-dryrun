@@ -1,0 +1,3 @@
+# Critical ECR scan findings accepted for deployment, because no fix exists or HomeBuild can't reach the flaw.
+# ECR's basic scan doesn't say whether a fix exists, so each one is looked up by hand before it is listed.
+# One per line: CVE, owner, date to look again, reason.
