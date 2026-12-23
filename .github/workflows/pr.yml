@@ -14,6 +14,8 @@ jobs:
       id-token: write # the infra job's policy-validation role
   # Blocks a PR that adds a package with a known vulnerability, or under a licence outside this list. It reads the
   # change from GitHub's dependency graph, so a package whose licence GitHub doesn't know is reported, not blocked.
+  # The graph doesn't read NuGet versions from Directory.Packages.props, so vulnerable NuGet packages are caught by the
+  # restore instead (NU1901 to NU1904 are errors, transitive packages included).
   dependency-review:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
