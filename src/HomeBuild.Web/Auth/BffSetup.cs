@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace HomeBuild.Web.Auth;
 
@@ -73,10 +74,14 @@ public static class BffSetup
         return services;
     }
 
+    /// <summary>Where to go after signing in: only within this site, or a link to /login could send users anywhere.</summary>
+    public static string LocalReturnUrl(string? returnUrl) =>
+        RedirectHttpResult.IsLocalUrl(returnUrl) ? returnUrl! : "/";
+
     public static IEndpointRouteBuilder MapBffEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/login", (string? returnUrl) => TypedResults.Challenge(
-            new AuthenticationProperties { RedirectUri = returnUrl is { } url && url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal) ? url : "/" },
+            new AuthenticationProperties { RedirectUri = LocalReturnUrl(returnUrl) },
             [OpenIdConnectDefaults.AuthenticationScheme]));
         // A POST with the antiforgery token, so another site can't sign the user out.
         app.MapPost("/logout", () => TypedResults.SignOut(

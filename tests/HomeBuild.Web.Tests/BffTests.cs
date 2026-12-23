@@ -31,6 +31,15 @@ public sealed class BffTests
         await Assert.That(response.Headers.Location.Query).Contains("ReturnUrl=%2Fmy-home");
     }
 
+    [Test]
+    [Arguments("/units/42?tab=price", "/units/42?tab=price")]
+    [Arguments(null, "/")]
+    [Arguments("https://evil.example", "/")]
+    [Arguments("//evil.example", "/")]
+    [Arguments("/\\evil.example", "/")] // browsers read a backslash as a slash
+    public async Task Sign_in_returns_only_within_the_site(string? returnUrl, string expected) =>
+        await Assert.That(BffSetup.LocalReturnUrl(returnUrl)).IsEqualTo(expected);
+
     private sealed class TokenEndpoint : HttpMessageHandler
     {
         public int Calls;

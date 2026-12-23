@@ -58,7 +58,7 @@ done
 
 # digest is now the migrations image's: check the bundles it really carries.
 bundles=$(mktemp -d)
-container=$(docker create --platform linux/arm64 "$REGISTRY/homebuild-$ENV-migrations@$digest")
+container=$(docker create -q --platform linux/arm64 "$REGISTRY/homebuild-$ENV-migrations@$digest")
 docker cp -q "$container:/app/bundles/." "$bundles"
 docker rm "$container" >/dev/null
 for bundle in "$bundles"/*-bundle; do

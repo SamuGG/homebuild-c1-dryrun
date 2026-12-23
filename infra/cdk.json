@@ -16,7 +16,7 @@
   },
   "context": {
     "homebuild:cloudFrontOriginFacingPrefixList:eu-west-2": "pl-93a247fa",
-    "homebuild:webUrl:staging": "https://ho-f69faed4e321478c814bcd545ca31add.ecs.eu-west-2.on.aws",
+    "homebuild:webUrl:staging": "https://ho-07b5781e28224f4f86708fc3502645f4.ecs.eu-west-2.on.aws",
     "@aws-cdk-containers/ecs-service-extensions:enableDefaultLogDriver": true,
     "@aws-cdk/aws-apigateway:authorizerChangeDeploymentLogicalId": true,
     "@aws-cdk/aws-apigateway:disableCloudWatchRole": true,
