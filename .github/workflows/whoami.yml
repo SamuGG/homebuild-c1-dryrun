@@ -13,7 +13,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: whoami-${{ github.run_id }}
@@ -29,7 +29,7 @@ jobs:
     steps:
       - id: assume
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ format('{0}production', vars.AWS_DEPLOY_ROLE_ARN_PREFIX) }}
           aws-region: eu-west-2
@@ -43,7 +43,7 @@ jobs:
     steps:
       - id: assume
         continue-on-error: true
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ format('{0}staging', vars.AWS_DEPLOY_ROLE_ARN_PREFIX) }}
           aws-region: eu-west-2
