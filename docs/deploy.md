@@ -23,3 +23,13 @@ C13 formalises this as *expand and contract*.
 ## When a migration fails
 
 Each bundle applies its migrations one at a time, each in its own transaction. PostgreSQL's DDL is transactional, so a failed migration rolls back completely: earlier statements in the same migration are undone and `__EFMigrationsHistory` doesn't record it. Migrations that succeeded before it, in that bundle or in earlier bundles, stay applied. Because of the rule above, they're safe for the running code. Fix the migration and deploy again; nothing needs cleaning up by hand.
+
+
+## What the pipeline refuses to deploy
+
+Before `deploy.sh`, both deploy jobs run `scripts/verify-images.sh`, which stops the deployment before anything changes if:
+
+- an image, or a migration bundle inside the migrations image, has no provenance attestation from this repository's `main.yml`, run on `main` for this commit;
+- an image has a critical finding in its ECR scan that isn't in `security/accepted-findings.txt`. The basic scan doesn't say whether a fix exists, so look it up: if there is one, update the package or base image; if not, list the finding with an owner and a date to look again.
+
+Production copies the digests that were verified, so moving a tag after the check changes nothing. `deploy.sh` run by hand skips the check: use it only for staging.

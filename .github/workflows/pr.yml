@@ -12,13 +12,31 @@ jobs:
     permissions:
       contents: read
       id-token: write # the infra job's policy-validation role
-  # The ruleset requires one check named build: it passes only if every job of the pipeline passed. A skipped or
+  # Blocks a PR that adds a package with a known vulnerability, or under a licence outside this list. It reads the
+  # change from GitHub's dependency graph, so a package whose licence GitHub doesn't know is reported, not blocked.
+  # The graph doesn't read NuGet versions from Directory.Packages.props, so vulnerable NuGet packages are caught by the
+  # restore instead (NU1901 to NU1904 are errors, transitive packages included).
+  dependency-review:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          # Development packages run on developers' machines and in CI, so they count too.
+          fail-on-scopes: runtime, development, unknown
+          allow-licenses: >-
+            MIT, MIT-0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, ISC, BlueOak-1.0.0, PostgreSQL, MS-PL,
+            Python-2.0, CC-BY-4.0, CC0-1.0, Unlicense
+  # The ruleset requires one check named build: it passes only if the pipeline and the dependency review passed. A skipped or
   # cancelled job fails it, so no filter can quietly leave a required check unreported.
   build:
-    needs: pipeline
+    needs: [pipeline, dependency-review]
     if: always()
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 2
     permissions: {}
     steps:
-      - run: test "${{ needs.pipeline.result }}" = success
+      - run: test "${{ needs.pipeline.result }} ${{ needs.dependency-review.result }}" = "success success"

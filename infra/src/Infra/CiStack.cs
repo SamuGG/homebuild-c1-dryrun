@@ -61,7 +61,7 @@ public sealed class CiStack : Stack
 
     /// <summary>
     /// What scripts/deploy.sh needs, for one environment only: the CDK bootstrap roles (cdk deploy does the rest as
-    /// those), ECR push for the images, the migration task (run, watch, read its logs) and the stacks' outputs.
+    /// those), ECR push and scan results for the images, the migration task (run, watch, read its logs) and the stacks' outputs.
     /// Only a job in that GitHub environment can assume it.
     /// </summary>
     private void DeployRole(OidcProviderNative github, string environment)
@@ -99,15 +99,17 @@ public sealed class CiStack : Stack
         role.AddToPolicy(new PolicyStatement(new PolicyStatementProps
         {
             Actions = ["ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart",
-                "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:DescribeImages"],
+                "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:DescribeImages",
+                "ecr:DescribeImageScanFindings"],
             Resources = [$"arn:aws:ecr:{Aws.REGION}:{Aws.ACCOUNT_ID}:repository/{prefix}-*"],
         }));
         if (environment == "production")
         {
-            // Promotion (scripts/promote-images.sh): production copies staging's tested images by digest.
+            // Production verifies staging's tested images (scripts/verify-images.sh), then copies them by digest.
             role.AddToPolicy(new PolicyStatement(new PolicyStatementProps
             {
-                Actions = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability", "ecr:DescribeImages"],
+                Actions = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability", "ecr:DescribeImages",
+                    "ecr:DescribeImageScanFindings"],
                 Resources = [$"arn:aws:ecr:{Aws.REGION}:{Aws.ACCOUNT_ID}:repository/homebuild-staging-*"],
             }));
             Guardrails.Acknowledge(role, $"IAM5[Resource::arn:aws:ecr:<AWS::Region>:<AWS::AccountId>:repository/homebuild-staging-*]",
