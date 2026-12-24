@@ -18,7 +18,7 @@ be paid for twice.
 
 ## From an error to its trace
 
-Every problem response has a `traceId` such as `00-<32 characters>-<16 characters>-01`. The 32 characters are the trace ID:
+Every problem response has a `traceId` such as `00-<32 characters>-<16 characters>-03`. The 32 characters are the trace ID:
 search for them in Transaction Search. Every log line written during a request holds the same ID.
 
 One trace's log lines across the apps, in Logs Insights (select the `api` and `workers` log groups):
