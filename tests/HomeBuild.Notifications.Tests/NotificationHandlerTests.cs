@@ -54,7 +54,7 @@ public sealed class NotificationHandlerTests
             ],
         };
 
-        var response = await new NotificationHandler(store).HandleAsync(batch, cancellationToken);
+        var response = await new NotificationHandler(store, TextWriter.Null).HandleAsync(batch, cancellationToken);
 
         await Assert.That(response.BatchItemFailures.Select(f => f.ItemIdentifier)).IsEquivalentTo(["sqs-2"]);
         await Assert.That(store.Objects.Count).IsEqualTo(2);
@@ -65,7 +65,7 @@ public sealed class NotificationHandlerTests
     {
         var store = new MemoryStore();
         var messageId = Guid.CreateVersion7();
-        var handler = new NotificationHandler(store);
+        var handler = new NotificationHandler(store, TextWriter.Null);
 
         // SQS redelivers with a new receipt (and here a new SQS message ID); the event's message_id stays the same.
         await handler.HandleAsync(new SQSEvent { Records = [Message("sqs-1", messageId, Body())] }, cancellationToken);
@@ -81,10 +81,30 @@ public sealed class NotificationHandlerTests
         var store = new MemoryStore();
         var messageId = Guid.CreateVersion7();
 
-        await new NotificationHandler(store).HandleAsync(new SQSEvent { Records = [Message("sqs-1", messageId, Body(), "ContractIssued")] }, cancellationToken);
+        await new NotificationHandler(store, TextWriter.Null).HandleAsync(new SQSEvent { Records = [Message("sqs-1", messageId, Body(), "ContractIssued")] }, cancellationToken);
 
         var json = store.Objects.Values.Single();
         await Assert.That(json).Contains("\"type\":\"ContractIssued\"");
         await Assert.That(json).Contains("\"milestone\":\"Roof\"");
+    }
+
+    [Test]
+    [Arguments("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", "0af7651916cd43dd8448eb211c80319c")]
+    [Arguments("nonsense", "none")]
+    [Arguments(null, "none")]
+    public async Task Log_line_carries_the_trace_id(string? traceParent, string logged, CancellationToken cancellationToken)
+    {
+        var store = new MemoryStore();
+        await using var log = new StringWriter();
+        var message = Message("sqs-1", Guid.CreateVersion7(), Body());
+        if (traceParent is not null)
+        {
+            message.MessageAttributes["traceparent"] = new() { DataType = "String", StringValue = traceParent };
+        }
+
+        await new NotificationHandler(store, log).HandleAsync(new SQSEvent { Records = [message] }, cancellationToken);
+
+        await Assert.That(store.Objects.Count).IsEqualTo(1);
+        await Assert.That(log.ToString().Trim()).IsEqualTo($"Message sqs-1 stored, trace {logged}");
     }
 }

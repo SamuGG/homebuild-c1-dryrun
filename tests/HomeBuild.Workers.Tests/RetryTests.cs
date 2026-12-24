@@ -15,7 +15,7 @@ public sealed class RetryTests(WorkerFixture fixture)
     private static readonly Guid Tenant = Guid.Parse("0199a4f0-0000-7000-8003-000000000001");
 
     private static Task PublishAsync(InMemoryMessageBus bus, Guid? unitId) => bus.PublishAsync(Guid.CreateVersion7(), MessageTypes.DepositPaid,
-        JsonSerializer.Serialize(new DepositPaidMessage(Tenant, Guid.CreateVersion7(), unitId, 100_000, "gbp", "cs_test", DateTimeOffset.UtcNow), MessageJson.Options),
+        JsonSerializer.Serialize(new DepositPaidMessage(Tenant, Guid.CreateVersion7(), unitId, 100_000, "gbp", "cs_test", DateTimeOffset.UtcNow), MessageJson.Options), traceParent: null,
         CancellationToken.None);
 
     [Test]

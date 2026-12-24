@@ -28,7 +28,7 @@ public sealed class ReadinessTests(WorkerFixture fixture)
         await using var worker = await fixture.NewWorkerAsync(readiness: readiness);
         await worker.Bus.PublishAsync(Guid.CreateVersion7(), MessageTypes.DepositPaid, JsonSerializer.Serialize(
             new DepositPaidMessage(Tenant, Guid.CreateVersion7(), Guid.CreateVersion7(), 100_000, "gbp", "cs_test", DateTimeOffset.UtcNow),
-            MessageJson.Options), cancellationToken);
+            MessageJson.Options), traceParent: null, cancellationToken);
 
         await worker.Consumer.StartAsync(cancellationToken);
         // Asserting that nothing happens needs a span of time: twice the cache's one-second check. A ready consumer takes

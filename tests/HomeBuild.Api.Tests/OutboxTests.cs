@@ -224,14 +224,17 @@ public sealed class OutboxTests(PostgresFixture postgres)
 
         public ConcurrentQueue<Guid> Published { get; } = new();
 
+        public ConcurrentDictionary<Guid, string?> TraceParents { get; } = new();
+
         public TimeSpan Delay { get; init; }
 
         public int FailAfterPublishing { init => remainingBeforeFailure = value; }
 
-        public async Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken)
+        public async Task PublishAsync(Guid messageId, string type, string payload, string? traceParent, CancellationToken cancellationToken)
         {
             await Task.Delay(Delay, cancellationToken);
             Published.Enqueue(messageId);
+            TraceParents[messageId] = traceParent;
             if (Interlocked.Decrement(ref remainingBeforeFailure) == 0)
             {
                 throw new InvalidOperationException("Crashed after publishing, before the mark committed.");

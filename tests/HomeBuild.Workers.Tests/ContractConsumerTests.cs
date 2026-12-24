@@ -22,7 +22,7 @@ public sealed class ContractConsumerTests(WorkerFixture fixture)
     {
         for (var i = 0; i < count; i++)
         {
-            await bus.PublishAsync(Guid.CreateVersion7(), MessageTypes.DepositPaid, DepositPaid(Guid.CreateVersion7()), CancellationToken.None);
+            await bus.PublishAsync(Guid.CreateVersion7(), MessageTypes.DepositPaid, DepositPaid(Guid.CreateVersion7()), traceParent: null, CancellationToken.None);
         }
     }
 

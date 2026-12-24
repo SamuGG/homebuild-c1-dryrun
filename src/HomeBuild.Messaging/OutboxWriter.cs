@@ -11,7 +11,7 @@ public static class OutboxWriter
     public static Task AddAsync(DbContext db, string schema, OutboxMessage message, CancellationToken cancellationToken) =>
 #pragma warning disable EF1002 // The schema is a constant of the caller, never input; the values are parameters.
         db.Database.ExecuteSqlRawAsync(
-            $"INSERT INTO {schema}.outbox_messages (id, type, payload, tenant_id, occurred_at, attempts) VALUES ({{0}}, {{1}}, {{2}}::jsonb, {{3}}, {{4}}, 0)",
-            [message.Id, message.Type, message.Payload, message.TenantId, message.OccurredAt], cancellationToken);
+            $"INSERT INTO {schema}.outbox_messages (id, type, payload, tenant_id, occurred_at, attempts, traceparent) VALUES ({{0}}, {{1}}, {{2}}::jsonb, {{3}}, {{4}}, 0, {{5}})",
+            [message.Id, message.Type, message.Payload, message.TenantId, message.OccurredAt, message.TraceParent!], cancellationToken);
 #pragma warning restore EF1002
 }

@@ -6,10 +6,10 @@ using Amazon.SimpleNotificationService.Model;
 
 namespace HomeBuild.Messaging;
 
-/// <summary>One outbox row, published with its ID and type as message attributes (the filter policies route on type).</summary>
+/// <summary>One outbox row, published with its ID, type and trace context as message attributes (the filter policies route on type).</summary>
 public interface IMessagePublisher
 {
-    Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken);
+    Task PublishAsync(Guid messageId, string type, string payload, string? traceParent, CancellationToken cancellationToken);
 }
 
 public sealed class MessagingOptions
@@ -50,8 +50,9 @@ public sealed class SnsMessagePublisher(MessagingOptions options) : IMessagePubl
 {
     private readonly AmazonSimpleNotificationServiceClient sns = new(MessagingCredentials.For(options), RegionEndpoint.GetBySystemName(options.Region));
 
-    public Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken) =>
-        sns.PublishAsync(new PublishRequest
+    public Task PublishAsync(Guid messageId, string type, string payload, string? traceParent, CancellationToken cancellationToken)
+    {
+        var request = new PublishRequest
         {
             TopicArn = options.TopicArn,
             Message = payload,
@@ -60,7 +61,15 @@ public sealed class SnsMessagePublisher(MessagingOptions options) : IMessagePubl
                 ["message_id"] = new() { DataType = "String", StringValue = messageId.ToString() },
                 ["type"] = new() { DataType = "String", StringValue = type },
             },
-        }, cancellationToken);
+        };
+        // SNS refuses an attribute with an empty value.
+        if (!string.IsNullOrEmpty(traceParent))
+        {
+            request.MessageAttributes[MessagingTelemetry.TraceParentAttribute] = new() { DataType = "String", StringValue = traceParent };
+        }
+
+        return sns.PublishAsync(request, cancellationToken);
+    }
 
     public void Dispose() => sns.Dispose();
 }

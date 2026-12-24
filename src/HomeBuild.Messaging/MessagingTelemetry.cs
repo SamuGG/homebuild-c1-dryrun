@@ -4,8 +4,8 @@ namespace HomeBuild.Messaging;
 
 /// <summary>
 /// Spans for the outbox relay (one per published message) and the queue consumers (one per handled message),
-/// tagged with the message ID and type. ServiceDefaults registers <see cref="SourceName"/>. The trace context doesn't cross
-/// SNS and SQS yet: a consumer's span starts a trace of its own.
+/// tagged with the message ID and type. ServiceDefaults registers <see cref="SourceName"/>. The trace context travels in the
+/// outbox row, then in the message's <see cref="TraceParentAttribute"/>, so a request and its consumers share one trace.
 /// </summary>
 public static class MessagingTelemetry
 {
@@ -17,21 +17,37 @@ public static class MessagingTelemetry
     public const string OutboxAge = "homebuild.outbox.oldest_unpublished.age";
     public const string ModuleTag = "homebuild.module";
 
+    /// <summary>The message attribute that carries the W3C trace context.</summary>
+    public const string TraceParentAttribute = "traceparent";
+
     internal static readonly ActivitySource Source = new(SourceName);
 
-    internal static Activity? StartPublish(Guid messageId, string type) =>
-        Source.StartActivity($"publish {type}", ActivityKind.Producer)
-            ?.SetTag(MessageIdTag, messageId.ToString())
-            .SetTag(MessageTypeTag, type);
+    /// <summary>A child of the work that wrote the row, which has usually finished long ago.</summary>
+    internal static Activity? StartPublish(OutboxMessage message) =>
+        StartFrom(message.TraceParent, $"publish {message.Type}", ActivityKind.Producer)
+            ?.SetTag(MessageIdTag, message.Id.ToString())
+            .SetTag(MessageTypeTag, message.Type);
 
-    /// <summary>A new trace: nothing upstream is known until the message carries its context.</summary>
-    internal static Activity? StartProcess(ReceivedMessage message, string queue)
+    /// <summary>A child of the publish that sent the message.</summary>
+    public static Activity? StartProcess(ReceivedMessage message, string queue)
     {
-        Activity.Current = null;
-        return Source.StartActivity($"process {message.Type}", ActivityKind.Consumer, parentContext: default)
+        ArgumentNullException.ThrowIfNull(message);
+        return StartFrom(message.TraceParent, $"process {message.Type}", ActivityKind.Consumer)
             ?.SetTag(MessageIdTag, message.MessageId.ToString())
             .SetTag(MessageTypeTag, message.Type)
             .SetTag("messaging.destination.name", queue)
             .SetTag("homebuild.message.receive_count", message.ReceiveCount);
+    }
+
+    /// <summary>
+    /// Telemetry never decides whether a message is processed: a missing or broken context starts a new trace. Without a
+    /// parent, StartActivity would take <see cref="Activity.Current"/>, which in a loop over messages can be another
+    /// message's work, so that is cleared first.
+    /// </summary>
+    private static Activity? StartFrom(string? traceParent, string name, ActivityKind kind)
+    {
+        Activity.Current = null;
+        ActivityContext.TryParse(traceParent, traceState: null, isRemote: true, out var parent);
+        return Source.StartActivity(name, kind, parent);
     }
 }

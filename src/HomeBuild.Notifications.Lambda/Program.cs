@@ -23,7 +23,7 @@ else
     store = new S3NotificationStore(new AmazonS3Client(), bucket);
 }
 
-var handler = new NotificationHandler(store);
+var handler = new NotificationHandler(store, Console.Out);
 
 await LambdaBootstrapBuilder.Create<SQSEvent, SQSBatchResponse>(
         (batch, context) => handler.HandleAsync(batch, CancellationToken.None),

@@ -37,7 +37,10 @@ public sealed partial class OutboxRelay<TContext> : BackgroundService
             description: "Age of the oldest outbox row that may still be unpublished, by module.");
     }
 
-    /// <summary>Every row of the module's outbox older than <paramref name="PublishedUpTo"/> has been published.</summary>
+    /// <summary>
+    /// As far as this relay can see, every row of the module's outbox older than <paramref name="PublishedUpTo"/> has been
+    /// published. It can't see rows another relay has locked, and that relay reports them: with several, read the maximum.
+    /// </summary>
     private sealed record Progress(string Module, DateTimeOffset PublishedUpTo);
 
     /// <summary>
@@ -104,10 +107,10 @@ public sealed partial class OutboxRelay<TContext> : BackgroundService
                 foreach (var message in batch)
                 {
                     failing = message.Id;
-                    using var span = MessagingTelemetry.StartPublish(message.Id, message.Type);
+                    using var span = MessagingTelemetry.StartPublish(message);
                     try
                     {
-                        await publisher.PublishAsync(message.Id, message.Type, message.Payload, ct);
+                        await publisher.PublishAsync(message.Id, message.Type, message.Payload, span?.Id ?? message.TraceParent, ct);
                     }
                     catch (Exception e) when (e is not OperationCanceledException)
                     {
