@@ -14,6 +14,9 @@ public static class MessagingTelemetry
     public const string MessageIdTag = "messaging.message.id";
     public const string MessageTypeTag = "homebuild.message.type";
 
+    public const string OutboxAge = "homebuild.outbox.oldest_unpublished.age";
+    public const string ModuleTag = "homebuild.module";
+
     internal static readonly ActivitySource Source = new(SourceName);
 
     internal static Activity? StartPublish(Guid messageId, string type) =>

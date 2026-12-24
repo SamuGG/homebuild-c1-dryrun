@@ -65,7 +65,7 @@ public sealed class ConcurrencyTests(PostgresFixture postgres)
     }
 
     // Another writer touches the unit between the API's read and its save, so xmin no longer matches.
-    private sealed class TouchUnitBeforeSave(string connectionString) : SaveChangesInterceptor
+    internal sealed class TouchUnitBeforeSave(string connectionString) : SaveChangesInterceptor
     {
         public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {

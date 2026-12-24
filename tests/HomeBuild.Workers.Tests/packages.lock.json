@@ -598,6 +598,9 @@
           "TUnit.Core": "1.95.10"
         }
       },
+      "homebuild.domain": {
+        "type": "Project"
+      },
       "homebuild.messaging": {
         "type": "Project",
         "dependencies": {
@@ -623,6 +626,13 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.22.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.22.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.22.0, )"
+        }
+      },
+      "homebuild.testing": {
+        "type": "Project",
+        "dependencies": {
+          "HomeBuild.Domain": "[1.0.0, )",
+          "TUnit.Core": "[1.95.10, )"
         }
       },
       "homebuild.workers": {

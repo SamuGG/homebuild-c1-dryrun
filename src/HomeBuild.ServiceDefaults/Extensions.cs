@@ -63,13 +63,14 @@ public static class Extensions
             {
                 metrics.AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
-                    .AddRuntimeInstrumentation();
+                    .AddRuntimeInstrumentation()
+                    .AddMeter("HomeBuild.*");
             })
             .WithTracing(tracing =>
             {
                 tracing.AddSource(builder.Environment.ApplicationName)
                     .AddSource("Npgsql") // Npgsql's own ActivitySource, so SQL statements appear in the trace
-                    .AddSource("HomeBuild.Messaging") // The outbox relay's and the queue consumers' spans
+                    .AddSource("HomeBuild.*") // Every module's own, by pattern: a source nobody registers is dropped without a warning
                     .AddAspNetCoreInstrumentation(tracing =>
                         // Exclude health check requests from tracing
                         tracing.Filter = context =>
