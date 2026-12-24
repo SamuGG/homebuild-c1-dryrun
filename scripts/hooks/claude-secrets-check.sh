@@ -3,8 +3,12 @@
 # Exit 2 blocks the command and sends the findings back to Claude.
 set -uo pipefail
 cmd=$(jq -r '.tool_input.command // ""')
-[[ "$cmd" =~ (^|[[:space:];&|])git[[:space:]]+(commit|push) ]] || exit 0
-if [[ "$cmd" == *--no-verify* || ( "$cmd" =~ git[[:space:]]+commit && "$cmd" =~ [[:space:]]-[a-zA-Z]*n ) ]]; then
+# Options may stand between git and its subcommand (git -C <folder> commit), so match up to the next ; & or |.
+git='(^|[[:space:];&|(/])git[[:space:]]([^;&|]*[[:space:]])?'
+[[ "$cmd" =~ ${git}(commit|push)([[:space:]]|$) ]] || exit 0
+# Git accepts --no-verify shortened to --no-veri; -n means it for commit only (for push it's a dry run).
+skip='commit[[:space:]]([^;&|]*[[:space:]])?-[aeiopqsvz]*n[a-zA-Z]*([[:space:]]|$)'
+if [[ "$cmd" == *--no-veri* || "$cmd" =~ ${git}${skip} ]]; then
   echo "Skipping the secret checks isn't allowed. Fix the findings instead." >&2; exit 2
 fi
 cd "$(git rev-parse --show-toplevel)"
