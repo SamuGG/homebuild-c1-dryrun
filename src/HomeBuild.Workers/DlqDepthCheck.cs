@@ -21,6 +21,7 @@ internal sealed partial class DlqDepthCheck(IQueueClient queues, IOptions<Contra
         {
             try
             {
+                using var poll = MessagingTelemetry.StartPoll("dlq depth");
                 var depth = await queues.ApproximateDepthAsync(dlq, stoppingToken);
                 if (depth > 0)
                 {

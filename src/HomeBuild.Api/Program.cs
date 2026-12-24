@@ -38,11 +38,6 @@ builder.Host.UseDefaultServiceProvider(o =>
     o.ValidateScopes = true;
     o.ValidateOnBuild = true;
 });
-if (builder.Environment.IsDevelopment())
-{
-    builder.Logging.AddJsonConsole(); // each log property becomes its own JSON field
-}
-
 // A 2 MB reservation body was accepted (Kestrel's default limit is about 30 MB). No HomeBuild request
 // needs more than a few hundred bytes, so 64 KB leaves room; a larger body gets 413 before the JSON is read.
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 64 * 1024);

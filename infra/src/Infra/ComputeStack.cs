@@ -180,8 +180,40 @@ public sealed class ComputeStack : Stack
         Guardrails.Acknowledge(role, $"IAM5[Resource::arn:aws:ssm:eu-west-2:{account}:parameter/homebuild/{environment.Name}/data-protection/{app}*]",
             "The key ring's parameters are named by the library under its prefix "
             + $"(/homebuild/{environment.Name}/data-protection/{app}/…), so the resource ends in a wildcard.");
+        // The CloudWatch agent beside each app signs with this role. AWS suggests CloudWatchAgentServerPolicy, which also
+        // allows creating and writing any log group in the account and reading EC2 tags; these two are what traces and
+        // metrics need, and neither has resource-level permissions.
+        role.AddToPolicy(Guardrails.Allow(["xray:PutTraceSegments", "cloudwatch:PutMetricData"], "*"));
+        Guardrails.Acknowledge(role, "IAM5[Resource::*]",
+            "xray:PutTraceSegments and cloudwatch:PutMetricData have no resource-level permissions: AWS allows them only on *.");
         return role;
     }
+
+    // Pinned: a new agent arrives in a reviewed change, never with a restart.
+    private const string AgentImage = "public.ecr.aws/cloudwatch-agent/cloudwatch-agent:1.300076.0b2314";
+
+    // The agent's own section for OpenTelemetry (1.300070 and later), on localhost only: containers in a task share it.
+    // The agent works out the Region, the endpoints and the signing itself.
+    private const string AgentConfiguration = """
+        {"opentelemetry":{"collect":{"otlp":{"grpc_endpoint":"127.0.0.1:4317","http_endpoint":"127.0.0.1:4318"}}}}
+        """;
+
+    /// <summary>
+    /// The CloudWatch agent as a second container: the app speaks plain OpenTelemetry to localhost, and the agent signs and
+    /// forwards it. Not essential, so the app serves on without it, and restarted by ECS if it stops. Its memory limit keeps
+    /// a runaway agent from taking the app's.
+    /// </summary>
+    private static void AddAgent(FargateTaskDefinition task, string app, ILogGroup logs) =>
+        task.AddContainer("Agent", new ContainerDefinitionOptions
+        {
+            ContainerName = "cloudwatch-agent",
+            Image = ContainerImage.FromRegistry(AgentImage),
+            Essential = false,
+            EnableRestartPolicy = true,
+            MemoryLimitMiB = 256,
+            Environment = new Dictionary<string, string> { ["CW_CONFIG_CONTENT"] = AgentConfiguration },
+            Logging = LogDriver.AwsLogs(new AwsLogDriverProps { StreamPrefix = $"{app}-agent", LogGroup = logs }),
+        });
 
     /// <summary>
     /// One app's ARM64 (Graviton, as the images) Fargate task definition: one container named Main on port 8080 (the
@@ -203,12 +235,16 @@ public sealed class ComputeStack : Stack
                 OperatingSystemFamily = OperatingSystemFamily.LINUX,
             },
         });
+        var logs = LogGroup(environment, app);
+        // the Break: -c traceSampleRatio=0 deploys another share than the environment's.
+        var sampleRatio = Node.TryGetContext("traceSampleRatio") as string
+            ?? environment.TraceSampleRatio.ToString(System.Globalization.CultureInfo.InvariantCulture);
         _ = task.AddContainer("Main", new ContainerDefinitionOptions
         {
             ContainerName = "Main",
             Image = ContainerImage.FromEcrRepository(registry.Repositories[app], imageTag),
             PortMappings = [new PortMapping { Name = "http", ContainerPort = 8080, Protocol = Amazon.CDK.AWS.ECS.Protocol.TCP }],
-            Logging = LogDriver.AwsLogs(new AwsLogDriverProps { StreamPrefix = app, LogGroup = LogGroup(environment, app) }),
+            Logging = LogDriver.AwsLogs(new AwsLogDriverProps { StreamPrefix = app, LogGroup = logs }),
             Environment = new Dictionary<string, string>(settings)
             {
                 ["ForwardedHeaders__KnownNetwork"] = network.Vpc.VpcCidrBlock,
@@ -216,12 +252,19 @@ public sealed class ComputeStack : Stack
                 ["ASPNETCORE_ENVIRONMENT"] = char.ToUpperInvariant(environment.Name[0]) + environment.Name[1..],
                 ["DOTNET_ENVIRONMENT"] = char.ToUpperInvariant(environment.Name[0]) + environment.Name[1..],
                 ["DataProtection__SsmPrefix"] = $"/homebuild/{environment.Name}/data-protection/{app}",
+                // Traces and metrics go to the agent; logs stay on awslogs, or every line would be paid for twice.
+                ["OTEL_EXPORTER_OTLP_ENDPOINT"] = "http://localhost:4317",
+                ["OTEL_SERVICE_NAME"] = environment.ResourceName(app),
+                ["OTEL_RESOURCE_ATTRIBUTES"] = $"deployment.environment.name={environment.Name},service.version={imageTag}",
+                ["Telemetry__ExportLogs"] = "false",
+                ["Telemetry__SampleRatio"] = sampleRatio,
             },
             Secrets = new Dictionary<string, Amazon.CDK.AWS.ECS.Secret>
             {
                 ["Database__Password"] = Amazon.CDK.AWS.ECS.Secret.FromSecretsManager(data.AppSecret, "password"),
             }.Concat(secrets ?? []).ToDictionary(),
         });
+        AddAgent(task, app, logs);
 
         Guardrails.Acknowledge(task, "ECS2", "Environment variables hold only non-secret settings (stack outputs); the database "
             + "password is injected from Secrets Manager.");

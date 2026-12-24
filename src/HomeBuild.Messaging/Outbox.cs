@@ -63,8 +63,8 @@ public static class OutboxModel
         o.HasKey(x => x.Id);
         o.Property(x => x.Type).HasMaxLength(64);
         o.Property(x => x.Payload).HasColumnType("jsonb");
-        // The relay's query: unpublished rows in order. Partial, so published rows (kept 7 days) don't bloat it.
         o.Property(x => x.TraceParent).HasColumnName("traceparent").HasMaxLength(55);
+        // The relay's query: unpublished rows in order. Partial, so published rows (kept 7 days) don't bloat it.
         o.HasIndex(x => x.OccurredAt).HasFilter("published_at IS NULL").HasDatabaseName("ix_outbox_messages_unpublished");
     });
 }

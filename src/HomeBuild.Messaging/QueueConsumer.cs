@@ -87,6 +87,7 @@ public abstract partial class QueueConsumer(IQueueClient queues, QueueConsumerOp
                     await waitUntilReady(stoppingToken);
                 }
 
+                using var poll = MessagingTelemetry.StartPoll("queue");
                 received = await queues.ReceiveAsync(Options.Queue, Options.MaxMessagesPerReceive, Options.LongPoll, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

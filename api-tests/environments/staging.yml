@@ -1,11 +1,11 @@
 name: staging
 variables:
   - name: baseUrl
-    value: https://d2rrjacpkgxtxl.cloudfront.net/v1
+    value: https://d1347zvglubrkm.cloudfront.net/v1
     description: "Staging's API (C13: CI overrides it with the stack output) (HomeBuild-staging-Compute output ApiEndpoint, CloudFront since C13 Lab 5), v1 in the base URL as in ci"
   - name: host
-    value: https://d2rrjacpkgxtxl.cloudfront.net
+    value: https://d1347zvglubrkm.cloudfront.net
     description: "For v2 requests and for following Location"
   - name: web
-    value: https://ho-07b5781e28224f4f86708fc3502645f4.ecs.eu-west-2.on.aws
+    value: https://ho-0ebbf384e6bb4e5dbf6b920de7af7fee.ecs.eu-west-2.on.aws
     description: "Staging's web app (output WebEndpoint, also homebuild:webUrl:staging in infra/cdk.json)"

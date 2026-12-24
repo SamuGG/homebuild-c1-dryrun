@@ -17,6 +17,7 @@ public partial class PolicyTests
     [
         new(Exact("*"), ["ecr:GetAuthorizationToken"], "ECR's registry token has no resource-level permissions"),
         new(Exact("*"), ["access-analyzer:ValidatePolicy"], "Access Analyzer validation has no resource-level permissions"),
+        new(Exact("*"), ["xray:PutTraceSegments", "cloudwatch:PutMetricData"], "C14: the CloudWatch agent sends traces and metrics; neither has resource-level permissions"),
         new(Suffix("/incoming/*"), ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"], "Uploads: the upload role's own prefix"),
         new(Suffix("/floor-plans/*"), ["s3:PutObject"], "Floor plans, written under their own prefix"),
         new(Suffix("/diary/*"), ["s3:PutObject"], "Site diary photos"),

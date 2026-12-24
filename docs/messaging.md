@@ -93,5 +93,5 @@ waited. Each span carries `messaging.message.id` and `homebuild.message.type`.
 | Scheduled work (`homebuild-scheduled`) | EventBridge Scheduler's SQS target can't set message attributes, and the schedule fires days after the request that created it. |
 | The Stripe webhook | Stripe calls us without our context. Paying a deposit is two traces: one ends at Stripe Checkout, the other starts at the webhook. |
 
-The notifications Lambda exports no spans, so a trace shows nothing for it. Its log lines end with `trace {id}`: search
-its log group for the trace ID.
+The notifications Lambda exports no spans, so a trace shows nothing for it. Each of its log lines holds
+`trace {id}`: search its log group for the trace ID.

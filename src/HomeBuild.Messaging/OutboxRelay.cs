@@ -84,6 +84,7 @@ public sealed partial class OutboxRelay<TContext> : BackgroundService
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TContext>();
         Guid? failing = null;
+        using var poll = MessagingTelemetry.StartPoll("outbox");
         progress ??= new Progress(db.OutboxSchema, clock.GetUtcNow());
         try
         {
@@ -121,6 +122,9 @@ public sealed partial class OutboxRelay<TContext> : BackgroundService
                     message.PublishedAt = now;
                     message.Attempts++;
                 }
+
+                // Back to the look itself: each publish belonged to its own row's trace.
+                Activity.Current = poll;
 
                 failing = null;
                 await db.SaveChangesAsync(ct);

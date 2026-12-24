@@ -1,3 +1,5 @@
+using HomeBuild.ServiceDefaults;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -54,6 +56,7 @@ public static class ReadinessExtensions
     {
         public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
         {
+            using var poll = QuietPolls.StartPoll("readiness");
             await using var scope = scopes.CreateAsyncScope();
             await probe(scope.ServiceProvider, cancellationToken);
             return HealthCheckResult.Healthy();
