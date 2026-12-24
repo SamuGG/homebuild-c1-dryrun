@@ -18,6 +18,7 @@ public sealed record HomeBuildStacks(
     NetworkStack? Network,
     DataStack? Data,
     RegistryStack? Registry,
+    OperationsStack? Operations,
     ComputeStack? Compute)
 {
     /// <summary>Dev's stacks, as the AppHost deploys them: the AppHost keeps using dev, never staging.</summary>
@@ -75,6 +76,7 @@ public sealed record HomeBuildStacks(
         NetworkStack? network = null;
         DataStack? data = null;
         RegistryStack? registry = null;
+        OperationsStack? operations = null;
         ComputeStack? compute = null;
         if (!environment.IsDev)
         {
@@ -88,11 +90,14 @@ public sealed record HomeBuildStacks(
             }
             // Deployed and run by scripts/deploy.sh before Compute.
             _ = new MigrationsStack(app, environment.StackName("Migrations"), Props(), environment, network, data, registry, imageTag);
+            // Created by hand before Compute, whose error-rate alarm sends to its topic (docs/deploy.md).
+            operations = new OperationsStack(app, environment.StackName("Operations"), Props(), environment,
+                [.. messaging.DeadLetterQueues, scheduling.DeadLetterQueue]);
             compute = new ComputeStack(app, environment.StackName("Compute"), Props(), environment, network, data, registry, imageTag,
-                identity, storage, messaging, scheduling, webUrl);
+                identity, storage, messaging, scheduling, operations, webUrl);
         }
 
-        return new HomeBuildStacks(identity, storage, messaging, scheduling, notifications, network, data, registry, compute);
+        return new HomeBuildStacks(identity, storage, messaging, scheduling, notifications, network, data, registry, operations, compute);
     }
 
     private static object ToContextValue(JsonElement value) => value.ValueKind switch

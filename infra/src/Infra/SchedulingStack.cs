@@ -14,6 +14,8 @@ public sealed class SchedulingStack : Stack
     /// <summary>Every CfnOutput value, for other stacks (Compute) to reference.</summary>
     public Dictionary<string, string> Outputs { get; } = [];
 
+    public IQueue DeadLetterQueue { get; }
+
     public SchedulingStack(Construct scope, string id, IStackProps props, IRole apiRole, HomeBuildEnvironment environment)
         : base(scope, id, props)
     {
@@ -24,6 +26,7 @@ public sealed class SchedulingStack : Stack
             Encryption = QueueEncryption.SQS_MANAGED,
             EnforceSSL = true,
         });
+        DeadLetterQueue = dlq;
         var queue = new Queue(this, "Scheduled", new QueueProps
         {
             QueueName = environment.ResourceName("scheduled"),
