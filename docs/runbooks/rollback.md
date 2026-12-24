@@ -1,6 +1,6 @@
 # Rolling back the API
 
-The API deploys blue/green (ADR-0020): each release starts as green tasks, the release check calls them through the test
+The API deploys blue/green (ADR-0019): each release starts as green tasks, the release check calls them through the test
 listener, production traffic then moves to green, and ECS watches two alarms through an 8-minute bake time. This runbook
 covers the two ways back. **Target: 10 minutes from detection to recovery** for a manual rollback.
 

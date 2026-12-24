@@ -5,8 +5,8 @@ to the ADR that replaces it, and the replacement links back.
 
 | ADR | Title | Status | Supersedes / superseded by |
 | --- | --- | --- | --- |
-| [0020](0020-deployment-strategy-and-account-model.md) | Deployment strategy per service, and the production account model | accepted | — |
+| [0019](0019-deployment-strategy-and-account-model.md) | Deployment strategy per service, and the production account model | accepted | — |
 
 The dry runs of C1–C12 skipped the courses' earlier "Decide" steps (for example C7's ADR-0013, which style fits which
-module), so numbering starts at 0020. Add a row here with every new ADR, and update both rows when one supersedes
+module), so numbering starts at 0019. Add a row here with every new ADR, and update both rows when one supersedes
 another.

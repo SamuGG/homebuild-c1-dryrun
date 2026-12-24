@@ -1,0 +1,134 @@
+# Secret scanning for HomeBuild: betterleaks' default rules plus AWS account IDs and Stripe webhook secrets.
+# Holds no real values. Nothing is allowed except the one documented placeholder account ID.
+title = "homebuild"
+minVersion = "v2.0.0"
+
+# NuGet lock files hold content hashes, not secrets (npm's are skipped by the defaults).
+prefilter = '''
+matchesAny(attributes["path"], [`(?:^|/)packages\.lock\.json$`])
+'''
+
+# 111122223333 is the placeholder account ID (AWS's documentation example); <account> is the placeholder in prose.
+# Publishable Stripe keys (pk_) are public by design.
+filter = '''
+intersects(finding.secret, ["111122223333"])
+|| matchesAny(finding.secret, [`(?i)^<[a-z_-]*account[a-z_-]*>$`, `^pk_(?:test|live)_[A-Za-z0-9]+$`])
+'''
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "aws-account-id-arn"
+description = "AWS account ID inside an ARN"
+regex = '''\barn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:(\d{12}):'''
+valueGroup = 1
+keywords = ["arn:aws"]
+confidence = "high"
+  [[rules.tests]]
+  name = "role ARN"
+  input = 'RoleArn = "arn:aws:iam::210987654321:role/deploy"'
+  expect = [{ secret = "210987654321" }]
+  [[rules.tests]]
+  name = "placeholder"
+  input = 'RoleArn = "arn:aws:iam::111122223333:role/deploy"'
+  expect = []
+
+[[rules]]
+id = "aws-account-id-ecr"
+description = "AWS account ID in an ECR registry host"
+regex = '''\b(\d{12})\.dkr\.ecr\.'''
+valueGroup = 1
+keywords = [".dkr.ecr."]
+confidence = "high"
+  [[rules.tests]]
+  name = "image URI"
+  input = 'image: 210987654321.dkr.ecr.eu-west-2.amazonaws.com/homebuild-api:abc1234'
+  expect = [{ secret = "210987654321" }]
+
+[[rules]]
+id = "aws-account-id-keyword"
+description = "12-digit number right after the word account (account=, Account =, ACCOUNT_ID=, accountId:)"
+regex = '''(?i)account(?:[_-]?id)?["']?\s*(?:[=:]|\s)\s*["']?(\d{12})\b'''
+valueGroup = 1
+keywords = ["account"]
+confidence = "medium"
+  [[rules.tests]]
+  name = "cdk context key"
+  input = '"availability-zones:account=210987654321:region=eu-west-2": []'
+  expect = [{ secret = "210987654321" }]
+  [[rules.tests]]
+  name = "shell variable"
+  input = 'AWS_ACCOUNT_ID=210987654321'
+  expect = [{ secret = "210987654321" }]
+  [[rules.tests]]
+  name = "order number is not an account"
+  input = 'var order = new Order(210987654321);'
+  expect = []
+
+[[rules]]
+id = "stripe-webhook-secret"
+description = "Stripe webhook signing secret"
+regex = '''\b(whsec_[a-zA-Z0-9]{24,})\b'''
+valueGroup = 1
+keywords = ["whsec_"]
+confidence = "high"
+filter = '''
+entropy(finding.secret) <= 3.0
+'''
+  [[rules.tests]]
+  name = "bruno variable"
+  input = 'stripeWebhook: whsec_Q7r2LmX9vTt4KpZ1sN8bWc3Hd6Fy0Ga5'
+  expect = [{ secret = "whsec_Q7r2LmX9vTt4KpZ1sN8bWc3Hd6Fy0Ga5" }]
+
+[[rules]]
+id = "aws-account-id-url"
+description = "AWS account ID in an SQS queue URL or a CDK asset bucket name"
+regex = '''(?:sqs\.[a-z0-9-]+\.amazonaws\.com/|\bcdk-[a-z0-9]+-[a-z-]+-)(\d{12})\b'''
+valueGroup = 1
+keywords = ["sqs.", "cdk-"]
+confidence = "high"
+  [[rules.tests]]
+  name = "queue URL"
+  input = 'https://sqs.eu-west-2.amazonaws.com/210987654321/homebuild-contracts'
+  expect = [{ secret = "210987654321" }]
+  [[rules.tests]]
+  name = "asset bucket"
+  input = 's3://cdk-hnb659fds-assets-210987654321-eu-west-2/'
+  expect = [{ secret = "210987654321" }]
+
+[[rules]]
+id = "connection-string-password"
+description = "A password written into a connection string, not read from a variable"
+regex = '''(?i)\b(?:password|pwd)=([^;"'\s$<{…]{4,})'''
+valueGroup = 1
+keywords = ["password=", "pwd="]
+confidence = "medium"
+  [[rules.tests]]
+  name = "JSON"
+  input = '"HomeBuild": "Host=localhost;Username=homebuild;Password=Zq8vK2mXw9TfR4nL"'
+  expect = [{ secret = "Zq8vK2mXw9TfR4nL" }]
+  [[rules.tests]]
+  name = "interpolated in C#"
+  input = '$"Host={host};Username=homebuild_app;Password={appPassword};No Reset On Close=true"'
+  expect = []
+  [[rules.tests]]
+  name = "shell variable"
+  input = 'export CONNECTION="Host=localhost;Username=homebuild;Password=$POSTGRES_PASSWORD"'
+  expect = []
+
+[[rules]]
+id = "code-literal-secret"
+description = "A password or token signing key written as a string literal in C#"
+regex = '''(?i)(?:\bWithPassword\(\s*|SymmetricSecurityKey[^;\n]{0,80}GetBytes\(\s*)"([^"{$]{4,})"'''
+valueGroup = 1
+keywords = ["withpassword", "symmetricsecuritykey"]
+confidence = "high"
+  [[rules.tests]]
+  name = "Testcontainers"
+  input = 'new PostgreSqlBuilder("postgres:19").WithPassword("postgres")'
+  expect = [{ secret = "postgres" }]
+  [[rules.tests]]
+  name = "test tokens"
+  input = 'static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes("homebuild-test-signing-key-0123456789"));'
+  expect = [{ secret = "homebuild-test-signing-key-0123456789" }]

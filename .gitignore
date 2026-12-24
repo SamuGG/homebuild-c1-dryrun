@@ -11,7 +11,10 @@ artifacts/
 TestResults/
 # Local-only files: secrets, test passwords, logs
 *.local
+*.env
 *.log
+# Python bytecode (scripts/validate-policies.py)
+__pycache__/
 # Bruno CLI (api-tests)
 api-tests/node_modules/
 api-tests/results/

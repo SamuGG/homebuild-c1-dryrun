@@ -11,6 +11,10 @@ on:
         description: Keep the migration bundles as an artefact for deployment (main only).
         type: boolean
         default: false
+    secrets:
+      AWS_POLICY_VALIDATION_ROLE_ARN:
+        description: The role that can only validate IAM policies. A secret because its ARN holds the account ID and logs are public.
+        required: true
 permissions: {}
 env:
   DOTNET_NOLOGO: true
@@ -85,13 +89,13 @@ jobs:
         image: postgres:19
         env:
           POSTGRES_USER: homebuild
-          POSTGRES_PASSWORD: homebuild
+          POSTGRES_HOST_AUTH_METHOD: trust # a throwaway database, reachable only from this runner
           POSTGRES_DB: homebuild
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U homebuild" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      ConnectionStrings__HomeBuild: Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild
+      ConnectionStrings__HomeBuild: Host=localhost;Database=homebuild;Username=homebuild
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: ./.github/actions/setup
@@ -102,19 +106,25 @@ jobs:
       - run: dotnet build --no-restore -c Release
       # The schema, from the same migrations the bundles carry (the migrations job proves the bundles themselves).
       - name: Migrate the database
+        env:
+          HOMEBUILD_MIGRATIONS_CONNECTION: ${{ env.ConnectionStrings__HomeBuild }}
         run: |
           dotnet tool restore
           for ctx in Catalogue Sales Tenancy Construction Payments Idempotency Extras Aftercare; do
             dotnet ef database update --context ${ctx}DbContext --project src/HomeBuild.Api --configuration Release \
               --no-build --connection "$ConnectionStrings__HomeBuild"
           done
+      - name: Generate the app role's password
+        run: |
+          APP_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$APP_PASSWORD"
+          echo "APP_PASSWORD=$APP_PASSWORD" >> "$GITHUB_ENV"
       # The API runs as homebuild_app (row-level security applies to it); the migration creates it NOLOGIN, and this
       # throwaway database gets a password made up for this run only.
       - name: Start the API
         env:
           ASPNETCORE_ENVIRONMENT: CI
         run: |
-          APP_PASSWORD=$(openssl rand -hex 16)
           docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc "ALTER ROLE homebuild_app LOGIN PASSWORD '$APP_PASSWORD'"
           # The CI token's subject is a member of the demo tenant, as a real user's would be.
           docker exec ${{ job.services.postgres.id }} psql -U homebuild -d homebuild -qc \
@@ -196,7 +206,7 @@ jobs:
       - name: AWS credentials for policy validation
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_POLICY_VALIDATION_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_POLICY_VALIDATION_ROLE_ARN }}
           aws-region: eu-west-2
       - name: Validate IAM policies with Access Analyzer
         run: python3 scripts/validate-policies.py infra/cdk.out.dev infra/cdk.out.staging
@@ -211,13 +221,13 @@ jobs:
         image: postgres:19
         env:
           POSTGRES_USER: homebuild
-          POSTGRES_PASSWORD: homebuild
+          POSTGRES_HOST_AUTH_METHOD: trust # a throwaway database, reachable only from this runner
           POSTGRES_DB: homebuild
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U homebuild" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      ConnectionStrings__HomeBuild: Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild
+      ConnectionStrings__HomeBuild: Host=localhost;Database=homebuild;Username=homebuild
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1
       - uses: ./.github/actions/setup
@@ -242,6 +252,8 @@ jobs:
           done
           ls -la artifacts
       - name: Apply each bundle twice
+        env:
+          HOMEBUILD_MIGRATIONS_CONNECTION: ${{ env.ConnectionStrings__HomeBuild }}
         run: |
           for ctx in catalogue sales tenancy construction payments idempotency extras aftercare; do
             ./artifacts/${ctx}-bundle --connection "$ConnectionStrings__HomeBuild"

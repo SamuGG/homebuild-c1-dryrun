@@ -7,7 +7,13 @@ using NpgsqlTypes;
 
 // A deterministic volume seed with binary COPY. Usage: dotnet run --project tools/HomeBuild.Seed -- "<connection>"
 // Keeps the fixed rows (the two developments and six units from the migrations) and replaces everything else.
-var connectionString = args.Length > 0 ? args[0] : "Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild";
+if (args.Length == 0)
+{
+    Console.Error.WriteLine("Pass the database owner's connection string as the first argument.");
+    return 1;
+}
+
+var connectionString = args[0];
 const int Developments = 200, UnitsPerDevelopment = 250, PricesPerUnit = 3, ReservationsPerUnit = 4;
 var random = new Random(20261130);
 var now = new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
@@ -197,3 +203,4 @@ await using (var analyze = new NpgsqlCommand("ANALYZE", connection))
 }
 
 Console.WriteLine($"Seeded {developments.Count} developments, {units.Count} units, {prices.Count} prices, {reservations.Count} reservations in {clock.Elapsed.TotalSeconds:F1} s.");
+return 0;
