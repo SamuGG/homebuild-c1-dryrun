@@ -58,6 +58,13 @@ public class ComputeTests
     }
 
     [Test]
+    public async Task The_API_creates_schedules_in_its_own_environments_group()
+    {
+        // Its role allows this group only. The setting's default is dev's, so a missing one shows as AccessDenied.
+        await Assert.That(Settings(Container("api", "Main")).GetValueOrDefault("Scheduling__Group")).IsEqualTo("homebuild-staging");
+    }
+
+    [Test]
     public async Task Every_task_runs_on_ARM64()
     {
         var tasks = Compute("AWS::ECS::TaskDefinition").ToList();

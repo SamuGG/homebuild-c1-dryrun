@@ -82,6 +82,7 @@ public sealed class ComputeStack : Stack
             ["Scheduling__QueueUrl"] = scheduling.Outputs["ScheduledQueueUrl"],
             ["Scheduling__QueueArn"] = scheduling.Outputs["ScheduledQueueArn"],
             ["Scheduling__SchedulerRoleArn"] = scheduling.Outputs["SchedulerRoleArn"],
+            ["Scheduling__Group"] = environment.Prefix, // SchedulingStack's group: the role allows no other
             ["Payments__WebBaseUrl"] = $"{webUrl}/", // Stripe Checkout's return pages
         });
         var apiEndpoint = BlueGreenApi(api, operations);
