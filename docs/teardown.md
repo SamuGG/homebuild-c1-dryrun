@@ -11,16 +11,16 @@ The tag index keeps deleted resources for hours: user pools, ENIs, VPC endpoints
 
 ## Destroying staging
 
-Staging is ten stacks. Dev's five stacks (`HomeBuild-Identity`, `HomeBuild-Storage-C5`, `HomeBuild-Messaging`, `HomeBuild-Scheduling`, `HomeBuild-Notifications`) stay, and so does `HomeBuild-CI`. Destroy in this order, because each stack reads outputs of the ones after it:
+Staging is eleven stacks. Dev's five stacks (`HomeBuild-Identity`, `HomeBuild-Storage-C5`, `HomeBuild-Messaging`, `HomeBuild-Scheduling`, `HomeBuild-Notifications`) stay, and so does `HomeBuild-CI`. Destroy in this order, because each stack reads outputs of the ones after it:
 
 ```bash
-C="-c env=staging -c domainPrefix=<cognito-domain-prefix>"
-for s in Compute Migrations Data Registry Network Messaging Scheduling Notifications Storage Identity; do
-  npx cdk destroy HomeBuild-staging-$s -e -f $C
+C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>) # an array: zsh passes a string as one argument
+for s in Compute Operations Migrations Data Registry Network Messaging Scheduling Notifications Storage Identity; do
+  npx cdk destroy HomeBuild-staging-$s -e -f "${C[@]}"
 done
 ```
 
-It took 32 minutes in C12 Lab 6: Compute about 16 (the load balancer and Express Mode services) and Data about 7 (RDS).
+Then list the stacks: `cdk destroy` can fail and still exit 0. It took 32 minutes in C12 Lab 6: Compute about 16 (the load balancer and Express Mode services) and Data about 7 (RDS).
 
 ## What a destroy leaves behind, and how to remove it
 

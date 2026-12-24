@@ -58,6 +58,13 @@ public class ComputeTests
     }
 
     [Test]
+    public async Task The_API_creates_schedules_in_its_own_environments_group()
+    {
+        // Its role allows this group only. The setting's default is dev's, so a missing one shows as AccessDenied.
+        await Assert.That(Settings(Container("api", "Main")).GetValueOrDefault("Scheduling__Group")).IsEqualTo("homebuild-staging");
+    }
+
+    [Test]
     public async Task Every_task_runs_on_ARM64()
     {
         var tasks = Compute("AWS::ECS::TaskDefinition").ToList();
@@ -102,6 +109,8 @@ public class ComputeTests
             using (Assert.Multiple())
             {
                 await Assert.That(agent["Image"]!.GetValue<string>()).Matches(@"/cloudwatch-agent:1\.\d{6}\.\w+$");
+                // 1.300070 is the first with an opentelemetry section; an older one ignores its configuration.
+                await Assert.That(int.Parse(agent["Image"]!.GetValue<string>().Split(':')[^1].Split('.')[1], System.Globalization.CultureInfo.InvariantCulture)).IsGreaterThanOrEqualTo(300070);
                 await Assert.That(agent["Essential"]!.GetValue<bool>()).IsFalse();
                 await Assert.That(agent["RestartPolicy"]!["Enabled"]!.GetValue<bool>()).IsTrue();
                 await Assert.That(agent["Memory"]!.GetValue<int>()).IsLessThan(int.Parse(Task(app)["Memory"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture));

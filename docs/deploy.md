@@ -33,3 +33,27 @@ Before `deploy.sh`, both deploy jobs run `scripts/verify-images.sh`, which stops
 - an image has a critical finding in its ECR scan that isn't in `security/accepted-findings.txt`. The basic scan doesn't say whether a fix exists, so look it up: if there is one, update the package or base image; if not, list the finding with an owner and a date to look again.
 
 Production copies the digests that were verified, so moving a tag after the check changes nothing. `deploy.sh` run by hand skips the check: use it only for staging.
+
+## Creating an environment
+
+`deploy.sh` and the pipeline deploy only Migrations and Compute. The other stacks are created by hand first, and must be
+finished before the pipeline runs: Compute reads their outputs.
+
+```bash
+C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>) # an array: zsh passes a string as one argument
+npx cdk deploy "${C[@]}" HomeBuild-staging-{Identity,Storage,Messaging,Scheduling,Notifications,Network,Data,Registry} --exclusively
+npx cdk deploy "${C[@]}" HomeBuild-staging-Operations --exclusively \
+  --parameters "HomeBuild-staging-Operations:AlertEmail=$HOMEBUILD_ALERT_EMAIL"
+```
+
+`HOMEBUILD_ALERT_EMAIL` is set in your shell or a `*.local` file. It's a `NoEcho` parameter, so the address is in no template,
+diff or job log; later deployments keep the value. Then confirm the subscription from the inbox: until you do, the alarms
+fire and nobody hears them.
+
+A new environment has new addresses, so after its first `deploy.sh`, by hand:
+
+1. Put the new web address (`scripts/stack-urls.sh staging`) in `infra/cdk.json` (`homebuild:webUrl:staging`) and
+   `api-tests/environments/staging.yml`, and deploy Identity again: sign-in returns only to that address.
+2. Create the test users with `scripts/cognito-users.sh staging`, and replace the `CI_USERS` secret with the users file
+   **without its admin lines**: CI needs no admin.
+3. Point the Stripe sandbox's webhook at `<api>/webhooks/stripe`. The signing secret stays the same.

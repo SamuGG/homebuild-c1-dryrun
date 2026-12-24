@@ -23,6 +23,9 @@ public sealed class MessagingStack : Stack
     public Queue Extras { get; }
     public Role ApiRole { get; }
 
+    /// <summary>Every queue's dead-letter queue, for the alarm (OperationsStack).</summary>
+    public IReadOnlyList<IQueue> DeadLetterQueues => [.. new[] { Contracts, Payments, Notifications, Extras }.Select(q => q.DeadLetterQueue!.Queue)];
+
     private readonly HomeBuildEnvironment environment;
 
     public MessagingStack(Construct scope, string id, IStackProps props, string filesBucketName, HomeBuildEnvironment environment)

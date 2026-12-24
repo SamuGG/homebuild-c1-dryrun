@@ -31,7 +31,7 @@ public sealed class ComputeStack : Stack
     public ComputeStack(Construct scope, string id, IStackProps props, HomeBuildEnvironment environment,
         NetworkStack network, DataStack data, RegistryStack registry, string imageTag,
         IdentityStack identity, StorageStack storage, MessagingStack messaging, SchedulingStack scheduling,
-        string webUrl)
+        OperationsStack operations, string webUrl)
         : base(scope, id, props)
     {
         ArgumentNullException.ThrowIfNull(environment);
@@ -42,6 +42,7 @@ public sealed class ComputeStack : Stack
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(messaging);
         ArgumentNullException.ThrowIfNull(scheduling);
+        ArgumentNullException.ThrowIfNull(operations);
         this.environment = environment;
         this.network = network;
 
@@ -81,9 +82,10 @@ public sealed class ComputeStack : Stack
             ["Scheduling__QueueUrl"] = scheduling.Outputs["ScheduledQueueUrl"],
             ["Scheduling__QueueArn"] = scheduling.Outputs["ScheduledQueueArn"],
             ["Scheduling__SchedulerRoleArn"] = scheduling.Outputs["SchedulerRoleArn"],
+            ["Scheduling__Group"] = environment.Prefix, // SchedulingStack's group: the role allows no other
             ["Payments__WebBaseUrl"] = $"{webUrl}/", // Stripe Checkout's return pages
         });
-        var apiEndpoint = BlueGreenApi(api);
+        var apiEndpoint = BlueGreenApi(api, operations);
         _ = new CfnOutput(this, "ApiEndpoint", new CfnOutputProps { Value = apiEndpoint });
 
         // The web app, also on Express Mode. Two tasks, so a signed-in session must survive moving between them (the
@@ -329,7 +331,7 @@ public sealed class ComputeStack : Stack
     /// back to blue if either fires. CloudFront, through a VPC origin, gives the internal load balancer an HTTPS address
     /// (its own *.cloudfront.net certificate), so no domain is needed. Returns that address.
     /// </summary>
-    private string BlueGreenApi(FargateTaskDefinition task)
+    private string BlueGreenApi(FargateTaskDefinition task, OperationsStack operations)
     {
         var loadBalancerGroup = network.LoadBalancerSecurityGroup;
 
@@ -399,13 +401,21 @@ public sealed class ComputeStack : Stack
         var errorRate = new Alarm(this, "ApiErrorRateAlarm", new AlarmProps
         {
             AlarmName = environment.ResourceName("api-5xx-rate"),
-            AlarmDescription = "More than 5% of the API's requests in a minute returned 5xx (at least 10 requests)",
+            AlarmDescription = "More than 5% of the API's requests in a minute failed (at least 10 requests): buyers see errors. "
+                + OperationsStack.Runbook("api-errors.md"),
             Metric = new MathExpression(new MathExpressionProps
             {
-                Expression = "IF(requests >= 10, 100 * errors / requests, 0)",
+                // The load balancer's own errors (502, 503, 504) count too: with no task to send a request to, it answers 503
+                // itself. RequestCount leaves exactly those requests out, so they are added to both halves. A 502 or 504 did
+                // reach a task and is counted twice below the line: a full outage then reads 50%, still far over 5%.
+                // Each metric is reported only when it isn't zero, and one that's missing would leave no result at all.
+                Expression = "IF(FILL(requests, 0) + FILL(own, 0) >= 10, "
+                    + "100 * (FILL(errors, 0) + FILL(own, 0)) / (FILL(requests, 0) + FILL(own, 0)), 0)",
+                Label = "Failed requests (%)",
                 UsingMetrics = new Dictionary<string, IMetric>
                 {
                     ["errors"] = loadBalancer.Metrics.HttpCodeTarget(HttpCodeTarget.TARGET_5XX_COUNT, new MetricOptions { Period = minute, Statistic = "Sum" }),
+                    ["own"] = loadBalancer.Metrics.HttpCodeElb(HttpCodeElb.ELB_5XX_COUNT, new MetricOptions { Period = minute, Statistic = "Sum" }),
                     ["requests"] = loadBalancer.Metrics.RequestCount(new MetricOptions { Period = minute, Statistic = "Sum" }),
                 },
                 Period = minute,
@@ -415,6 +425,8 @@ public sealed class ComputeStack : Stack
             ComparisonOperator = ComparisonOperator.GREATER_THAN_THRESHOLD,
             TreatMissingData = TreatMissingData.NOT_BREACHING,
         });
+        // One alarm for two readers: it rolls a bad release back, and it emails a person. The latency alarm only does the first.
+        OperationsStack.Notify(errorRate, operations.Alerts);
         var latency = new Alarm(this, "ApiLatencyAlarm", new AlarmProps
         {
             AlarmName = environment.ResourceName("api-p99-latency"),
