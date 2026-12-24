@@ -1,20 +1,27 @@
 # HomeBuild
 
-## Conventions
-- Commits follow Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`, `docs:`).
-- Warnings are errors (`Directory.Build.props`). Don't suppress a rule without a scoped, commented reason.
-- Package versions live only in `Directory.Packages.props`; never put `Version` on a `PackageReference`.
-- Never paste secrets or tokens into code, config, commits, logs or prompts.
-- In prompts, use placeholders (`<api-key>`, `<access-token>`, `<connection-string>`) instead of real values; for a token's claims, decode an expired one.
-- Secrets live in user-secrets locally and in SSM Parameter Store (`/homebuild/{env}/`, `SecureString`) in AWS; `No_secrets_in_appsettings` guards the `appsettings*.json` files.
+## Working here
+- One test project: `dotnet test --project tests/HomeBuild.<Name>.Tests`. The Api and Workers tests start PostgreSQL in Docker, `Infra` needs Node, and `E2E` needs the whole system running; the others need nothing. Test conventions are in `docs/testing.md`.
+- Commits follow Conventional Commits.
+- Don't suppress an analyser rule without a scoped, commented reason: warnings are errors here, so a silent suppression hides the only signal.
+- Comments say why, never what was removed. Delete dead code; git keeps it.
 
-## Build and test
-- `dotnet build`
-- `dotnet test`
+## Secrets
+The repository and its CI logs are public.
+- Never put a secret, token or password in code, config, commits, logs or prompts, not even a test password: tests generate theirs. An account ID is `111122223333` in code and `<account>` in prose.
+- Secrets live in user-secrets locally and in SSM Parameter Store (`/homebuild/{env}/`) in AWS.
+- Never skip the hooks with `--no-verify`: CI finds the leak only after it's pushed, when the value has to be revoked.
 
 ## Architecture
-The API is a modular monolith: each module is `HomeBuild.Api.Modules.{Name}` with a `{Name}Module` class and a `public const string Name`, and has a box with that ID in `docs/architecture/components.md` (`ModuleDiagramTests` fails otherwise, both ways). Catalogue, Sales and Construction are vertical slices on their own `DbContext` and schema; Payments is ports and adapters: `HomeBuild.Payments.Core` references only `HomeBuild.Domain` (no EF Core, no ASP.NET), adapters live in `HomeBuild.Payments.Infrastructure`, and the API is the composition root (`ReferenceTests` pins every project reference). A module reaches another only through its public interfaces (`ICatalogueQueries`, `IUnitAvailability`, `IBuildProgressQueries`) or by handling its domain events after commit (`IDomainEventHandler<T>`, idempotent, see `docs/architecture/events.md`); never use another module's internal types or tables. Every tenant table gets `tenant_id`, `homebuild_app` grants and the `tenant_isolation` RLS policy in its migration; take a resource's tenant, development or owner from the stored row, never from the request. Record significant decisions as ADRs in `docs/adr/` and index them in its README.
+A modular monolith: one folder per module in `src/HomeBuild.Api/Modules`, each keeping its data in its own schema, so that a module can become a service later.
+- Reach another module only through its public interfaces or its messages, never its internal types or tables. Anything else ties the two together for good.
+- Something another module must react to goes through the outbox and SQS (`docs/messaging.md`), so it survives a crash. Consumers are idempotent, because messages arrive more than once.
+- Payments is ports and adapters: money rules must be testable without Stripe or a database. `HomeBuild.Payments.Core` references only `HomeBuild.Domain`. The other modules are plain vertical slices; don't add layers to them.
+- Take a resource's tenant, development or owner from the stored row, never from the request: a caller can change the request.
+- A new tenant table needs `tenant_id`, `homebuild_app` grants and the `tenant_isolation` row-level security policy in its migration. Without the policy, one forgotten filter shows another company's data.
+- A new module needs a box in `docs/architecture/components.md`; a significant decision needs an ADR in `docs/adr/`.
 
 ## Transactions and external calls
-
-Every context has `EnableRetryOnFailure`, so a user transaction must run inside `db.Database.CreateExecutionStrategy().ExecuteAsync(...)`: a retry replays the whole unit of work, so each attempt starts with `ChangeTracker.Clear()` (on every context it touches). Outside the strategy, `BeginTransaction` succeeds but the first query throws "does not support user-initiated transactions". No external call (Stripe, S3, email) happens inside a database transaction: write the intent, commit, call out, then record the result in a second step. The Stripe adapter enforces this (`OpenTransactions`). Transactions stay short, at Read Committed unless an ADR says otherwise.
+- Every context retries on failure, so run a transaction inside `db.Database.CreateExecutionStrategy().ExecuteAsync(...)`. A retry replays the whole unit of work: start each attempt with `ChangeTracker.Clear()` on every context it touches, or the retry skips work silently.
+- Never call Stripe, S3 or email inside a transaction: a rollback can't undo the call. Write the intent, commit, call out, then record the result.
+- Keep transactions short and at Read Committed, unless an ADR says otherwise.
