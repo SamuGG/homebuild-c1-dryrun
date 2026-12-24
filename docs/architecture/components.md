@@ -17,7 +17,7 @@ flowchart LR
 
     subgraph shared [Shared in HomeBuild.Api]
         tenancy["Tenancy<br/>memberships, tenant context, RLS interceptors"]
-        events["DomainEventDispatcher<br/>after-commit, in process"]
+        events["DomainEventOutbox<br/>outbox, then SNS and SQS"]
         storage["UploadSigner<br/>S3 pre-signed POST"]
     end
 
@@ -33,6 +33,7 @@ flowchart LR
     Payments --> infra
     Construction -. "MilestoneCompleted" .-> events
     events -. "MilestoneCompleted" .-> Payments
+    events -. "MilestoneCompleted" .-> Extras
     Extras -- "IReservationQueries" --> Sales
     Payments -- "Stripe webhook: kind=extras → ExtrasCheckout" --> Extras
     Aftercare -- "IReservationQueries" --> Sales

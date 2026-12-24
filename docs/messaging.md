@@ -25,7 +25,7 @@ Both are assumable by the account, because the API and the worker run on a devel
 
 | Event | Written by | Outbox table |
 | --- | --- | --- |
-| `MilestoneCompleted` | Construction, where C7's dispatcher collects events | `construction.outbox_messages` |
+| `MilestoneCompleted` | Construction, where `DomainEventOutbox` collects the aggregate's events | `construction.outbox_messages` |
 | `DepositPaid` | Payments' webhook, in the transaction that confirms the reservation | `payments.outbox_messages` |
 | `ReservationExpired` | Sales' expiry, `UPDATE … RETURNING` into the outbox in one statement | `sales.outbox_messages` |
 
