@@ -17,6 +17,12 @@ public sealed record HomeBuildEnvironment
 
     public bool IsDev => Name == Dev.Name;
 
+    /// <summary>
+    /// The share of new traces a deployed app records (docs/operations.md). Staging keeps everything, because its traffic is
+    /// a few test requests; production would pay for thousands of traces that all look the same.
+    /// </summary>
+    public double TraceSampleRatio => Name == Production.Name ? 0.1 : 1;
+
     /// <summary>The start of every physical name: <c>homebuild</c> for dev, <c>homebuild-staging</c> for staging, and so on.</summary>
     public string Prefix => IsDev ? "homebuild" : $"homebuild-{Name}";
 

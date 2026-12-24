@@ -44,6 +44,7 @@ It took 32 minutes in C12 Lab 6: Compute about 16 (the load balancer and Express
 | `HomeBuild-CI` (role `homebuild-ci-policy-validation`, tagged `env=staging`) and the GitHub OIDC provider (IAM, global) | CI's Access Analyzer step assumes it on every PR | free |
 | SSM `/homebuild/staging/Payments/SecretKey`, `/homebuild/staging/Payments/WebhookSecret` | Stripe test-mode values put in place by hand; the next staging reuses them | free (Standard tier) |
 | `CDKToolkit` | see below | storage only |
+| CloudWatch Transaction Search: the `aws/spans` log group (7-day retention), the log resource policy `HomeBuildTransactionSearch`, and the X-Ray trace destination `CloudWatchLogs` | An account setting for the Region, not part of a stack: CloudWatch accepts OpenTelemetry traces only while it's on (C14 Lab 3) | per GB of spans; nothing when nothing is sent |
 
 ## Verifying
 

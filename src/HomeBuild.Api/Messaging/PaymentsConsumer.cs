@@ -35,6 +35,7 @@ internal sealed partial class PaymentsConsumer(IServiceScopeFactory scopes, IQue
             IReadOnlyList<ReceivedMessage> messages;
             try
             {
+                using var poll = MessagingTelemetry.StartPoll("queue");
                 messages = await queues.ReceiveAsync(Queue, 10, TimeSpan.FromSeconds(20), stoppingToken);
             }
             catch (Exception e) when (e is not OperationCanceledException)

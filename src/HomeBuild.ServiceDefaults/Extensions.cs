@@ -1,3 +1,5 @@
+using HomeBuild.ServiceDefaults;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
@@ -52,11 +54,31 @@ public static class Extensions
 
     public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        builder.Logging.AddOpenTelemetry(logging =>
+        // One JSON object per line, with the trace ID in its scopes, so a search for a trace finds its log lines.
+        builder.Logging.Configure(o => o.ActivityTrackingOptions = ActivityTrackingOptions.TraceId | ActivityTrackingOptions.SpanId);
+        builder.Logging.AddJsonConsole(o =>
         {
-            logging.IncludeFormattedMessage = true;
-            logging.IncludeScopes = true;
+            o.IncludeScopes = true;
+            o.UseUtcTimestamp = true;
+            o.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
         });
+
+        // The relays query every second, so a deployed copy would log SQL all day. The statements are on the spans.
+        if (!builder.Environment.IsDevelopment())
+        {
+            builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
+        }
+
+        // The Aspire dashboard reads logs over OpenTelemetry. A deployed copy's reach CloudWatch from the console already
+        // (awslogs), and exporting them too would pay for every line twice.
+        if (ExportsLogs(builder))
+        {
+            builder.Logging.AddOpenTelemetry(logging =>
+            {
+                logging.IncludeFormattedMessage = true;
+                logging.IncludeScopes = true;
+            });
+        }
 
         builder.Services.AddOpenTelemetry()
             .WithMetrics(metrics =>
@@ -68,7 +90,8 @@ public static class Extensions
             })
             .WithTracing(tracing =>
             {
-                tracing.AddSource(builder.Environment.ApplicationName)
+                tracing.SetSampler(QuietPolls.WithRatio(builder.Configuration.GetValue("Telemetry:SampleRatio", 1.0)))
+                    .AddSource(builder.Environment.ApplicationName)
                     .AddSource("Npgsql") // Npgsql's own ActivitySource, so SQL statements appear in the trace
                     .AddSource("HomeBuild.*") // Every module's own, by pattern: a source nobody registers is dropped without a warning
                     .AddAspNetCoreInstrumentation(tracing =>
@@ -87,13 +110,22 @@ public static class Extensions
         return builder;
     }
 
+    private static bool ExportsLogs(IHostApplicationBuilder builder) => builder.Configuration.GetValue("Telemetry:ExportLogs", true);
+
     private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
 
-        if (useOtlpExporter)
+        if (useOtlpExporter && ExportsLogs(builder))
         {
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
+        }
+        else if (useOtlpExporter)
+        {
+            // UseOtlpExporter always exports logs too, even with no OpenTelemetry logging added, so name the other two.
+            builder.Services.AddOpenTelemetry()
+                .WithTracing(tracing => tracing.AddOtlpExporter())
+                .WithMetrics(metrics => metrics.AddOtlpExporter());
         }
 
         // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)

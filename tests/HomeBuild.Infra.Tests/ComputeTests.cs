@@ -80,6 +80,72 @@ public class ComputeTests
         await Assert.That(breaker["Rollback"]!.GetValue<bool>()).IsTrue();
     }
 
+    private static readonly string[] Apps = ["api", "web", "workers"];
+
+    private static JsonObject Task(string app) =>
+        Compute("AWS::ECS::TaskDefinition").Single(t => t["Family"]!.ToJsonString() == $"\"homebuild-staging-{app}\"");
+
+    private static JsonObject Container(string app, string name) =>
+        Task(app)["ContainerDefinitions"]!.AsArray().Single(c => c!["Name"]!.GetValue<string>() == name)!.AsObject();
+
+    private static Dictionary<string, string> Settings(JsonObject container) =>
+        container["Environment"]!.AsArray().Where(e => e!["Value"] is JsonValue)
+            .ToDictionary(e => e!["Name"]!.GetValue<string>(), e => e!["Value"]!.GetValue<string>());
+
+    [Test]
+    public async Task Each_app_has_a_pinned_agent_that_cannot_take_it_down()
+    {
+        foreach (var app in Apps)
+        {
+            var agent = Container(app, "cloudwatch-agent");
+            var otlp = JsonNode.Parse(Settings(agent)["CW_CONFIG_CONTENT"])!["opentelemetry"]!["collect"]!["otlp"]!;
+            using (Assert.Multiple())
+            {
+                await Assert.That(agent["Image"]!.GetValue<string>()).Matches(@"/cloudwatch-agent:1\.\d{6}\.\w+$");
+                await Assert.That(agent["Essential"]!.GetValue<bool>()).IsFalse();
+                await Assert.That(agent["RestartPolicy"]!["Enabled"]!.GetValue<bool>()).IsTrue();
+                await Assert.That(agent["Memory"]!.GetValue<int>()).IsLessThan(int.Parse(Task(app)["Memory"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture));
+                await Assert.That(Container(app, "Main")["Essential"]!.GetValue<bool>()).IsTrue();
+                await Assert.That(Container(app, "Main").ContainsKey("DependsOn")).IsFalse(); // it starts without waiting for the agent
+                // Localhost only: nothing outside the task can send telemetry in the app's name.
+                await Assert.That(otlp["grpc_endpoint"]!.GetValue<string>()).IsEqualTo("127.0.0.1:4317");
+            }
+        }
+    }
+
+    [Test]
+    public async Task Each_app_sends_traces_and_metrics_to_its_agent_and_logs_only_to_awslogs()
+    {
+        foreach (var app in Apps)
+        {
+            var main = Container(app, "Main");
+            var settings = Settings(main);
+            using (Assert.Multiple())
+            {
+                await Assert.That(settings["OTEL_EXPORTER_OTLP_ENDPOINT"]).IsEqualTo("http://localhost:4317");
+                await Assert.That(settings["OTEL_SERVICE_NAME"]).IsEqualTo($"homebuild-staging-{app}");
+                await Assert.That(settings["Telemetry__ExportLogs"]).IsEqualTo("false");
+                await Assert.That(settings["Telemetry__SampleRatio"]).IsEqualTo("1");
+                await Assert.That(main["LogConfiguration"]!["LogDriver"]!.GetValue<string>()).IsEqualTo("awslogs");
+            }
+        }
+    }
+
+    [Test]
+    public async Task Agent_may_send_traces_and_metrics_and_nothing_else()
+    {
+        foreach (var app in Apps)
+        {
+            var policy = Compute("AWS::IAM::Policy").Single(p => p["Roles"]!.ToJsonString().Contains($"{app}TaskRole", StringComparison.Ordinal)
+                && !p["Roles"]!.ToJsonString().Contains("Execution", StringComparison.Ordinal));
+            var everywhere = policy["PolicyDocument"]!["Statement"]!.AsArray()
+                .Where(s => s!["Resource"] is JsonValue r && r.GetValue<string>() == "*")
+                .SelectMany(s => s!["Action"]!.AsArray().Select(a => a!.GetValue<string>()));
+
+            await Assert.That(everywhere).IsEquivalentTo(["xray:PutTraceSegments", "cloudwatch:PutMetricData"]);
+        }
+    }
+
     [Test]
     public async Task Deployed_apps_run_as_Staging_and_get_secrets_from_Secrets_Manager_only()
     {

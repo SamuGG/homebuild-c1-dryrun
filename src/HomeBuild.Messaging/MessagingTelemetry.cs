@@ -22,6 +22,16 @@ public static class MessagingTelemetry
 
     internal static readonly ActivitySource Source = new(SourceName);
 
+    /// <summary>
+    /// One look for work. A root span of its own, whose name tells the sampler (ServiceDefaults' <c>QuietPolls</c>) to drop
+    /// it with everything inside: an idle system would otherwise record a trace of nothing every second.
+    /// </summary>
+    public static Activity? StartPoll(string what)
+    {
+        Activity.Current = null;
+        return Source.StartActivity($"poll {what}");
+    }
+
     /// <summary>A child of the work that wrote the row, which has usually finished long ago.</summary>
     internal static Activity? StartPublish(OutboxMessage message) =>
         StartFrom(message.TraceParent, $"publish {message.Type}", ActivityKind.Producer)
@@ -35,9 +45,12 @@ public static class MessagingTelemetry
         return StartFrom(message.TraceParent, $"process {message.Type}", ActivityKind.Consumer)
             ?.SetTag(MessageIdTag, message.MessageId.ToString())
             .SetTag(MessageTypeTag, message.Type)
-            .SetTag("messaging.destination.name", queue)
+            .SetTag("messaging.destination.name", QueueName(queue))
             .SetTag("homebuild.message.receive_count", message.ReceiveCount);
     }
+
+    /// <summary>On AWS a queue is known by its URL, which holds the account ID; its last segment is the name.</summary>
+    private static string QueueName(string queue) => queue[(queue.LastIndexOf('/') + 1)..];
 
     /// <summary>
     /// Telemetry never decides whether a message is processed: a missing or broken context starts a new trace. Without a
