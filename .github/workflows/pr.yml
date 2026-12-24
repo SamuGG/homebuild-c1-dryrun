@@ -53,6 +53,9 @@ jobs:
           grep " $file\$" checksums.txt | sha256sum -c -
           tar -xzf "$file" betterleaks
           ./betterleaks config check -c .betterleaks.toml
+          # A shallow checkout would pass without reading the history.
+          test "$(git rev-parse --is-shallow-repository)" = false
+          echo "scanning $(git rev-list --count "$HEAD_SHA") commits, $(git rev-list --max-parents=0 "$HEAD_SHA" | cut -c1-7 | paste -sd ' ' -)..${HEAD_SHA:0:7}"
           ./betterleaks git . --revision "$HEAD_SHA" -c .betterleaks.toml \
             --ignore-file .betterleaksignore --no-allow-signatures --redact --no-banner
 
