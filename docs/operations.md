@@ -20,6 +20,7 @@ be paid for twice.
 
 Every problem response has a `traceId` such as `00-<32 characters>-<16 characters>-03`. The 32 characters are the trace ID:
 search for them in Transaction Search. Every log line written during a request holds the same ID.
+The last two digits say whether the trace was kept: `-03` (or `-01`) was, `-02` (or `-00`) wasn't, so only its logs exist.
 
 One trace's log lines across the apps, in Logs Insights (select the `api` and `workers` log groups):
 
@@ -28,6 +29,11 @@ fields @timestamp, @log, LogLevel, Category, Message
 | filter @message like "<trace ID>"
 | sort @timestamp asc
 ```
+
+## Metrics
+
+Metrics sent over OpenTelemetry aren't in `aws cloudwatch list-metrics` or its console lists. Read them in Query Studio with
+PromQL, for example `{"homebuild.outbox.oldest_unpublished.age"}`.
 
 ## Sampling
 

@@ -22,7 +22,7 @@ curl -s -m 20 -w '\n%{http_code}\n' "$API/ready"
 | You see | It means | Go to |
 | --- | --- | --- |
 | 200 and 200 | It's over, or only some requests fail | 3, then watch the alarm |
-| 500, and `/ready` names a check as `Unhealthy` | The API runs and something it needs doesn't answer | 2b |
+| A 500, or no answer at all (`000`), and `/ready` says 503 and names a check as `Unhealthy` | The API runs and something it needs doesn't answer | 2b |
 | 502, 503 or 504 with no JSON | No API task is answering the load balancer | 2a, then 2b |
 
 ## 2. Restore service
@@ -56,7 +56,8 @@ aws ec2 describe-security-group-rules --filters Name=group-id,Values=$DB \
     "IpProtocol=tcp,FromPort=5432,ToPort=5432,UserIdGroupPairs=[{GroupId=$APP,Description=App tasks}]"
   ```
 
-The API reconnects by itself. Give it a minute before restarting anything.
+The API reconnects by itself, within seconds. Give it a minute before restarting anything. ECS replaces its task every couple
+of minutes while the database is away, so "unhealthy" events in 2a are the effect here, not the cause.
 
 ## 3. Find the cause
 
