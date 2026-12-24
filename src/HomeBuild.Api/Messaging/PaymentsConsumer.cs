@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 using HomeBuild.Api.Tenancy;
@@ -45,6 +46,7 @@ internal sealed partial class PaymentsConsumer(IServiceScopeFactory scopes, IQue
 
             foreach (var message in messages)
             {
+                using var span = MessagingTelemetry.StartProcess(message, Queue);
                 try
                 {
                     await HandleAsync(message, stoppingToken);
@@ -52,6 +54,7 @@ internal sealed partial class PaymentsConsumer(IServiceScopeFactory scopes, IQue
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
+                    span?.SetStatus(ActivityStatusCode.Error, e.GetType().Name);
                     HandleFailed(logger, e, message.MessageId);
                 }
             }

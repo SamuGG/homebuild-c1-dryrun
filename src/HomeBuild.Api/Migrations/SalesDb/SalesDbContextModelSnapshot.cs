@@ -17,7 +17,7 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222082622_DropPlotNumber";
+    public override string LastMigrationId => "20261224134153_OutboxTraceParent";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -191,6 +191,11 @@ partial class SalesDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("TenantId")
                     .HasColumnType("uuid")
                     .HasColumnName("tenant_id");
+
+                b.Property<string>("TraceParent")
+                    .HasMaxLength(55)
+                    .HasColumnType("character varying(55)")
+                    .HasColumnName("traceparent");
 
                 b.Property<string>("Type")
                     .IsRequired()

@@ -10,7 +10,7 @@ using HomeBuild.Messaging.Contracts;
 namespace HomeBuild.Messaging;
 
 /// <summary>A received message. <see cref="MessageId"/> is the outbox row's ID (the <c>message_id</c> attribute), not SQS's.</summary>
-public sealed record ReceivedMessage(string ReceiptHandle, Guid MessageId, string Type, string Body, int ReceiveCount);
+public sealed record ReceivedMessage(string ReceiptHandle, Guid MessageId, string Type, string Body, int ReceiveCount, string? TraceParent = null);
 
 /// <summary>The SQS operations a consumer uses, so CI can run consumers on the in-memory bus.</summary>
 public interface IQueueClient
@@ -44,7 +44,8 @@ public sealed class SqsQueueClient(MessagingOptions options) : IQueueClient, IDi
             m.MessageAttributes?.TryGetValue("message_id", out var id) == true && Guid.TryParse(id.StringValue, out var parsed) ? parsed : Guid.Empty,
             m.MessageAttributes?.TryGetValue("type", out var type) == true ? type.StringValue : "",
             m.Body,
-            m.Attributes?.TryGetValue("ApproximateReceiveCount", out var count) == true ? int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) : 1))];
+            m.Attributes?.TryGetValue("ApproximateReceiveCount", out var count) == true ? int.Parse(count, System.Globalization.CultureInfo.InvariantCulture) : 1,
+            m.MessageAttributes?.TryGetValue(MessagingTelemetry.TraceParentAttribute, out var context) == true ? context.StringValue : null))];
     }
 
     public Task DeleteAsync(string queue, string receiptHandle, CancellationToken cancellationToken) =>
@@ -115,14 +116,14 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
     public IReadOnlyCollection<(Guid MessageId, string Type, string Payload)> Published => published;
 
     /// <summary>A message sent straight to a queue with no attributes, as EventBridge Scheduler's SQS target does.</summary>
-    public void Send(string queue, string body) => Queue(queue).Writer.TryWrite(new Envelope(Guid.Empty, "", body, 0));
+    public void Send(string queue, string body) => Queue(queue).Writer.TryWrite(new Envelope(Guid.Empty, "", body, null, 0));
 
-    public Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken)
+    public Task PublishAsync(Guid messageId, string type, string payload, string? traceParent, CancellationToken cancellationToken)
     {
         published.Enqueue((messageId, type, payload));
         foreach (var queue in Routes.GetValueOrDefault(type, []))
         {
-            Queue(queue).Writer.TryWrite(new Envelope(messageId, type, payload, 0));
+            Queue(queue).Writer.TryWrite(new Envelope(messageId, type, payload, traceParent, 0));
         }
 
         return Task.CompletedTask;
@@ -155,7 +156,7 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
             var handle = Guid.NewGuid().ToString();
             envelope = envelope with { ReceiveCount = envelope.ReceiveCount + 1 };
             inFlight[handle] = (queue, envelope);
-            received.Add(new ReceivedMessage(handle, envelope.MessageId, envelope.Type, envelope.Payload, envelope.ReceiveCount));
+            received.Add(new ReceivedMessage(handle, envelope.MessageId, envelope.Type, envelope.Payload, envelope.ReceiveCount, envelope.TraceParent));
         }
 
         return received;
@@ -204,5 +205,5 @@ public sealed class InMemoryMessageBus : IMessagePublisher, IQueueClient
 
     private Channel<Envelope> Queue(string name) => queues.GetOrAdd(name, _ => Channel.CreateUnbounded<Envelope>());
 
-    private sealed record Envelope(Guid MessageId, string Type, string Payload, int ReceiveCount);
+    private sealed record Envelope(Guid MessageId, string Type, string Payload, string? TraceParent, int ReceiveCount);
 }

@@ -73,15 +73,25 @@ The API creates a reservation's schedule after the commit and deletes it after a
 
 Pause the recurring schedules between labs: `aws scheduler update-schedule … --state DISABLED` (an unchanged `cdk deploy` doesn't re-enable them).
 
-## Traces (C11 Lab 6)
+## Traces (C14 Lab 2)
 
-`HomeBuild.Messaging` has an `ActivitySource` (`MessagingTelemetry.SourceName`, registered in ServiceDefaults). Each span
-carries `messaging.message.id` and `homebuild.message.type`.
+A request, the relay's publish and every consumer's work are one trace. The context travels as a W3C `traceparent`:
 
-| Span | Kind | Where its trace stops |
-| --- | --- | --- |
-| `publish {type}` (outbox relay) | Producer | Starts a **new trace**: the relay polls the outbox on its own loop, so the request that wrote the row ended at commit. Child: the SNS `POST`. Nothing is sent onward: SNS and SQS carry no `traceparent`. |
-| `process {type}` (queue consumer) | Consumer | Starts a **new trace** (no parent, `Activity.Current` cleared): the context doesn't cross SNS and SQS. Children: the handler's SQL and any SNS/S3 calls. |
+1. `OutboxMessage.Create` stores the current one in the row's nullable `traceparent` column.
+2. The relay's `publish {type}` span is a child of the stored context, whatever the batch's other rows belong to.
+3. The publish span's own context goes out as the `traceparent` message attribute, next to `message_id` and `type`.
+4. Each consumer's `process {type}` span is a child of that. An outbox row written by the consumer continues the trace.
 
-So a completed milestone is three traces: the staff request (ends at commit), the relay's publish, and each consumer's
-processing. They join only by the message ID tag. C14 carries the context across (message attributes and span links).
+The parent has usually finished long before its child starts: the gap between them is how long the row or the message
+waited. Each span carries `messaging.message.id` and `homebuild.message.type`.
+
+### Where a trace starts afresh
+
+| Where | Why |
+| --- | --- |
+| A message with no `traceparent`, or a broken one | Telemetry never stops a message: it's processed in a new trace. Rows written by a version older than the column have none. |
+| Scheduled work (`homebuild-scheduled`) | EventBridge Scheduler's SQS target can't set message attributes, and the schedule fires days after the request that created it. |
+| The Stripe webhook | Stripe calls us without our context. Paying a deposit is two traces: one ends at Stripe Checkout, the other starts at the webhook. |
+
+The notifications Lambda exports no spans, so a trace shows nothing for it. Its log lines end with `trace {id}`: search
+its log group for the trace ID.

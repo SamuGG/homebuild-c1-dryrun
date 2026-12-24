@@ -104,10 +104,10 @@ public sealed partial class OutboxRelay<TContext> : BackgroundService
                 foreach (var message in batch)
                 {
                     failing = message.Id;
-                    using var span = MessagingTelemetry.StartPublish(message.Id, message.Type);
+                    using var span = MessagingTelemetry.StartPublish(message);
                     try
                     {
-                        await publisher.PublishAsync(message.Id, message.Type, message.Payload, ct);
+                        await publisher.PublishAsync(message.Id, message.Type, message.Payload, span?.Id ?? message.TraceParent, ct);
                     }
                     catch (Exception e) when (e is not OperationCanceledException)
                     {

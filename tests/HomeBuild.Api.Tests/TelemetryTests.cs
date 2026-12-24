@@ -219,7 +219,7 @@ public sealed class TelemetryTests(PostgresFixture postgres)
     {
         public bool Down { get; set; }
 
-        public Task PublishAsync(Guid messageId, string type, string payload, CancellationToken cancellationToken) =>
+        public Task PublishAsync(Guid messageId, string type, string payload, string? traceParent, CancellationToken cancellationToken) =>
             Down ? throw new InvalidOperationException("SNS refused the publish") : Task.CompletedTask;
     }
 

@@ -14,7 +14,9 @@ public sealed class ConsumerTraceTests(WorkerFixture fixture)
     private static readonly Guid Tenant = Guid.Parse("0199a4f0-0000-7000-8003-000000000001");
 
     [Test]
-    public async Task Consumer_span_carries_the_message_type(CancellationToken cancellationToken)
+    [Arguments(null)]
+    [Arguments("nonsense")]
+    public async Task Message_without_context_is_processed_in_a_new_trace(string? traceParent, CancellationToken cancellationToken)
     {
         var spans = new ConcurrentBag<Activity>();
         using var listener = new ActivityListener
@@ -29,7 +31,7 @@ public sealed class ConsumerTraceTests(WorkerFixture fixture)
         var messageId = Guid.CreateVersion7();
         await worker.Bus.PublishAsync(messageId, MessageTypes.DepositPaid, JsonSerializer.Serialize(
             new DepositPaidMessage(Tenant, Guid.CreateVersion7(), Guid.CreateVersion7(), 100_000, "gbp", "cs_test", DateTimeOffset.UtcNow),
-            MessageJson.Options), cancellationToken);
+            MessageJson.Options), traceParent, cancellationToken);
 
         await worker.Consumer.StartAsync(cancellationToken);
         var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
@@ -45,7 +47,7 @@ public sealed class ConsumerTraceTests(WorkerFixture fixture)
         await Assert.That(span).IsNotNull();
         await Assert.That(span!.GetTagItem(MessagingTelemetry.MessageTypeTag)).IsEqualTo(MessageTypes.DepositPaid);
         await Assert.That(span.Kind).IsEqualTo(ActivityKind.Consumer);
-        // The context doesn't cross the queue yet: the consumer's span is the root of its own trace.
         await Assert.That(span.ParentSpanId).IsEqualTo(default(ActivitySpanId));
+        await Assert.That(await worker.CountAsync("contracts")).IsEqualTo(1L);
     }
 }

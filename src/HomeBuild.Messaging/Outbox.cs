@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,9 @@ public sealed class OutboxMessage
 
     public int Attempts { get; set; }
 
+    /// <summary>The W3C <c>traceparent</c> of the work that wrote the row; null when it wasn't traced.</summary>
+    public string? TraceParent { get; init; }
+
     public static OutboxMessage Create<T>(string type, Guid tenantId, T payload, DateTimeOffset occurredAt) => new()
     {
         // Version 7: time-ordered, so the primary key index stays append-only. It becomes the message_id attribute that
@@ -34,6 +38,7 @@ public sealed class OutboxMessage
         Payload = JsonSerializer.Serialize(payload, MessageJson.Options),
         TenantId = tenantId,
         OccurredAt = occurredAt,
+        TraceParent = Activity.Current is { IdFormat: ActivityIdFormat.W3C, Id: var context } ? context : null,
     };
 }
 
@@ -59,6 +64,7 @@ public static class OutboxModel
         o.Property(x => x.Type).HasMaxLength(64);
         o.Property(x => x.Payload).HasColumnType("jsonb");
         // The relay's query: unpublished rows in order. Partial, so published rows (kept 7 days) don't bloat it.
+        o.Property(x => x.TraceParent).HasColumnName("traceparent").HasMaxLength(55);
         o.HasIndex(x => x.OccurredAt).HasFilter("published_at IS NULL").HasDatabaseName("ix_outbox_messages_unpublished");
     });
 }

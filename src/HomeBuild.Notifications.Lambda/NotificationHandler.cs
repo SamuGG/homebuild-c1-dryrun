@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 using Amazon.Lambda.SQSEvents;
@@ -14,24 +15,27 @@ internal interface INotificationStore
 /// The notifications consumer. One object per message at <c>notifications/{tenantId}/units/{unitId}/{messageId}.json</c>:
 /// the message ID as the key makes it idempotent (a duplicate overwrites the same object). Partial batch responses: a failing
 /// message is reported on its own, so its batch-mates aren't processed again.
+/// The function exports no spans: its log lines carry the message's trace ID, so a search for a trace finds them.
 /// </summary>
-internal sealed class NotificationHandler(INotificationStore store)
+internal sealed class NotificationHandler(INotificationStore store, TextWriter log)
 {
     public async Task<SQSBatchResponse> HandleAsync(SQSEvent batch, CancellationToken cancellationToken)
     {
         var failures = new List<SQSBatchResponse.BatchItemFailure>();
         foreach (var record in batch.Records ?? [])
         {
+            var trace = TraceId(record);
             try
             {
                 var notification = Read(record);
                 await store.PutAsync(notification.Key, notification.Json, cancellationToken);
+                await log.WriteLineAsync($"Message {record.MessageId} stored, trace {trace}".AsMemory(), cancellationToken);
             }
 #pragma warning disable CA1031 // Any failure of one message is reported for that message alone; Lambda logs it.
             catch (Exception e)
 #pragma warning restore CA1031
             {
-                Console.Error.WriteLine($"Message {record.MessageId} failed: {e.GetType().Name}: {e.Message}");
+                Console.Error.WriteLine($"Message {record.MessageId} failed, trace {trace}: {e.GetType().Name}: {e.Message}");
                 failures.Add(new SQSBatchResponse.BatchItemFailure { ItemIdentifier = record.MessageId });
             }
         }
@@ -51,6 +55,10 @@ internal sealed class NotificationHandler(INotificationStore store)
         var json = JsonSerializer.Serialize(new Notification(messageId, type, tenantId, unitId, body.RootElement.Clone()), NotificationJson.Default.Notification);
         return ($"notifications/{tenantId}/units/{unitId}/{messageId}.json", json);
     }
+
+    /// <summary>"none" when the message has no context, or a broken one: that never stops a notification.</summary>
+    private static string TraceId(SQSEvent.SQSMessage record) =>
+        ActivityContext.TryParse(Attribute(record, "traceparent"), traceState: null, out var context) ? context.TraceId.ToString() : "none";
 
     private static string? Attribute(SQSEvent.SQSMessage record, string name) =>
         record.MessageAttributes?.TryGetValue(name, out var value) == true ? value.StringValue : null;
