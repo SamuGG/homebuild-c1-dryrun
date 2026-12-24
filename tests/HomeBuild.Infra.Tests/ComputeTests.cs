@@ -109,6 +109,8 @@ public class ComputeTests
             using (Assert.Multiple())
             {
                 await Assert.That(agent["Image"]!.GetValue<string>()).Matches(@"/cloudwatch-agent:1\.\d{6}\.\w+$");
+                // 1.300070 is the first with an opentelemetry section; an older one ignores its configuration.
+                await Assert.That(int.Parse(agent["Image"]!.GetValue<string>().Split(':')[^1].Split('.')[1], System.Globalization.CultureInfo.InvariantCulture)).IsGreaterThanOrEqualTo(300070);
                 await Assert.That(agent["Essential"]!.GetValue<bool>()).IsFalse();
                 await Assert.That(agent["RestartPolicy"]!["Enabled"]!.GetValue<bool>()).IsTrue();
                 await Assert.That(agent["Memory"]!.GetValue<int>()).IsLessThan(int.Parse(Task(app)["Memory"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture));

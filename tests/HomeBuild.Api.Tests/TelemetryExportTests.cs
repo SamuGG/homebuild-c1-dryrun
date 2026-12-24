@@ -8,6 +8,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Console;
+using Microsoft.Extensions.Options;
 
 namespace HomeBuild.Api.Tests;
 
@@ -50,6 +53,50 @@ public sealed partial class TelemetryExportTests
         await Assert.That(received).Contains("traces");
         await Assert.That(received).Contains("metrics");
         await Assert.That(received.Contains("logs")).IsEqualTo(exportLogs);
+    }
+
+    [Test]
+    public async Task A_console_line_written_during_a_trace_carries_its_ID()
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+        builder.ConfigureOpenTelemetry();
+        builder.Services.AddSingleton<ILoggerProvider, FormattedLines>();
+        using var host = builder.Build();
+        using var trace = new Activity("work").Start();
+
+        Line(host.Services.GetRequiredService<ILogger<TelemetryExportTests>>());
+
+        var lines = host.Services.GetServices<ILoggerProvider>().OfType<FormattedLines>().Single().Written;
+        await Assert.That(lines.Single()).Contains(trace.TraceId.ToHexString());
+    }
+
+    /// <summary>Formats each line as the console does, with the formatter and scopes the defaults configured.</summary>
+    private sealed class FormattedLines(IEnumerable<ConsoleFormatter> formatters, IOptions<ConsoleLoggerOptions> console)
+        : ILoggerProvider, ILogger, ISupportExternalScope
+    {
+        private IExternalScopeProvider? scopes;
+
+        public ConcurrentQueue<string> Written { get; } = [];
+
+        public void SetScopeProvider(IExternalScopeProvider scopeProvider) => scopes = scopeProvider;
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            using var line = new StringWriter();
+            formatters.Single(f => f.Name == console.Value.FormatterName)
+                .Write(new LogEntry<TState>(logLevel, "test", eventId, state, exception, formatter), scopes, line);
+            Written.Enqueue(line.ToString());
+        }
+
+        public void Dispose()
+        {
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "One line")]
