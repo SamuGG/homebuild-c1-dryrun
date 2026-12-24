@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
+using HomeBuild.ServiceDefaults;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -34,6 +35,22 @@ internal sealed partial class ContractConsumer(IServiceScopeFactory scopes, IQue
     internal async Task<bool> ProcessAsync(ReceivedMessage message, CancellationToken cancellationToken)
     {
         var paid = Validate(message);
+        using var span = ContractsTelemetry.StartIssueContract(paid);
+        try
+        {
+            var issued = await IssueAsync(message, paid, cancellationToken);
+            span?.SetTag(HomeBuildTelemetry.Outcome, issued ? "issued" : "duplicate");
+            return issued;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            span.Fail(e);
+            throw;
+        }
+    }
+
+    private async Task<bool> IssueAsync(ReceivedMessage message, DepositPaidMessage paid, CancellationToken cancellationToken)
+    {
         var key = DocumentKey(paid.TenantId, paid.ReservationId);
         await documents.PutAsync(key, ContractPdf(paid), cancellationToken);
 

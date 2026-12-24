@@ -27,6 +27,7 @@ internal static class SalesModule
         services.AddScoped<IReservationQueries, ReservationQueries>();
         services.AddScoped<IReservationConfirmations, ReservationConfirmations>();
         services.AddSingleton<RaceWindow>();
+        services.AddSingleton<SalesTelemetry>();
         // Scoped: works through the scoped SalesDbContext.
         services.AddScoped<ReservationExpiry>();
         // One-time expiry schedules on EventBridge Scheduler when Scheduling:QueueArn is set, otherwise in memory.

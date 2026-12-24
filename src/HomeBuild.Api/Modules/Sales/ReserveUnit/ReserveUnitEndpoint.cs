@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 using HomeBuild.Api.Idempotency;
 using HomeBuild.Api.Modules.Catalogue;
 using HomeBuild.Domain;
+using HomeBuild.ServiceDefaults;
 
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -29,7 +30,8 @@ internal static class ReserveUnitEndpoint
 
     static async Task<Results<Created<ReservationResponse>, NotFound, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>, ValidationProblem>>
         Reserve(UnitId unitId, ReserveRequest request, SalesDbContext db, ICatalogueQueries catalogue,
-                ReservationPolicy policy, ReservationScheduling schedules, HomeBuild.Api.Tenancy.TenantContext tenant, IServiceProvider services, ILoggerFactory loggers, HttpContext http, CancellationToken cancellationToken)
+                ReservationPolicy policy, ReservationScheduling schedules, HomeBuild.Api.Tenancy.TenantContext tenant, SalesTelemetry telemetry,
+                IServiceProvider services, ILoggerFactory loggers, HttpContext http, CancellationToken cancellationToken)
     {
         // A buyer always reserves for their own sub and may not name a buyer; a sales agent must name one.
         var forOthers = http.User.IsInRole(Roles.SalesAgent);
@@ -60,12 +62,42 @@ internal static class ReserveUnitEndpoint
 
         var logger = loggers.CreateLogger("HomeBuild.Api.Reservations");
         var deposit = new Money(request.Deposit, request.Currency);
-        // Sales reserves against its own copy of the unit (sales.units).
-        if (await db.Units.FindAsync([unitId], cancellationToken) is not { } unit)
+        using var span = SalesTelemetry.StartReserve(unitId, tenant.TenantId);
+        ReserveResult result;
+        try
         {
-            return TypedResults.NotFound();
+            // Sales reserves against its own copy of the unit (sales.units).
+            if (await db.Units.FindAsync([unitId], cancellationToken) is not { } unit)
+            {
+                span?.SetTag(HomeBuildTelemetry.Outcome, "not_found");
+                return TypedResults.NotFound();
+            }
+
+            result = await ReserveAsync(unit, buyer, deposit, db, catalogue, policy, services, cancellationToken);
+            if (result is Reserved held && tenant.TenantId is { } tenantId)
+            {
+                // After the commit, never inside it. Best-effort: nightly reconciliation catches a schedule never created.
+                await schedules.ScheduleExpiryAsync(tenantId, held.Reservation.Id, held.Reservation.ExpiresAt, cancellationToken);
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            span.Fail(e);
+            throw;
         }
 
+        telemetry.Reserved(span, result);
+        return result switch
+        {
+            Reserved r => Created(logger, http, unitId, r),
+            UnitUnavailable u => Conflict(logger, http, u, deposit),
+            DepositRejected d => Unprocessable(logger, http, unitId, d),
+        };
+    }
+
+    private static async Task<ReserveResult> ReserveAsync(Unit unit, BuyerId buyer, Money deposit, SalesDbContext db, ICatalogueQueries catalogue,
+        ReservationPolicy policy, IServiceProvider services, CancellationToken cancellationToken)
+    {
         // The key comes from data, so it can't be an attribute's compile-time constant ([FromKeyedServices]).
         var strategy = services.GetRequiredKeyedService<IMinimumDepositStrategy>(await catalogue.FindDepositStrategyAsync(unit.DevelopmentId, cancellationToken));
         var result = unit.Reserve(buyer, deposit, policy with { MinimumDeposit = strategy.MinimumFor(unit, policy) }, DateTimeOffset.UtcNow);
@@ -84,18 +116,7 @@ internal static class ReserveUnitEndpoint
             }
         }
 
-        if (result is Reserved held && tenant.TenantId is { } tenantId)
-        {
-            // After the commit, never inside it. Best-effort: nightly reconciliation catches a schedule never created.
-            await schedules.ScheduleExpiryAsync(tenantId, held.Reservation.Id, held.Reservation.ExpiresAt, cancellationToken);
-        }
-
-        return result switch
-        {
-            Reserved r => Created(logger, http, unit.Id, r),
-            UnitUnavailable u => Conflict(logger, http, u, deposit),
-            DepositRejected d => Unprocessable(logger, http, unit.Id, d),
-        };
+        return result;
     }
 
     private static Created<ReservationResponse> Created(ILogger logger, HttpContext http, UnitId unitId, Reserved r)

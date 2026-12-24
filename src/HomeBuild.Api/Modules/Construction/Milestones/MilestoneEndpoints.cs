@@ -1,5 +1,6 @@
 using HomeBuild.Domain;
 using HomeBuild.Domain.Construction;
+using HomeBuild.ServiceDefaults;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -51,21 +52,35 @@ internal static class MilestoneEndpoints
 
     static async Task<Results<Ok<MilestoneResponse>, NotFound, ForbidHttpResult, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>>> Complete(
         UnitId unitId, Milestone milestone, CompleteMilestoneRequest request, ConstructionDbContext db, TimeProvider clock,
-        IAuthorizationService authorization, HttpContext http, CancellationToken cancellationToken)
+        IAuthorizationService authorization, HomeBuild.Api.Tenancy.TenantContext tenant, HttpContext http, CancellationToken cancellationToken)
     {
-        if (await db.BuildProgress.SingleOrDefaultAsync(b => b.UnitId == unitId, cancellationToken) is not { } progress)
+        using var span = ConstructionTelemetry.StartCompleteMilestone(unitId, milestone, tenant.TenantId);
+        try
         {
-            return TypedResults.NotFound();
-        }
+            if (await db.BuildProgress.SingleOrDefaultAsync(b => b.UnitId == unitId, cancellationToken) is not { } progress)
+            {
+                span?.SetTag(HomeBuildTelemetry.Outcome, "not_found");
+                return TypedResults.NotFound();
+            }
 
-        // The development comes from the stored aggregate, never from the request.
-        if (!(await authorization.AuthorizeAsync(http.User, new Site(progress.DevelopmentId), SiteOperations.ChangeMilestone)).Succeeded)
+            // The development comes from the stored aggregate, never from the request.
+            if (!(await authorization.AuthorizeAsync(http.User, new Site(progress.DevelopmentId), SiteOperations.ChangeMilestone)).Succeeded)
+            {
+                span?.SetTag(HomeBuildTelemetry.Outcome, "forbidden");
+                return TypedResults.Forbid();
+            }
+
+            var old = progress[milestone].CompletedAt;
+            var result = progress.Complete(milestone, Actor(http), request.CompletedAt ?? clock.GetUtcNow());
+            var response = await SaveAsync(db, progress, old, result, "complete", http, clock, cancellationToken);
+            span?.SetTag(HomeBuildTelemetry.Outcome, ConstructionTelemetry.OutcomeOf(result));
+            return response;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
         {
-            return TypedResults.Forbid();
+            span.Fail(e);
+            throw;
         }
-
-        var old = progress[milestone].CompletedAt;
-        return await SaveAsync(db, progress, old, progress.Complete(milestone, Actor(http), request.CompletedAt ?? clock.GetUtcNow()), "complete", http, clock, cancellationToken);
     }
 
     static async Task<Results<Ok<MilestoneResponse>, NotFound, ForbidHttpResult, Conflict<ProblemDetails>, UnprocessableEntity<ProblemDetails>>> Correct(
