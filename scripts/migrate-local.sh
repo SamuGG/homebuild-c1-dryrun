@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 out=artifacts/local-bundles
 mkdir -p "$out"
 dotnet tool restore >/dev/null
+# The design-time factories require it, to build a bundle and to run one.
+export HOMEBUILD_MIGRATIONS_CONNECTION="$OWNER_CONNECTION"
 export HomeBuildLocalBundle=true # no lock-file writes from these runtime-specific builds (Directory.Build.props)
 
 bundle() { # project context

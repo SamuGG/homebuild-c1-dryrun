@@ -9,6 +9,8 @@ concurrency:
 jobs:
   pipeline:
     uses: ./.github/workflows/build.yml
+    secrets:
+      AWS_POLICY_VALIDATION_ROLE_ARN: ${{ secrets.AWS_POLICY_VALIDATION_ROLE_ARN }}
     permissions:
       contents: read
       id-token: write # the infra job's policy-validation role
@@ -30,13 +32,40 @@ jobs:
           allow-licenses: >-
             MIT, MIT-0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, ISC, BlueOak-1.0.0, PostgreSQL, MS-PL,
             Python-2.0, CC-BY-4.0, CC0-1.0, Unlicense
-  # The ruleset requires one check named build: it passes only if the pipeline and the dependency review passed. A skipped or
+  # The PR's commits and the whole history behind them, as the local hook does.
+  secrets:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: betterleaks
+        env:
+          BETTERLEAKS_VERSION: 2.0.3
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          file="betterleaks_${BETTERLEAKS_VERSION}_linux_arm64.tar.gz"
+          base="https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}"
+          curl -sSfLO "$base/$file" -O "$base/checksums.txt"
+          grep " $file\$" checksums.txt | sha256sum -c -
+          tar -xzf "$file" betterleaks
+          ./betterleaks config check -c .betterleaks.toml
+          # A shallow checkout would pass without reading the history.
+          test "$(git rev-parse --is-shallow-repository)" = false
+          echo "scanning $(git rev-list --count "$HEAD_SHA") commits, $(git rev-list --max-parents=0 "$HEAD_SHA" | cut -c1-7 | paste -sd ' ' -)..${HEAD_SHA:0:7}"
+          ./betterleaks git . --revision "$HEAD_SHA" -c .betterleaks.toml \
+            --ignore-file .betterleaksignore --no-allow-signatures --redact --no-banner
+
+  # The ruleset requires one check named build: it passes only if every job it needs passed. A skipped or
   # cancelled job fails it, so no filter can quietly leave a required check unreported.
   build:
-    needs: [pipeline, dependency-review]
+    needs: [pipeline, dependency-review, secrets]
     if: always()
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 2
     permissions: {}
     steps:
-      - run: test "${{ needs.pipeline.result }} ${{ needs.dependency-review.result }}" = "success success"
+      - run: test "${{ needs.pipeline.result }} ${{ needs.dependency-review.result }} ${{ needs.secrets.result }}" = "success success success"

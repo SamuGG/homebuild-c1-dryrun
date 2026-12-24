@@ -84,7 +84,7 @@ public sealed class FloorPlanUploadTests(PostgresFixture postgres)
     public async Task Key_for_other_tenant_is_refused_by_API(CancellationToken cancellationToken)
     {
         // Storage "configured" with values that are never used: the key check comes first.
-        await using var api = await postgres.NewApiAsync(b => b.UseSetting("Storage:BucketName", "not-used").UseSetting("Storage:UploadRoleArn", "arn:aws:iam::000000000000:role/not-used"));
+        await using var api = await postgres.NewApiAsync(b => b.UseSetting("Storage:BucketName", "not-used").UseSetting("Storage:UploadRoleArn", "arn:aws:iam::111122223333:role/not-used"));
         using var admin = api.CreateClient();
         admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Access("admin"));
         var otherTenant = Guid.Parse("0199a4f0-0000-7000-8004-000000000001");

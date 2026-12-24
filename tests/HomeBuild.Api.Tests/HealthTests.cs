@@ -15,10 +15,10 @@ namespace HomeBuild.Api.Tests;
 public sealed class HealthTests(PostgresFixture fixture)
 {
     // Nothing listens on port 1: connections are refused at once.
-    private const string Nowhere = "Host=127.0.0.1;Port=1;Database=homebuild;Username=homebuild_app;Password=unused;Timeout=1";
+    private const string Nowhere = "Host=127.0.0.1;Port=1;Database=homebuild;Username=homebuild_app;Timeout=1";
 
     // A non-routable address: a connection attempt hangs until its own timeout (Npgsql's, 15 s here).
-    private const string BlackHole = "Host=10.255.255.1;Port=5432;Database=homebuild;Username=homebuild_app;Password=unused;Timeout=15";
+    private const string BlackHole = "Host=10.255.255.1;Port=5432;Database=homebuild;Username=homebuild_app;Timeout=15";
 
     private static ApiFactory Api(string connectionString) => new(connectionString, connectionString, b => b
         .UseSetting("Health:Delay", "00:00:00")

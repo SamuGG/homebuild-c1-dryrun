@@ -32,6 +32,8 @@ foreach (var name in order)
     using var bundle = Process.Start(new ProcessStartInfo(Path.Combine(bundles, $"{name}-bundle"))
     {
         ArgumentList = { "--connection", owner },
+        // The API's design-time factories require it before --connection takes over.
+        Environment = { ["HOMEBUILD_MIGRATIONS_CONNECTION"] = owner },
     }) ?? throw new InvalidOperationException($"{name}-bundle didn't start");
     await bundle.WaitForExitAsync();
     if (bundle.ExitCode != 0)

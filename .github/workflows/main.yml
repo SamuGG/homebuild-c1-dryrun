@@ -15,6 +15,8 @@ jobs:
     with:
       e2e: true
       publish: true
+    secrets:
+      AWS_POLICY_VALIDATION_ROLE_ARN: ${{ secrets.AWS_POLICY_VALIDATION_ROLE_ARN }}
     permissions:
       contents: read
       id-token: write # the infra job's policy-validation role
@@ -36,7 +38,7 @@ jobs:
           cache-name: solution
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: images-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
       # push-images.sh builds the bundles from the projects' restored assets, which a fresh runner doesn't have.
@@ -72,7 +74,7 @@ jobs:
       - uses: ./.github/actions/deploy-setup
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: deploy-staging-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Verify provenance and scans
@@ -100,7 +102,7 @@ jobs:
           node: true
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: staging-tests-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
       - run: dotnet build tests/HomeBuild.E2E.Tests -c Release
@@ -150,7 +152,7 @@ jobs:
       - uses: ./.github/actions/deploy-setup
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: production-plan-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
       - working-directory: infra
@@ -180,7 +182,7 @@ jobs:
       - uses: ./.github/actions/deploy-setup
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: deploy-production-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Verify provenance and scans

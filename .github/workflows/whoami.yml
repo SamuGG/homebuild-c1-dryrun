@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           role-session-name: whoami-${{ github.run_id }}
           aws-region: eu-west-2
       - run: aws sts get-caller-identity --query Arn --output text
@@ -31,7 +31,7 @@ jobs:
         continue-on-error: true
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ format('{0}production', vars.AWS_DEPLOY_ROLE_ARN_PREFIX) }}
+          role-to-assume: ${{ format('{0}production', secrets.AWS_DEPLOY_ROLE_ARN_PREFIX) }}
           aws-region: eu-west-2
       - run: test "${{ steps.assume.outcome }}" = failure
 
@@ -45,6 +45,6 @@ jobs:
         continue-on-error: true
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ format('{0}staging', vars.AWS_DEPLOY_ROLE_ARN_PREFIX) }}
+          role-to-assume: ${{ format('{0}staging', secrets.AWS_DEPLOY_ROLE_ARN_PREFIX) }}
           aws-region: eu-west-2
       - run: test "${{ steps.assume.outcome }}" = failure

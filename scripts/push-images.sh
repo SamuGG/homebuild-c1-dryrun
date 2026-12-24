@@ -14,6 +14,9 @@ aws ecr get-login-password --region "$REGION" | docker login --username AWS --pa
 export HomeBuildLocalBundle=true # runtime-specific restores keep their lock files under obj/ (Directory.Build.props)
 dotnet tool restore >/dev/null
 
+# The design-time factories require it; building a bundle never connects.
+export HOMEBUILD_MIGRATIONS_CONNECTION="Host=unused"
+
 out=src/HomeBuild.Migrations/bundles
 mkdir -p "$out"
 bundle() { # project context

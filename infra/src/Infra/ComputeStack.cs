@@ -483,7 +483,7 @@ public sealed class ComputeStack : Stack
             + "per web ACL and rule for an environment that lives for a session.");
         Guardrails.Acknowledge(distribution, "CFR3", "No access logs: the API logs every request itself, with traces.");
         Guardrails.Acknowledge(distribution, "CFR4", "The default *.cloudfront.net certificate can't set a minimum TLS version; a "
-            + "custom domain and certificate would (ADR-0020).");
+            + "custom domain and certificate would (ADR-0019).");
         Guardrails.Acknowledge(check.Role!, "IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]",
             "The release check writes its own logs only.");
         Guardrails.Acknowledge(check.Role!, "IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole]",

@@ -25,7 +25,7 @@ POOL_ID=$(aws cloudformation describe-stacks --stack-name "$STACK" --region "$RE
   --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" --output text)
 
 # 14+ characters with upper, lower, digit and symbol, as the pool's policy requires.
-password() { printf '%s%s' "$(openssl rand -base64 18 | tr -d '/+=')" 'aA1!'; }
+new_password() { printf '%s%s' "$(openssl rand -base64 18 | tr -d '/+=')" 'aA1!'; }
 
 MEMBERSHIPS=""
 umask 077
@@ -37,15 +37,15 @@ for tenant in "${TENANTS[@]}"; do
       # Re-runnable: an existing user keeps its password; only the membership is (re)written.
       echo "exists  $email"
     else
-    pw=$(password)
+    password=$(new_password)
     aws cognito-idp admin-create-user --region "$REGION" --user-pool-id "$POOL_ID" --username "$email" \
       --user-attributes Name=email,Value="$email" Name=email_verified,Value=true \
       --message-action SUPPRESS >/dev/null
     aws cognito-idp admin-set-user-password --region "$REGION" --user-pool-id "$POOL_ID" --username "$email" \
-      --password "$pw" --permanent
+      --password "$password" --permanent
     aws cognito-idp admin-add-user-to-group --region "$REGION" --user-pool-id "$POOL_ID" --username "$email" \
       --group-name "$role"
-    printf '%s %s %s %s\n' "$tenant" "$role" "$email" "$pw" >> "$USERS_FILE"
+    printf '%s %s %s %s\n' "$tenant" "$role" "$email" "$password" >> "$USERS_FILE"
     echo "created $email ($role, tenant $tenant)"
     fi
     sub=$(aws cognito-idp admin-get-user --region "$REGION" --user-pool-id "$POOL_ID" --username "$email" \

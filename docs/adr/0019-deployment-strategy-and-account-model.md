@@ -1,4 +1,4 @@
-# ADR-0020: Deployment strategy per service, and the production account model
+# ADR-0019: Deployment strategy per service, and the production account model
 
 Status: accepted (C13 Lab 5, 2026-12-22)
 

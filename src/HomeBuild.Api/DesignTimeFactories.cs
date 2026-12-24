@@ -8,12 +8,14 @@ namespace HomeBuild.Api;
 
 /// <summary>
 /// Lets <c>dotnet ef</c> (migrations, bundles, scripts) build each context without starting the web host.
-/// The connection comes from <c>HOMEBUILD_MIGRATIONS_CONNECTION</c> when a command needs one; a bundle takes <c>--connection</c>.
+/// The connection comes from <c>HOMEBUILD_MIGRATIONS_CONNECTION</c>. EF Core calls these for every command and when a bundle
+/// runs, so the variable must be set even where <c>--connection</c> then replaces it.
 /// </summary>
 internal static class DesignTime
 {
     public static string Connection =>
-        Environment.GetEnvironmentVariable("HOMEBUILD_MIGRATIONS_CONNECTION") ?? "Host=localhost;Database=homebuild;Username=homebuild;Password=homebuild";
+        Environment.GetEnvironmentVariable("HOMEBUILD_MIGRATIONS_CONNECTION")
+        ?? throw new InvalidOperationException("HOMEBUILD_MIGRATIONS_CONNECTION is not set: give it the database owner's connection string.");
 }
 
 internal sealed class CatalogueDbContextFactory : IDesignTimeDbContextFactory<CatalogueDbContext>
