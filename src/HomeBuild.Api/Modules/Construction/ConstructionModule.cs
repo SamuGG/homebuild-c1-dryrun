@@ -20,9 +20,9 @@ internal static class ConstructionModule
             .UseNpgsql(configuration.GetConnectionString("HomeBuild"), npgsql => npgsql.EnableRetryOnFailure().MigrationsHistoryTable("__ef_migrations_history", "construction"))
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<HomeBuild.Payments.Infrastructure.TrackOpenTransactions>(), sp.GetRequiredService<TenantTransactionInterceptor>(), sp.GetRequiredService<TenantCommandInterceptor>(),
-                // MilestoneCompleted goes to other modules' handlers after the transaction commits.
-                sp.GetRequiredService<HomeBuild.Api.Events.DomainEventDispatcher>()));
-        services.AddScoped<HomeBuild.Api.Events.DomainEventDispatcher>();
+                // MilestoneCompleted reaches other modules through the outbox, written in the milestone's own transaction.
+                sp.GetRequiredService<HomeBuild.Api.Events.DomainEventOutbox>()));
+        services.AddSingleton<HomeBuild.Api.Events.DomainEventOutbox>();
         services.AddScoped<IBuildProgressQueries, BuildProgressQueries>();
         services.AddScoped<ISiteQueries, SiteQueries>();
         services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, SiteAccessHandler>();

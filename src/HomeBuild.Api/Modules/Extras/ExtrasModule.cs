@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HomeBuild.Api.Modules.Extras;
 
 /// <summary>
-/// Extras a development offers, opened and closed by milestones. Replaces the in-memory stub and its in-process
-/// handler: Extras now learns progress only from <c>MilestoneCompleted</c> on its own queue.
+/// Extras a development offers, opened and closed by milestones. Extras learns progress only from
+/// <c>MilestoneCompleted</c> on its own queue.
 /// </summary>
 internal static class ExtrasModule
 {

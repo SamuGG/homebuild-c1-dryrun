@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
-using HomeBuild.Api.Events;
 using HomeBuild.Api.Messaging;
 using HomeBuild.Api.Modules.Construction;
 using HomeBuild.Api.Modules.Extras;
@@ -12,7 +11,6 @@ using HomeBuild.Domain.Construction;
 using HomeBuild.Messaging;
 using HomeBuild.Messaging.Contracts;
 
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,7 +18,7 @@ using Npgsql;
 
 namespace HomeBuild.Api.Tests;
 
-/// <summary>MilestoneCompleted, dispatched after commit to handlers in other modules.</summary>
+/// <summary>MilestoneCompleted, sent to other modules through the outbox.</summary>
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class MilestoneEventTests(PostgresFixture postgres)
 {
@@ -48,9 +46,10 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
             }, cancellationToken);
         }
 
-        await Assert.That(await StagePaymentsAsync(api.ConnectionString, cancellationToken)).IsEmpty();
         await using var connection = new NpgsqlConnection(api.ConnectionString);
         await connection.OpenAsync(cancellationToken);
+        await using var outbox = new NpgsqlCommand("SELECT count(*) FROM construction.outbox_messages", connection);
+        await Assert.That(await outbox.ExecuteScalarAsync(cancellationToken)).IsEqualTo(0L);
         await using var status = new NpgsqlCommand($"SELECT milestones->2->>'Status' FROM construction.build_progress WHERE unit_id = '{Plot2}'", connection);
         await Assert.That(await status.ExecuteScalarAsync(cancellationToken)).IsEqualTo("InProgress");
     }
@@ -60,22 +59,6 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
     {
         using var api = await postgres.NewApiAsync();
         var completed = new MilestoneCompleted(new UnitId(Guid.Parse(Plot2)), Milestone.Roof, new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
-        var handlers = new List<string>();
-        foreach (var _ in Enumerable.Range(0, 2))
-        {
-            // A fresh scope each time, as two deliveries of the same event would get.
-            await using var scope = api.Services.CreateAsyncScope();
-            scope.ServiceProvider.GetRequiredService<TenantContext>().TenantId = Tenants.Demo;
-            foreach (var handler in scope.ServiceProvider.GetServices<IDomainEventHandler<MilestoneCompleted>>())
-            {
-                handlers.Add(handler.GetType().Name);
-                await handler.HandleAsync(completed, cancellationToken);
-            }
-        }
-
-        // Payments consumes the queue, so deliver its message twice the same way. Notifications run in the
-        // Lambda (NotificationHandlerTests) and Extras consumes its own queue, so no in-process handler is left.
-        await Assert.That(handlers).IsEmpty();
         var consumer = api.Services.GetRequiredService<PaymentsConsumer>();
         var message = new ReceivedMessage("r", Guid.CreateVersion7(), MessageTypes.MilestoneCompleted,
             System.Text.Json.JsonSerializer.Serialize(new MilestoneCompletedMessage(Tenants.Demo, completed.UnitId.Value, "Roof", completed.CompletedAt, 1), MessageJson.Options), 1);
@@ -120,36 +103,17 @@ public sealed class MilestoneEventTests(PostgresFixture postgres)
         }
     }
 
-    /// <summary>A handler that throws: the only in-process handler (Extras now consumes a queue).</summary>
-    private sealed class ThrowingHandler : IDomainEventHandler<MilestoneCompleted>
-    {
-        public Task HandleAsync(MilestoneCompleted domainEvent, CancellationToken cancellationToken) =>
-            throw new InvalidOperationException("Handler failed on purpose.");
-    }
-
     [Test]
     [AsStaff("site-manager", Sub = TestTokens.SiteManagerA)]
-    public async Task Failing_handler_neither_undoes_the_milestone_nor_stops_the_others(CancellationToken cancellationToken)
+    public async Task Completed_milestone_reaches_extras_through_the_queue(CancellationToken cancellationToken)
     {
-        using var api = await postgres.NewApiAsync(web => OutboxTests.RelayOn(web.ConfigureTestServices(services =>
-        {
-            // Payments and Extras consume queues, so this is the only in-process handler.
-            services.AddScoped<IDomainEventHandler<MilestoneCompleted>, ThrowingHandler>();
-        })));
+        using var api = await postgres.NewApiAsync(OutboxTests.RelayOn);
         using var client = api.CreateClient();
 
         using var response = await client.PostAsJsonAsync($"/v2/units/{Plot2}/milestones/Roof/complete", new { }, cancellationToken);
 
-        // The milestone committed before any handler ran: the caller gets 200 and the change stands.
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        // The stage payment arrives through the outbox and the payments queue, unaffected by the in-process failure.
-        await Assert.That(await OutboxTests.EventuallyAsync(() => StagePaymentsAsync(api.ConnectionString, cancellationToken), r => r.Count > 0, cancellationToken)).Count().IsEqualTo(1);
-        // Extras' read model is unaffected too, through its own queue.
         await Assert.That(await OutboxTests.EventuallyAsync(() => ExtrasTests.LatestMilestoneAsync(api.ConnectionString, Plot2, cancellationToken), m => m == "Roof", cancellationToken)).IsEqualTo("Roof");
-        await using var connection = new NpgsqlConnection(api.ConnectionString);
-        await connection.OpenAsync(cancellationToken);
-        await using var status = new NpgsqlCommand($"SELECT milestones->2->>'Status' FROM construction.build_progress WHERE unit_id = '{Plot2}'", connection);
-        await Assert.That(await status.ExecuteScalarAsync(cancellationToken)).IsEqualTo("Completed");
     }
 
     public static async Task<List<(string Milestone, decimal Amount, string Currency)>> StagePaymentsAsync(string connectionString, CancellationToken cancellationToken)

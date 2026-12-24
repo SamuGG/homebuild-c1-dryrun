@@ -43,7 +43,7 @@ public sealed class BuildProgress : IHasDomainEvents
 
     public MilestoneProgress this[Milestone milestone] => milestones[(int)milestone];
 
-    /// <summary>What happened since the aggregate was loaded; the dispatcher clears it after collecting.</summary>
+    /// <summary>What happened since the aggregate was loaded; cleared once collected.</summary>
     public IReadOnlyList<IDomainEvent> DomainEvents => events;
 
     public void ClearDomainEvents() => events.Clear();
