@@ -20,6 +20,9 @@ for s in Compute Operations Migrations Data Registry Network Messaging Schedulin
 done
 ```
 
+If Compute ends in `DELETE_FAILED` because a target group is in use, run its destroy again: ECS left a listener rule on the
+blue/green service's other target group. Seen in C13 and C14.
+
 Then list the stacks: `cdk destroy` can fail and still exit 0. It took 32 minutes in C12 Lab 6: Compute about 16 (the load balancer and Express Mode services) and Data about 7 (RDS).
 
 ## What a destroy leaves behind, and how to remove it
@@ -44,7 +47,7 @@ Then list the stacks: `cdk destroy` can fail and still exit 0. It took 32 minute
 | `HomeBuild-CI` (role `homebuild-ci-policy-validation`, tagged `env=staging`) and the GitHub OIDC provider (IAM, global) | CI's Access Analyzer step assumes it on every PR | free |
 | SSM `/homebuild/staging/Payments/SecretKey`, `/homebuild/staging/Payments/WebhookSecret` | Stripe test-mode values put in place by hand; the next staging reuses them | free (Standard tier) |
 | `CDKToolkit` | see below | storage only |
-| CloudWatch Transaction Search: the `aws/spans` log group (7-day retention), the log resource policy `HomeBuildTransactionSearch`, and the X-Ray trace destination `CloudWatchLogs` | An account setting for the Region, not part of a stack: CloudWatch accepts OpenTelemetry traces only while it's on (C14 Lab 3) | per GB of spans; nothing when nothing is sent |
+| CloudWatch Transaction Search: the `aws/spans` log group (7-day retention), `/aws/application-signals/data` (CloudWatch creates it without a retention: set it with `aws logs put-retention-policy --log-group-name /aws/application-signals/data --retention-in-days 7`), the log resource policy `HomeBuildTransactionSearch`, and the X-Ray trace destination `CloudWatchLogs` | An account setting for the Region, not part of a stack: CloudWatch accepts OpenTelemetry traces only while it's on (C14 Lab 3) | per GB of spans; nothing when nothing is sent |
 
 ## Verifying
 
