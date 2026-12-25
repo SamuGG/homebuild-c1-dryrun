@@ -91,3 +91,14 @@ The same load, 8 pages a second for 30 seconds, with the API frozen for five of 
 | Open: pages leave on time | 31 ms | 362 ms | 3,363 ms |
 
 The closed runner stopped sending during the freeze, so it recorded one slow page and missed the 40 visitors who were waiting.
+
+## Where a request spends its time
+
+### The guesses, written on 25 December 2026 before any profile
+
+For one call to a development's units (`GET /v1/developments/{id}/units`, 250 homes, 30 KB), as shares of the API's CPU:
+
+1. **Entity Framework turning rows into tracked objects: 45%.** 250 units with a JSON column and 250 statuses, read only to be
+   copied into the answer, and nothing asks it not to track them.
+2. **Reading rows from PostgreSQL (Npgsql): 25%.** Three queries, one of them with 250 IDs in it.
+3. **Writing JSON: 15%.** 30 KB for each call.
