@@ -114,7 +114,7 @@ A page's first cost is its number of calls: the list makes 11 to show ten number
 | | Kind | CPU | Memory | Where |
 | --- | --- | --- | --- | --- |
 | 1 | Entity Framework: turning rows into tracked objects | 42% | 37% | `ListUnits`: `db.Units.Where(…).ToListAsync()`. The shaper 26%, the JSON column 9%, tracking 7% |
-| 2 | Npgsql: sending queries, reading rows | 19% | 26% | The same query. It reads every column, `search_vector` too, which nothing here uses |
+| 2 | Database: Npgsql sending queries and reading rows | 19% | 26% | The same query. It reads every column, `search_vector` too, which nothing here uses |
 | 3 | Entity Framework: the rest of a query | 16% | 21% | Three queries a call; the third sends 250 IDs back (`UnitAvailability.StatusesAsync`) |
 
 Then buffering rows for `EnableRetryOnFailure` 6%, the runtime 6%, ASP.NET Core 5%, our own code 3%, telemetry 2% and JSON 2%.
@@ -292,3 +292,17 @@ TOOLS=1 perf/run-api.sh
 perf/tools.sh dotnet-counters ps    # must say HomeBuild.Api.dll; without the shared process list a tool finds only itself
 perf/tools.sh dotnet-counters collect -p 1 --counters System.Runtime --duration 00:02:00 --format csv -o /results/gc.csv
 ```
+
+To repeat the table: start each mode, check the start-up line, warm up for two minutes while climbing (45 s at 3 pages/s, 25 s at 10, 20 s at 30,
+15 s at 60, 15 s at 100), then start the counters and the load together. Every run sent 200.0 calls/s and got 200.0 answered, so all were fair.
+
+```bash
+CPUS=2 TOOLS=1 perf/run-api.sh -e DOTNET_gcServer=0                                       # workstation
+CPUS=2 TOOLS=1 perf/run-api.sh -e DOTNET_gcServer=1 -e DOTNET_GCDynamicAdaptationMode=0   # server
+CPUS=2 TOOLS=1 perf/run-api.sh -e DOTNET_gcServer=1                                       # server with DATAS
+docker logs homebuild-perf-api | grep Runtime
+dotnet run -c Release --project tools/LoadRunner -- --rate 100 --seconds 120 --warmup 0
+```
+
+In the CSV, add up `dotnet.gc.collections` for each generation and `dotnet.gc.pause.time`. The memory is the highest that `docker stats` showed.
+**Start-up,** from `docker run` to the first `/alive` answer, asked every 50 ms: 2.4, 2.4 and 2.1 s at 0.5 CPU, then 1.2 to 1.5 s for the first query. At 2 CPUs: 1.0 and 0.6 s.

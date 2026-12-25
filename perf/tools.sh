@@ -5,7 +5,7 @@
 # volume), its processes (to see process 1) and its user (the socket belongs to that user).
 set -euo pipefail
 cd "$(dirname "$0")"
-docker image inspect homebuild-perf-tools >/dev/null 2>&1 || docker build -q -t homebuild-perf-tools -f tools.Dockerfile . >/dev/null
+docker build -q -t homebuild-perf-tools -f tools.Dockerfile . >/dev/null
 mkdir -p results
 tty=(); [ -t 1 ] && tty=(-it)
 exec docker run --rm ${tty[@]+"${tty[@]}"} --pid container:homebuild-perf-api --user "$(docker inspect -f '{{.Config.User}}' homebuild-perf-api)" \
