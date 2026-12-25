@@ -234,8 +234,8 @@ PostgreSQL share this Mac, so treat it as "far more than enough", not as a promi
 ## When threads run out
 
 We planted a call that blocks a pool thread for 200 ms in every request, and ran the API with one CPU (`DOTNET_PROCESSOR_COUNT=1`) at
-18 pages/s. **The sign is latency that explodes while the CPU does nothing.** 117 calls/s × 0.2 s means 23 threads held at any moment,
-and the pool starts with one.
+18 pages/s. **The sign is latency that explodes while the CPU does nothing.** This build had changes A and B but not C, so a page still made
+6.5 calls: 117 calls/s × 0.2 s means 23 threads held at any moment, and the pool starts with one. With C it's 36 calls/s, so about 7.
 
 | 200 ms spent in | p95 | Errors | Threads | Queue | CPU |
 | --- | --- | --- | --- | --- | --- |
@@ -246,8 +246,8 @@ and the pool starts with one.
 
 - **Blocking on a task never recovers.** The timer that would end the wait needs a pool thread too, and they're all waiting. The pool adds
   four a second, but each new one takes a queued request and gets stuck. `Thread.Sleep` ends by itself, so the pool catches up.
-- **A minimum of 100 threads looks like a fix:** p95 239 ms for both at 18 pages/s. At 90 pages/s it collapses as before. It costs
-  memory for each thread, and moves the point where it breaks.
+- **A minimum of 100 threads looks like a fix:** p95 239 ms for both at 18 pages/s. At 90 pages/s it collapses as before: 585 calls/s × 0.2 s
+  needs 117 threads. It costs memory for each thread, and only moves the point where it breaks.
 - **C14's alarms** would see the errors, and so buyers' trouble, but not the cause: CPU is low and no alarm watches threads.
 
 Two commands find it:
@@ -261,7 +261,7 @@ An idle pool thread waits directly under `WorkerThreadStart`. A stuck one has `T
 some work. Look for the first frame of ours that most of them share.
 
 CA1849 now fails the build on `.Result`, `.Wait()` and `Thread.Sleep` in an `async` method. It wouldn't have caught this one: it misses
-`GetAwaiter().GetResult()`, `Task.WaitAll` and a block inside a synchronous helper.
+`GetAwaiter().GetResult()`, `Task.WaitAll`, a block inside a synchronous helper, and everything in a `.razor` file's `@code`.
 
 ## The runtime in a small container
 
