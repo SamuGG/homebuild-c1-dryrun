@@ -1,0 +1,120 @@
+name: staging
+# Called by main.yml as one job, so that one concurrency group covers all three jobs. `images` stays in main.yml: the
+# deploy jobs accept only attestations signed there.
+on:
+  workflow_call:
+    secrets:
+      AWS_DEPLOY_ROLE_ARN:
+        required: true
+      CI_USERS:
+        required: true
+permissions: {}
+env:
+  AWS_REGION: eu-west-2
+jobs:
+  staging:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    environment:
+      name: staging
+      url: ${{ steps.urls.outputs.web }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/deploy-setup
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-staging-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Verify provenance and scans
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/verify-images.sh staging
+      - run: SKIP_PUSH=1 scripts/deploy.sh staging homebuild-dryrun-c13-staging
+      - id: urls
+        run: scripts/stack-urls.sh staging >> "$GITHUB_OUTPUT"
+
+  # Bruno and the journeys against staging, signed in as the CI users (the staging secret holds their users file).
+  staging-tests:
+    needs: staging
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          cache-name: test-E2E
+          node: true
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: staging-tests-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: dotnet build tests/HomeBuild.E2E.Tests -c Release
+      - run: pwsh tests/HomeBuild.E2E.Tests/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
+      - name: Sign the CI users in
+        env:
+          CI_USERS: ${{ secrets.CI_USERS }}
+        run: |
+          users="$RUNNER_TEMP/ci-users"
+          printf '%s\n' "$CI_USERS" > "$users"
+          eval "$(scripts/stack-urls.sh staging | sed 's/^/export URL_/')"
+          HOMEBUILD_E2E=1 HOMEBUILD_E2E_SIGNIN=1 HOMEBUILD_TEST_USERS="$users" HOMEBUILD_WEB_URL="$URL_web" \
+            HOMEBUILD_LOGIN_DOMAIN="$URL_login" HOMEBUILD_DEVTOOLS_CLIENT_ID="$URL_devtools" \
+            dotnet test --project tests/HomeBuild.E2E.Tests -c Release --no-build --treenode-filter "/*/*/SignIn/*"
+          rm "$users"
+          token=$(cat tests/HomeBuild.E2E.Tests/.auth/sales-agent.token)
+          echo "::add-mask::$token"
+          echo "BRUNO_TOKEN=$token" >> "$GITHUB_ENV"
+      - name: Bruno
+        working-directory: api-tests
+        run: |
+          npm ci --no-audit --no-fund
+          eval "$(../scripts/stack-urls.sh staging | sed 's/^/export URL_/')"
+          npx bru run Catalogue Sales V2 Web --env staging --env-var token="$BRUNO_TOKEN" \
+            --env-var baseUrl="$URL_api/v1" --env-var host="$URL_api" --env-var web="$URL_web"
+      # The journeys that need nothing but the web app: the others reset their data through the database owner's
+      # connection (RDS is private) or open the development-only component gallery.
+      - name: Journeys
+        run: |
+          eval "$(scripts/stack-urls.sh staging | sed 's/^/export URL_/')"
+          HOMEBUILD_E2E=1 HOMEBUILD_WEB_URL="$URL_web" dotnet test --project tests/HomeBuild.E2E.Tests -c Release --no-build \
+            --treenode-filter "/*/*/(CatalogueJourney|SignedInJourneys)/(Visitor_browses_to_a_unit_and_sees_its_price|Staff_filters_the_milestone_board)"
+      - if: always()
+        run: rm -rf tests/HomeBuild.E2E.Tests/.auth
+
+  # The IAM changes production's deploy would make, in the run summary before anyone approves it.
+  production-plan:
+    needs: staging-tests
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/deploy-setup
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: production-plan-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+      - working-directory: infra
+        run: |
+          {
+            echo "## Production: IAM changes"
+            echo '```'
+            npx cdk diff -c env=production -c domainPrefix=homebuild-dryrun-c13-production \
+              -c imageTag="$(git rev-parse --short=7 HEAD)" --security-only --exclusively \
+              HomeBuild-production-Migrations HomeBuild-production-Compute 2>&1 | grep -vE "TypeLoadException|^\s*$"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
