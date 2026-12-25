@@ -119,6 +119,10 @@ A page's first cost is its number of calls: the list makes 11 to show ten number
 
 Then buffering rows for `EnableRetryOnFailure` 6%, the runtime 6%, ASP.NET Core 5%, our own code 3%, telemetry 2% and JSON 2%.
 
+By type, the bytes are strings (13%), the parts of search vectors (`WordEntryPos[]`, `List<WordEntryPos>`, `Lexeme[]`: 13%), `Int32[]`
+(4%), tracking entries (`InternalEntityEntry`: 4%) and the units themselves (3%); the rest is hundreds of small types. `dotnet-trace`'s
+own library added them up, because the viewer shows bytes by caller only.
+
 | Guess | Finding | Why it was wrong |
 | --- | --- | --- |
 | Rows to tracked objects: 45% | 42% | About right, for the wrong reason: tracking itself is only 7%; reading each column into an object is the rest |
@@ -145,9 +149,12 @@ perf/run-process.sh    # in one terminal: Release, relay off, port 5090. Ctrl+C 
 dotnet run -c Release --project tools/LoadRunner -- --rate 18 --seconds 180    # in another
 P=$(lsof -tiTCP:5090 -sTCP:LISTEN)
 dotnet dotnet-counters monitor -p $P --counters System.Runtime
-dotnet dotnet-trace collect -p $P --duration 00:00:30 --format speedscope -o cpu.nettrace    # open at speedscope.app
-dotnet dotnet-trace collect -p $P --duration 00:00:15 --profile gc-verbose -o gc.nettrace    # open in the .NET Events Viewer
+dotnet dotnet-trace collect -p $P --duration 00:00:30 --format speedscope -o cpu.nettrace    # open cpu.speedscope.json at speedscope.app
+dotnet dotnet-trace collect -p $P --duration 00:00:15 --profile gc-verbose -o gc.nettrace    # open in the .NET Events Viewer: Tree View, GCAllocationTick, Allocation Size
 ```
+
+In `dotnet-tools.json`, keep `aspire.cli` last: SDK 11.0.101 gives every tool listed after it the command `aspire`, and a clean
+restore fails.
 
 Shares count only pool threads that are running: most threads in the file are asleep. Delete the files afterwards: they're large
 and hold this machine's paths.
@@ -157,3 +164,49 @@ and hold this machine's paths.
 `GET /v1/units/search` has a GIN index on `search_vector`, but as `homebuild_app` PostgreSQL doesn't use it: row-level security must
 filter first, and `ts_match_vq` isn't `LEAKPROOF`. It reads all 2,500 of the builder's homes and tests each. That takes 0.6 ms, so it
 doesn't matter yet. It grows with the builder's catalogue, not with the number of matches.
+
+## One change at a time
+
+### What we expected, written before each change
+
+Half of the pages are the list, so an average page makes 5.5 units calls and allocates 9.4 MB. The knee is at 20 pages a second.
+
+| Change | Expected |
+| --- | --- |
+| A. `ListUnits` reads four columns, not whole tracked homes | A call allocates half as much; CPU per page falls by a third; the knee moves from 20 to 28 |
+| B. `StatusesAsync` reads two columns, untracked | A quarter less memory again; CPU per page falls by a tenth; the knee moves by 3 |
+| C. The list asks once for all the counts, not once for each development | 9 calls fewer on every list page; CPU per page falls by two thirds; the knee doubles |
+| D. The cursor without encryption | Nothing a caller would notice |
+
+### What happened
+
+**In a benchmark** (`perf/bench.sh`, 250 homes). Read the bytes, not the times:
+
+| Read | Allocated | Against today's |
+| --- | --- | --- |
+| Homes: whole and tracked (before) | 1,003 KB | |
+| Homes: whole, untracked | 376 KB | −62% |
+| **Homes: four columns (A)** | **156 KB** | **−84%** |
+| Statuses: whole and tracked (before) | 398 KB | |
+| **Statuses: two columns (B)** | **171 KB** | **−57%** |
+
+All five take 17.5 to 18 ms, and about 14 of those aren't ours: Docker Desktop's port forwarding holds back answers of 16 KB or more.
+On PostgreSQL's own Docker network they take 0.2 ms. Every latency here includes that delay, before and after alike.
+
+**Under load**, three 2-minute runs each at 18 pages/s. The noise is 5 ms of p95 and 1 point of CPU:
+
+| | p95 | CPU | Memory | Highest rate that held | Rate that failed |
+| --- | --- | --- | --- | --- | --- |
+| Before | 68, 67, 72 ms | 43% | 192 MiB | 20 pages/s | 22 |
+| A | 36, 40, 40 ms | 22% | 207 MiB | 40 | 44 |
+| A and B | 37, 38, 37 ms | 19% | 179 MiB | 48 | 52 |
+
+| Change | Decision |
+| --- | --- |
+| A | **Kept.** CPU per page halves and one container serves twice the visitors, for one `Select` |
+| B | **Kept.** p95 doesn't move beyond the noise, but the knee does: 48 pages/s against 40. It's one `Select` too |
+| D | **Rejected before writing it.** Writing and reading a cursor takes 5.3 µs of a 17.6 ms request: 0.03% |
+| Whole homes, untracked | **Rejected.** As simple as A, and it allocates 2.4 times as much |
+
+**The guesses were too low for A** (28 expected, 40 measured): fewer rows held in memory also means that connections go back sooner, and
+running out of connections is what breaks the API. The knee is still a cliff.

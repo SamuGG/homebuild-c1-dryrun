@@ -50,9 +50,9 @@ internal sealed class CatalogueVisitor(HttpClient http, IReadOnlyList<Guid> deve
             status = (int)response.StatusCode;
             error = response.IsSuccessStatusCode ? (HasContent(call, response.Content.Headers.ContentType, body) ? null : "empty") : "status";
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException)
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException)
         {
-            error = e is HttpRequestException { HttpRequestError: var kind } ? kind.ToString() : "timeout";
+            error = e switch { HttpRequestException { HttpRequestError: var kind } => kind.ToString(), JsonException => "not JSON", _ => "timeout" };
         }
 
         var answered = clock.Elapsed;
@@ -72,7 +72,7 @@ internal sealed class CatalogueVisitor(HttpClient http, IReadOnlyList<Guid> deve
         return call switch
         {
             "units" => json.RootElement.GetArrayLength() > 0,
-            "developments" => json.RootElement.GetProperty("items").GetArrayLength() > 0,
+            "developments" => json.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0,
             _ => json.RootElement.TryGetProperty("id", out _),
         };
     }

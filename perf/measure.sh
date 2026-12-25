@@ -46,7 +46,9 @@ if [ "${1:-}" = knee ]; then
   out=$(mktemp)
   for rate in "$@"; do
     echo "== $rate pages/s"
-    run "knee-$rate" "$rate" 60 5 | tee "$out" || true
+    # A pipe runs `run` in a subshell, whose exit wouldn't stop this script: pass on "the API stopped" by hand.
+    set +e; run "knee-$rate" "$rate" 60 5 | tee "$out"; code=${PIPESTATUS[0]}; set -e
+    [ "$code" -ne 2 ] || exit 2
     p95=$(sed -nE 's/.*p95 ([0-9]+) ms, p99.*/\1/p' "$out")
     [ "${p95:-9999}" -lt 2000 ] || { echo "p95 passed two seconds: the knee is below $rate pages/s"; break; }
   done

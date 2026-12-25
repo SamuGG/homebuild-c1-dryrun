@@ -37,13 +37,15 @@ internal sealed class Report
 
     public double SentPerSecond => _samples.Count(s => s.Sent <= _warmup + _measured) / _measured.TotalSeconds;
 
-    public double PagesPerSecond => _samples.Select(s => s.PageNumber).Distinct().Count() / _measured.TotalSeconds;
+    /// <summary>Pages that had their last answer in the measured time: the rate achieved, not the one asked for.</summary>
+    public double PagesPerSecond => _samples.GroupBy(s => s.PageNumber).Count(p => p.Max(s => s.Answered) <= _warmup + _measured) / _measured.TotalSeconds;
 
     /// <summary>From a page's planned time to its last answer.</summary>
     public double PageP95 => Percentiles.Of(_samples.GroupBy(s => s.PageNumber)
         .Select(p => (p.Max(s => s.Answered) - p.Min(s => s.Planned)).TotalMilliseconds), 95);
 
-    public double LatenessP95 => Percentiles.Of(_samples.Select(s => s.Lateness.TotalMilliseconds), 95);
+    /// <summary>Only pages' first calls leave on the timer. The others follow an answer at once, and would hide a late runner.</summary>
+    public double LatenessP95 => Percentiles.Of(_samples.GroupBy(s => s.PageNumber).Select(p => p.MinBy(s => s.Planned)!.Lateness.TotalMilliseconds), 95);
 
     public double LatenessMax => _samples.Count == 0 ? double.NaN : _samples.Max(s => s.Lateness.TotalMilliseconds);
 

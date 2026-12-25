@@ -18,7 +18,7 @@ public sealed record SalesUnit(UnitId UnitId, int PlotNumber, UnitStatus Status)
 internal sealed class UnitAvailability(SalesDbContext db) : IUnitAvailability
 {
     public async Task<IReadOnlyDictionary<UnitId, UnitStatus>> StatusesAsync(IReadOnlyCollection<UnitId> unitIds, CancellationToken cancellationToken) =>
-        await db.Units.Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Status, cancellationToken);
+        await db.Units.Where(u => unitIds.Contains(u.Id)).Select(u => new { u.Id, u.Status }).ToDictionaryAsync(u => u.Id, u => u.Status, cancellationToken);
 
     public async Task<IReadOnlyList<SalesUnit>> InDevelopmentAsync(DevelopmentId developmentId, CancellationToken cancellationToken) =>
         await db.Units.AsNoTracking().Where(u => u.DevelopmentId == developmentId).OrderBy(u => u.PlotNumber)
