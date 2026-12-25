@@ -48,6 +48,8 @@
   <ItemGroup>
     <!-- The tests migrate each test database through the modules' (internal) DbContexts. -->
     <InternalsVisibleTo Include="HomeBuild.Api.Tests" />
+    <!-- The benchmarks measure internal types: the cursor, the queries behind the units list. -->
+    <InternalsVisibleTo Include="HomeBuild.Benchmarks" />
   </ItemGroup>
 
 </Project>

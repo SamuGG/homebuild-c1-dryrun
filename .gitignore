@@ -33,3 +33,6 @@ src/HomeBuild.AppHost/cdk.out/
 
 # Every request of a load run (perf/measure.sh)
 perf/results/
+
+# Benchmark reports
+BenchmarkDotNet.Artifacts/

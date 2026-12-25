@@ -157,3 +157,16 @@ and hold this machine's paths.
 `GET /v1/units/search` has a GIN index on `search_vector`, but as `homebuild_app` PostgreSQL doesn't use it: row-level security must
 filter first, and `ts_match_vq` isn't `LEAKPROOF`. It reads all 2,500 of the builder's homes and tests each. That takes 0.6 ms, so it
 doesn't matter yet. It grows with the builder's catalogue, not with the number of matches.
+
+## One change at a time
+
+### What we expected, written before each change
+
+Half of the pages are the list, so an average page makes 5.5 units calls and allocates 9.4 MB. The knee is at 20 pages a second.
+
+| Change | Expected |
+| --- | --- |
+| A. `ListUnits` reads four columns, not whole tracked homes | A call allocates half as much; CPU per page falls by a third; the knee moves from 20 to 28 |
+| B. `StatusesAsync` reads two columns, untracked | A quarter less memory again; CPU per page falls by a tenth; the knee moves by 3 |
+| C. The list asks once for all the counts, not once for each development | 9 calls fewer on every list page; CPU per page falls by two thirds; the knee doubles |
+| D. The cursor without encryption | Nothing a caller would notice |
