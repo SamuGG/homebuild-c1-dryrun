@@ -1,4 +1,5 @@
 using HomeBuild.Api.Modules.Sales.CancelReservation;
+using HomeBuild.Api.Modules.Sales.CountAvailableUnits;
 using HomeBuild.Api.Modules.Sales.GetDeposit;
 using HomeBuild.Api.Modules.Sales.GetMyProgress;
 using HomeBuild.Api.Modules.Sales.GetReservation;
@@ -47,6 +48,7 @@ internal static class SalesModule
     public static IEndpointRouteBuilder MapSalesModule(this IEndpointRouteBuilder app)
     {
         var sales = app.MapGroup("").WithTags(Name);
+        sales.MapCountAvailableUnits();
         sales.MapReserveUnit();
         sales.MapGetReservation();
         sales.MapCancelReservation();

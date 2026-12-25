@@ -23,6 +23,8 @@ public sealed class LifecycleTests
         public Task<DevelopmentSummary?> GetDevelopmentAsync(Guid id, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<UnitSummary>> ListUnitsAsync(Guid developmentId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyDictionary<Guid, int>> CountAvailableUnitsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     [Test]

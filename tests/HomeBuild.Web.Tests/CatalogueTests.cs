@@ -23,7 +23,7 @@ public sealed class CatalogueTests
     [Test]
     public async Task Development_list_streams(CancellationToken cancellationToken)
     {
-        var catalogue = new FakeCatalogue { HoldUnits = true };
+        var catalogue = new FakeCatalogue { HoldCounts = true };
         await using var web = new WebFactory(catalogue);
         using var client = web.CreateClient();
         var ct = cancellationToken;
@@ -32,7 +32,7 @@ public sealed class CatalogueTests
         await using var body = await response.Content.ReadAsStreamAsync(ct);
         var buffer = new byte[16 * 1024];
         var seen = new StringBuilder();
-        // Read until the list with its placeholder has arrived, while the units call is still held open.
+        // Read until the list with its placeholder has arrived, while the counts are still held open.
         while (!seen.ToString().Contains("counting available homes", StringComparison.Ordinal))
         {
             var read = await body.ReadAsync(buffer, ct).AsTask().WaitAsync(TimeSpan.FromSeconds(10), ct);
@@ -40,10 +40,10 @@ public sealed class CatalogueTests
             seen.Append(Encoding.UTF8.GetString(buffer, 0, read));
         }
 
-        await Assert.That(catalogue.UnitsGate.Task.IsCompleted).IsFalse();
+        await Assert.That(catalogue.CountsGate.Task.IsCompleted).IsFalse();
         await Assert.That(seen.ToString()).DoesNotContain("1 available");
 
-        catalogue.UnitsGate.SetResult();
+        catalogue.CountsGate.SetResult();
         var rest = await new StreamReader(body).ReadToEndAsync(ct);
         await Assert.That(rest).Contains("1 available");
     }
