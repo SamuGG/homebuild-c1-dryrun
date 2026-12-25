@@ -105,6 +105,22 @@ public sealed class LoadRunnerTests
         await Assert.That(report.ExitCode(new Target(TimeSpan.FromMilliseconds(300), ErrorPercent: 1))).IsEqualTo(expected);
     }
 
+    [Test]
+    public async Task Late_pages_and_slow_answers_are_not_averaged_away()
+    {
+        // Each page's first call leaves 100 ms late and twelve more follow on time. The answers take 10 s, so of 100 pages, one a
+        // second, only the first 90 are complete when the measured time ends.
+        var samples = Enumerable.Range(0, 100).SelectMany(page => Enumerable.Range(0, 13).Select(call =>
+        {
+            var planned = TimeSpan.FromSeconds(page) + TimeSpan.FromMilliseconds(call);
+            return new Sample(page, "list", "units", planned, planned + TimeSpan.FromMilliseconds(call == 0 ? 100 : 0), planned + TimeSpan.FromSeconds(10), 200, null);
+        }));
+        var report = new Report(samples, TimeSpan.Zero, TimeSpan.FromSeconds(100));
+
+        await Assert.That(report.LatenessP95).IsEqualTo(100);
+        await Assert.That(report.PagesPerSecond).IsEqualTo(0.90);
+    }
+
     private static async Task<WebApplication> StartServerAsync(RequestDelegate answer)
     {
         var builder = WebApplication.CreateSlimBuilder();

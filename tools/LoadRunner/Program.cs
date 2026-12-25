@@ -23,7 +23,8 @@ for (var i = 0; i < args.Length; i++)
     {
         closed = true;
     }
-    else if (known.Contains(args[i]) && i + 1 < args.Length)
+    else if (known.Contains(args[i]) && i + 1 < args.Length
+        && (args[i] is "--url" or "--tenant" or "--csv" || double.TryParse(args[i + 1], CultureInfo.InvariantCulture, out _)))
     {
         options[args[i]] = args[++i];
     }

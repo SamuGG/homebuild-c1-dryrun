@@ -119,6 +119,10 @@ A page's first cost is its number of calls: the list makes 11 to show ten number
 
 Then buffering rows for `EnableRetryOnFailure` 6%, the runtime 6%, ASP.NET Core 5%, our own code 3%, telemetry 2% and JSON 2%.
 
+By type, the bytes are strings (13%), the parts of search vectors (`WordEntryPos[]`, `List<WordEntryPos>`, `Lexeme[]`: 13%), `Int32[]`
+(4%), tracking entries (`InternalEntityEntry`: 4%) and the units themselves (3%); the rest is hundreds of small types. `dotnet-trace`'s
+own library added them up, because the viewer shows bytes by caller only.
+
 | Guess | Finding | Why it was wrong |
 | --- | --- | --- |
 | Rows to tracked objects: 45% | 42% | About right, for the wrong reason: tracking itself is only 7%; reading each column into an object is the rest |
@@ -145,9 +149,12 @@ perf/run-process.sh    # in one terminal: Release, relay off, port 5090. Ctrl+C 
 dotnet run -c Release --project tools/LoadRunner -- --rate 18 --seconds 180    # in another
 P=$(lsof -tiTCP:5090 -sTCP:LISTEN)
 dotnet dotnet-counters monitor -p $P --counters System.Runtime
-dotnet dotnet-trace collect -p $P --duration 00:00:30 --format speedscope -o cpu.nettrace    # open at speedscope.app
-dotnet dotnet-trace collect -p $P --duration 00:00:15 --profile gc-verbose -o gc.nettrace    # open in the .NET Events Viewer
+dotnet dotnet-trace collect -p $P --duration 00:00:30 --format speedscope -o cpu.nettrace    # open cpu.speedscope.json at speedscope.app
+dotnet dotnet-trace collect -p $P --duration 00:00:15 --profile gc-verbose -o gc.nettrace    # open in the .NET Events Viewer: Tree View, GCAllocationTick, Allocation Size
 ```
+
+In `dotnet-tools.json`, keep `aspire.cli` last: SDK 11.0.101 gives every tool listed after it the command `aspire`, and a clean
+restore fails.
 
 Shares count only pool threads that are running: most threads in the file are asleep. Delete the files afterwards: they're large
 and hold this machine's paths.

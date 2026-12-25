@@ -13,7 +13,7 @@ limits=()
 
 # homebuild_app's password goes from the AppHost's secret store to the API through this script's environment. `-e NAME`
 # without a value keeps it off the command line, so neither `ps` nor this script's output shows it.
-Database__Password=$(dotnet aspire secret get Parameters:app-password 2>/dev/null | tail -1)
+Database__Password=$(dotnet aspire secret get Parameters:app-password 2>/dev/null | tail -1) || true
 [ -n "$Database__Password" ] || { echo "No app-password in the AppHost's secrets" >&2; exit 1; }
 export Database__Password
 
