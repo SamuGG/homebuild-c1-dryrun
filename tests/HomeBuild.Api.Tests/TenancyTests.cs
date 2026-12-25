@@ -65,11 +65,16 @@ public sealed class TenancyTests(PostgresFixture postgres)
         using var own = await b.GetAsync($"/v1/units/{UnitB}", cancellationToken);
         var demoPage = await demo.GetFromJsonAsync<DevelopmentPage>("/v1/developments", cancellationToken);
         var bPage = await b.GetFromJsonAsync<DevelopmentPage>("/v1/developments", cancellationToken);
+        var demoCounts = await demo.GetFromJsonAsync<AvailableCount[]>("/v1/developments/available-units", cancellationToken);
+        var bCounts = await b.GetFromJsonAsync<AvailableCount[]>("/v1/developments/available-units", cancellationToken);
 
         await Assert.That(other.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         await Assert.That(own.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(demoPage!.Items).DoesNotContain(d => d.Id == DevelopmentB);
         await Assert.That(bPage!.Items.Select(d => d.Id)).IsEquivalentTo([DevelopmentB]);
+        await Assert.That(demoCounts!).IsNotEmpty();
+        await Assert.That(demoCounts!).DoesNotContain(c => c.DevelopmentId == DevelopmentB);
+        await Assert.That(bCounts!).IsEquivalentTo([new AvailableCount(DevelopmentB, 1)]);
     }
 
     [Test]
@@ -123,4 +128,6 @@ public sealed class TenancyTests(PostgresFixture postgres)
         await Assert.That(reader.GetString(0)).IsEqualTo("");
         await Assert.That(reader.GetInt64(1)).IsEqualTo(0);
     }
+
+    private sealed record AvailableCount(Guid DevelopmentId, int Available);
 }

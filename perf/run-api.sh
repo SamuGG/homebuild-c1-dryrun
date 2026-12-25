@@ -2,6 +2,7 @@
 # Starts the image we deploy, with staging's limits, against the AppHost's seeded database.
 # Usage: perf/run-api.sh [docker run options…]    CPUS=2 MEMORY=768m perf/run-api.sh -e DOTNET_gcServer=0
 #        CPUS= MEMORY= perf/run-api.sh            no limits
+#        TOOLS=1 perf/run-api.sh                  shares /tmp with perf/tools.sh
 # Build the image first: perf/build-api.sh. The API listens on http://localhost:5090 (PORT).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,6 +11,7 @@ limits=()
 [ -n "${CPUS=0.5}" ] && limits+=(--cpus "$CPUS")
 # The same value for both: with --memory alone Docker lets the container use as much swap again.
 [ -n "${MEMORY=768m}" ] && limits+=(--memory "$MEMORY" --memory-swap "$MEMORY")
+[ -n "${TOOLS:-}" ] && limits+=(-v homebuild-perf-tmp:/tmp)
 
 # homebuild_app's password goes from the AppHost's secret store to the API through this script's environment. `-e NAME`
 # without a value keeps it off the command line, so neither `ps` nor this script's output shows it.
