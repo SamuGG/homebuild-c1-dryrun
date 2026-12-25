@@ -250,3 +250,33 @@ some work. Look for the first frame of ours that most of them share.
 
 CA1849 now fails the build on `.Result`, `.Wait()` and `Thread.Sleep` in an `async` method. It wouldn't have caught this one: it misses
 `GetAwaiter().GetResult()`, `Task.WaitAll` and a block inside a synchronous helper.
+
+## The runtime in a small container
+
+The API's first log line says what it runs with. .NET rounds the CPU limit up, and with one CPU it uses workstation GC whatever the project
+asks for. So staging's 0.5 CPU never ran the server GC that ASP.NET Core sets by default, and there's nothing to compare there.
+
+Each mode ran two minutes at **100 pages/s** (at 18, after the changes above, the API is nearly idle), with 768 MB, on the same image. No errors:
+
+| CPUs | GC | p95 | Memory, most | Gen0, Gen1, Gen2 | Pauses in total |
+| --- | --- | --- | --- | --- | --- |
+| 0.5 | Workstation | 33 ms | 159 MiB | 1023, 454, 2 | 1.33 s |
+| 2 | Workstation | 36 ms | 155 MiB | 1021, 457, 2 | 1.51 s |
+| 2 | Server | 35 ms | 185 MiB | 285, 0, 0 | 0.30 s |
+| 2 | Server, repeated | 36 ms | 189 MiB | 449, 0, 0 | 0.41 s |
+| 2 | Server with DATAS (the default at 2 CPUs) | 36 ms | 200 MiB | 756, 133, 1 | 1.04 s |
+
+Server GC lets Gen0 grow larger before it collects, so it collects less often and pauses less. Nobody notices: even the most pauses are
+1.3% of the time, spread over 1,480 collections of about 1 ms. p95 differs by less than the noise (5 ms).
+
+**Too little memory** (0.5 CPU, 40 s at 100 pages/s): at 256, 192 and 160 MB the API runs as before, with p95 at 35 ms. At 128 MB and at 112 MB it's
+killed during the warm-up. There's no exception in the log, and no slow decline either: the container isn't there any more (exit code 137, out of memory).
+On staging that shows in the stopped ECS task's reason, never in the application's log.
+
+To read the runtime's counters from the deployed image, which has no shell:
+
+```bash
+TOOLS=1 perf/run-api.sh
+perf/tools.sh dotnet-counters ps    # must say HomeBuild.Api.dll; without the shared process list a tool finds only itself
+perf/tools.sh dotnet-counters collect -p 1 --counters System.Runtime --duration 00:02:00 --format csv -o /results/gc.csv
+```

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -7,6 +9,18 @@ namespace HomeBuild.Api.Tests;
 [ClassDataSource<PostgresFixture>(Shared = SharedType.PerTestSession)]
 public sealed class RuntimeReportTests(PostgresFixture postgres)
 {
+    [Test]
+    public async Task The_built_api_asks_for_workstation_gc()
+    {
+        // The API's own file, copied beside the tests: it's what the image runs with.
+        var file = Path.Combine(AppContext.BaseDirectory, "HomeBuild.Api.runtimeconfig.json");
+        using var config = JsonDocument.Parse(await File.ReadAllTextAsync(file));
+
+        var server = config.RootElement.GetProperty("runtimeOptions").GetProperty("configProperties").GetProperty("System.GC.Server").GetBoolean();
+
+        await Assert.That(server).IsFalse(); // ADR-0021
+    }
+
     [Test]
     public async Task Startup_logs_the_runtime_once_and_nothing_else_with_it()
     {
