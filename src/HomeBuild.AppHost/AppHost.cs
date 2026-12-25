@@ -129,7 +129,7 @@ builder.AddDotnetProject("workers", "../HomeBuild.Workers/HomeBuild.Workers.cspr
     .WaitFor(storage).WaitFor(messaging)
     .WaitForCompletion(migrations);
 
-builder.Build().Run();
+await builder.Build().RunAsync();
 
 // The account the CDK CLI passes as CDK_DEFAULT_ACCOUNT: stacks synthesized without it differ from the deployed ones.
 async Task<string> AwsAccountAsync()

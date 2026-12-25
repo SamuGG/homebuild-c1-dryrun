@@ -9,7 +9,7 @@ using NpgsqlTypes;
 // Keeps the fixed rows (the two developments and six units from the migrations) and replaces everything else.
 if (args.Length == 0)
 {
-    Console.Error.WriteLine("Pass the database owner's connection string as the first argument.");
+    await Console.Error.WriteLineAsync("Pass the database owner's connection string as the first argument.");
     return 1;
 }
 

@@ -35,7 +35,8 @@ internal sealed class NotificationHandler(INotificationStore store, TextWriter l
             catch (Exception e)
 #pragma warning restore CA1031
             {
-                Console.Error.WriteLine($"Message {record.MessageId} failed, trace {trace}: {e.GetType().Name}: {e.Message}");
+                // Not the caller's token: a cancelled batch must still say which message failed.
+                await Console.Error.WriteLineAsync($"Message {record.MessageId} failed, trace {trace}: {e.GetType().Name}: {e.Message}".AsMemory(), CancellationToken.None);
                 failures.Add(new SQSBatchResponse.BatchItemFailure { ItemIdentifier = record.MessageId });
             }
         }

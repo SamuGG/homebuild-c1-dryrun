@@ -157,5 +157,5 @@ app.MapStripeWebhook(); // Unversioned, anonymous, signature-checked
 app.MapAftercareClock(); // /dev/clock, Debug builds in Development only (compiled out of Release)
 app.MapDefaultEndpoints(); // /alive and /ready, unversioned (no tenant), anonymous, not rate limited
 
-app.Run();
+await app.RunAsync();
 return 0;

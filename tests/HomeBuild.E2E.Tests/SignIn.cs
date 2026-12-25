@@ -36,7 +36,7 @@ public sealed class SignIn : BrowserTest
     public async Task Save_signed_in_state(string role)
     {
         var file = Environment.GetEnvironmentVariable("HOMEBUILD_TEST_USERS") ?? throw new InvalidOperationException("Set HOMEBUILD_TEST_USERS.");
-        var user = File.ReadLines(file).Select(l => l.Split(' ')).First(p => p.Length == 4 && p[0] == "a" && p[1] == role);
+        var user = (await File.ReadAllLinesAsync(file)).Select(l => l.Split(' ')).First(p => p.Length == 4 && p[0] == "a" && p[1] == role);
 
         var context = await Browser.NewContextAsync();
         var page = await context.NewPageAsync();
@@ -68,7 +68,7 @@ public sealed class SignIn : BrowserTest
         var loginDomain = Environment.GetEnvironmentVariable("HOMEBUILD_LOGIN_DOMAIN") ?? throw new InvalidOperationException("Set HOMEBUILD_LOGIN_DOMAIN.");
         var clientId = Environment.GetEnvironmentVariable("HOMEBUILD_DEVTOOLS_CLIENT_ID") ?? throw new InvalidOperationException("Set HOMEBUILD_DEVTOOLS_CLIENT_ID.");
         // CI's users file has no admin: only scripts/load.sh needs one, run from a machine with the full file.
-        var user = File.ReadLines(file).Select(l => l.Split(' ')).FirstOrDefault(p => p.Length == 4 && p[0] == "a" && p[1] == role);
+        var user = (await File.ReadAllLinesAsync(file)).Select(l => l.Split(' ')).FirstOrDefault(p => p.Length == 4 && p[0] == "a" && p[1] == role);
         Skip.Unless(user is not null, $"No {role} in {file}.");
         const string callback = "http://localhost:8080/callback";
 

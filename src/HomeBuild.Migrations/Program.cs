@@ -38,7 +38,7 @@ foreach (var name in order)
     await bundle.WaitForExitAsync();
     if (bundle.ExitCode != 0)
     {
-        Console.Error.WriteLine($"{name}-bundle failed with exit code {bundle.ExitCode}");
+        await Console.Error.WriteLineAsync($"{name}-bundle failed with exit code {bundle.ExitCode}");
         return 1;
     }
 }
@@ -46,7 +46,7 @@ foreach (var name in order)
 // ALTER ROLE takes no parameters: the password is a literal, so allow only characters that can't end it.
 if (!appPassword.All(char.IsAsciiLetterOrDigit))
 {
-    Console.Error.WriteLine("App__Password must be letters and digits only");
+    await Console.Error.WriteLineAsync("App__Password must be letters and digits only");
     return 1;
 }
 
@@ -71,7 +71,7 @@ if (!string.IsNullOrWhiteSpace(memberships))
         var parts = entry.Split(',');
         if (parts.Length != 3 || !Guid.TryParse(parts[1], out var tenant))
         {
-            Console.Error.WriteLine($"bad membership '{entry}': expected sub,tenant,role");
+            await Console.Error.WriteLineAsync($"bad membership '{entry}': expected sub,tenant,role");
             return 1;
         }
         await using var upsert = new NpgsqlCommand("""

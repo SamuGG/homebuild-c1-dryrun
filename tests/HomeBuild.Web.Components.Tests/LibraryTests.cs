@@ -15,7 +15,7 @@ public sealed class LibraryTests
         await using var ctx = new BunitContext();
         var clicks = 0;
         var cut = ctx.Render<Button>(p => p.Add(b => b.OnClick, () => clicks++).AddChildContent("Go"));
-        cut.Find("button").Click();
+        await cut.Find("button").ClickAsync();
         await Assert.That(clicks).IsEqualTo(1);
 
         cut.Render(p => p.Add(b => b.Disabled, true));
@@ -114,7 +114,7 @@ public sealed class LibraryTests
         await Assert.That(open.Arguments[1]).IsEqualTo(titleId); // the module focuses the title
         await Assert.That(cut.Find("dialog").GetAttribute("aria-labelledby")).IsEqualTo(titleId);
 
-        cut.Find("dialog").TriggerEvent("oncancel", EventArgs.Empty); // what Escape fires on a modal <dialog>
+        await cut.Find("dialog").TriggerEventAsync("oncancel", EventArgs.Empty); // what Escape fires on a modal <dialog>
         await Assert.That(closed).IsEqualTo(1);
     }
 }

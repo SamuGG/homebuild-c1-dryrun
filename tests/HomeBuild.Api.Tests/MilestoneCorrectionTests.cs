@@ -44,8 +44,8 @@ public sealed class MilestoneCorrectionTests(PostgresFixture postgres)
         await Assert.That(reader.GetString(0)).IsEqualTo("correct");
         await Assert.That(reader.GetString(1)).StartsWith("0199a4f0-0000-7000-8008-a");
         await Assert.That(reader.GetString(2)).IsEqualTo("Signed off on the 10th; entered late");
-        await Assert.That(reader.GetFieldValue<DateTimeOffset>(3)).IsEqualTo(new DateTimeOffset(2026, 7, 4, 0, 0, 0, TimeSpan.Zero));
-        await Assert.That(reader.GetFieldValue<DateTimeOffset>(4)).IsEqualTo(corrected);
+        await Assert.That(await reader.GetFieldValueAsync<DateTimeOffset>(3)).IsEqualTo(new DateTimeOffset(2026, 7, 4, 0, 0, 0, TimeSpan.Zero));
+        await Assert.That(await reader.GetFieldValueAsync<DateTimeOffset>(4)).IsEqualTo(corrected);
     }
 
     private sealed record Milestone(string Status, DateTimeOffset? CompletedAt, string? CompletedBy);
