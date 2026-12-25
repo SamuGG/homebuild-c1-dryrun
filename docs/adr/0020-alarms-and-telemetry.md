@@ -1,6 +1,6 @@
 # ADR-0020: What may email a person, and what telemetry production keeps
 
-Status: accepted (C14 Lab 4, 2026-12-24)
+Status: accepted (C14 Lab 4, 2026-12-24; two alarms added in Lab 5, 2026-12-25)
 
 ## Context
 
@@ -16,8 +16,10 @@ Anything else is a chart or a log line.
 | --- | --- | --- |
 | Failed requests, over 5% of a minute's | Yes, when it fires and when it clears | Buyers see errors now. The same alarm rolls back a bad release |
 | A message in a dead-letter queue | Yes, when it fires and when it clears | A buyer is waiting for something that will never happen |
+| A message in a queue for over 90 seconds | Yes, when it fires and when it clears | Something it needs is failing, and nothing has been given up yet |
+| An event unpublished for over a minute | Yes, when it fires and when it clears | What buyers do has no effect, and no request or queue shows it |
 | API latency (p99) | No, it only rolls back a release | One slow minute at low traffic says little about buyers |
-| CPU, memory, task restarts | No | They're causes. If buyers are hurt, one of the first two fires |
+| CPU, memory, task restarts | No | They're causes. If buyers are hurt, one of the first four fires |
 
 **What production keeps:**
 
@@ -29,6 +31,10 @@ Anything else is a chart or a log line.
 
 ## Consequences
 
+- The last two alarms came from the game day (Lab 5): the dead-letter alarm alone took eight minutes, and without a right to
+  publish nothing fired at all.
+- **The outbox alarm is silent when its metric is missing**, for example when the relay is switched off or the agent has
+  stopped. It reads what's reported, and nothing reported looks like nothing waiting.
 - **A quiet outage can go unnoticed.** The error alarm needs 10 requests in a minute. In the test on staging, callers that wait
   for a timeout sent so few that the web app's health check made up most of the count.
 - A request its caller gives up on isn't a 5xx, so the percentage understates a slow failure.

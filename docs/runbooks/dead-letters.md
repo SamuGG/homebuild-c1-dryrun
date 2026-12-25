@@ -71,7 +71,7 @@ aws iam get-role-policy --role-name $ROLE --policy-name "<name>"
 ```
 
 CDK's own policy has `DefaultPolicy` in its name. A deny in any other is the cause: remove it with
-`aws iam delete-role-policy`, and the same two options.
+`aws iam delete-role-policy`, and the same two options. AWS can take about a minute to apply it.
 
 ## 3. Send them back
 
@@ -82,6 +82,10 @@ checks whether it has already acted, and a contract's file is written under the 
 aws sqs start-message-move-task --source-arn "$(arn $QUEUE-dlq)"
 aws sqs list-message-move-tasks --source-arn "$(arn $QUEUE-dlq)" --query "Results[0].[Status,ApproximateNumberOfMessagesMoved]" --output text
 ```
+
+**Then look again three minutes later, and send back what's there.** A message whose fifth attempt failed just before the fix
+stays hidden for 160 seconds, then goes to the dead-letter queue without another try. Meanwhile step 1 prints 0, and it looks
+as if it were over.
 
 ## 4. A message that can never succeed
 
