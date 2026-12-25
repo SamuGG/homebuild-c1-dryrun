@@ -99,10 +99,10 @@
 
     public sealed class ReserveModel
     {
-        [Required, Range(typeof(decimal), "1", "1000000", ErrorMessage = "Enter a deposit between £1 and £1,000,000.")]
+        [Required, Range(1.0, 1_000_000.0, ErrorMessage = "Enter a deposit between £1 and £1,000,000.")]
         public decimal? Deposit { get; set; }
 
-        [Range(typeof(bool), "true", "true", ErrorMessage = "Accept the terms to reserve.")]
+        [AllowedValues(true, ErrorMessage = "Accept the terms to reserve.")]
         public bool AcceptTerms { get; set; }
 
         public Guid IdempotencyKey { get; set; } = Guid.CreateVersion7();
