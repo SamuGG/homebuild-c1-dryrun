@@ -11,6 +11,9 @@ public interface ICatalogueClient
 
     Task<IReadOnlyList<UnitSummary>> ListUnitsAsync(Guid developmentId, CancellationToken cancellationToken);
 
+    /// <summary>Available homes by development; one with none is missing.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountAvailableUnitsAsync(CancellationToken cancellationToken);
+
     Task<UnitDetail?> GetUnitAsync(Guid id, CancellationToken cancellationToken);
 }
 
@@ -25,6 +28,8 @@ internal sealed class CatalogueClient(HttpClient http) : ICatalogueClient
 {
     private sealed record Page<T>(List<T> Items, int Total);
 
+    private sealed record AvailableUnits(Guid DevelopmentId, int Available);
+
     public async Task<IReadOnlyList<DevelopmentSummary>> ListDevelopmentsAsync(CancellationToken cancellationToken) =>
         (await http.GetFromJsonAsync<Page<DevelopmentSummary>>("v1/developments?size=100", cancellationToken))?.Items ?? [];
 
@@ -33,6 +38,9 @@ internal sealed class CatalogueClient(HttpClient http) : ICatalogueClient
 
     public async Task<IReadOnlyList<UnitSummary>> ListUnitsAsync(Guid developmentId, CancellationToken cancellationToken) =>
         await http.GetFromJsonAsync<List<UnitSummary>>($"v1/developments/{developmentId}/units", cancellationToken) ?? [];
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountAvailableUnitsAsync(CancellationToken cancellationToken) =>
+        (await http.GetFromJsonAsync<List<AvailableUnits>>("v1/developments/available-units", cancellationToken) ?? []).ToDictionary(c => c.DevelopmentId, c => c.Available);
 
     public Task<UnitDetail?> GetUnitAsync(Guid id, CancellationToken cancellationToken) =>
         GetOrNullAsync<UnitDetail>($"v1/units/{id}", cancellationToken);

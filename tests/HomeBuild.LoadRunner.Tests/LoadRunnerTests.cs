@@ -54,7 +54,7 @@ public sealed class LoadRunnerTests
         time.Advance(TimeSpan.FromSeconds(1));
         await run;
 
-        var first = visitor.Samples.Where(s => s.Call is not "units").OrderBy(s => s.PageNumber).ToList();
+        var first = visitor.Samples.Where(s => s.Call is not ("units" or "counts")).OrderBy(s => s.PageNumber).ToList();
         using (Assert.Multiple())
         {
             await Assert.That(first).Count().IsEqualTo(10);
@@ -134,7 +134,8 @@ public sealed class LoadRunnerTests
 
     private static HttpClient Client(WebApplication server) => new() { BaseAddress = new Uri(server.Urls.Single()) };
 
-    private static bool IsUnits(HttpContext context) => context.Request.Path.Value!.EndsWith("/units", StringComparison.Ordinal);
+    // The units and the counts are both lists; the other answers are objects.
+    private static bool IsUnits(HttpContext context) => context.Request.Path.Value!.EndsWith("units", StringComparison.Ordinal);
 
     private static Task AnswerAsync(HttpContext context)
     {
@@ -150,7 +151,7 @@ public sealed class LoadRunnerTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(new HttpResponseMessage
             {
-                Content = new StringContent(request.RequestUri!.AbsolutePath.EndsWith("/units", StringComparison.Ordinal) ? Units : Other, System.Text.Encoding.UTF8, "application/json"),
+                Content = new StringContent(request.RequestUri!.AbsolutePath.EndsWith("units", StringComparison.Ordinal) ? Units : Other, System.Text.Encoding.UTF8, "application/json"),
             });
     }
 }

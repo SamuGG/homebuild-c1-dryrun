@@ -1,12 +1,13 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text.Json;
 
 namespace LoadRunner;
 
 /// <summary>
 /// Opens the web app's two catalogue pages as API calls, in the order the pages make them: the list reads the developments,
-/// then every development's units at once (it counts the available homes); a development's page reads the development, then its
+/// then their numbers of available homes; a development's page reads the development, then its
 /// units. Pages alternate, and the development pages go round the builder's developments.
 /// </summary>
 internal sealed class CatalogueVisitor(HttpClient http, IReadOnlyList<Guid> developments, RunClock clock)
@@ -27,7 +28,7 @@ internal sealed class CatalogueVisitor(HttpClient http, IReadOnlyList<Guid> deve
         if (number % 2 == 0)
         {
             var listed = await CallAsync(number, "list", "developments", "v1/developments?size=100", planned);
-            await Task.WhenAll(developments.Select(d => CallAsync(number, "list", "units", $"v1/developments/{d}/units", listed)));
+            await CallAsync(number, "list", "counts", "v1/developments/available-units", listed);
         }
         else
         {
@@ -50,9 +51,9 @@ internal sealed class CatalogueVisitor(HttpClient http, IReadOnlyList<Guid> deve
             status = (int)response.StatusCode;
             error = response.IsSuccessStatusCode ? (HasContent(call, response.Content.Headers.ContentType, body) ? null : "empty") : "status";
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException)
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or SocketException)
         {
-            error = e switch { HttpRequestException { HttpRequestError: var kind } => kind.ToString(), JsonException => "not JSON", _ => "timeout" };
+            error = e switch { HttpRequestException { HttpRequestError: var kind } => kind.ToString(), JsonException => "not JSON", SocketException => "socket", _ => "timeout" };
         }
 
         var answered = clock.Elapsed;
@@ -71,7 +72,7 @@ internal sealed class CatalogueVisitor(HttpClient http, IReadOnlyList<Guid> deve
         using var json = JsonDocument.Parse(body);
         return call switch
         {
-            "units" => json.RootElement.GetArrayLength() > 0,
+            "units" or "counts" => json.RootElement.GetArrayLength() > 0,
             "developments" => json.RootElement.TryGetProperty("items", out var items) && items.GetArrayLength() > 0,
             _ => json.RootElement.TryGetProperty("id", out _),
         };

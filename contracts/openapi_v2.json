@@ -495,6 +495,30 @@
         }
       }
     },
+    "/v2/developments/available-units": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "How many homes are available in each development; one with none is left out",
+        "operationId": "CountAvailableUnits",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AvailableUnitsResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/units/{unitId}/reservations": {
       "post": {
         "tags": [
@@ -2031,6 +2055,27 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "AvailableUnitsResponse": {
+        "required": [
+          "developmentId",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "developmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "available": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
