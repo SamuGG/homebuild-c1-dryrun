@@ -25,6 +25,7 @@ public class OperationsTests
     [Test]
     [Arguments("Compute", "api-5xx-rate", "api-errors.md")]
     [Arguments("Operations", "dead-letters", "dead-letters.md")]
+    [Arguments("Operations", "late-messages", "late-messages.md")]
     public async Task Alarm_emails_when_it_fires_and_when_it_clears_and_names_its_runbook(string stack, string name, string runbook)
     {
         var alarm = Alarm(stack, name);
@@ -62,6 +63,34 @@ public class OperationsTests
         await Assert.That(queues).IsEqualTo(5);
         await Assert.That(MetricNames(alarm).Count).IsEqualTo(queues);
         await Assert.That(Expression(alarm).Split("FILL(").Length - 1).IsEqualTo(queues);
+    }
+
+    [Test]
+    public async Task Late_messages_alarm_fires_long_before_a_message_gives_up()
+    {
+        var alarm = Alarm("Operations", "late-messages");
+
+        await Assert.That(MetricNames(alarm).Distinct()).IsEquivalentTo(["ApproximateAgeOfOldestMessage"]);
+        // The queues with our own consumer; Lambda reads the notifications queue.
+        foreach (var queue in new List<string> { "contracts", "payments", "extras", "scheduled" })
+        {
+            await Assert.That(alarm["Metrics"]!.ToJsonString()).Contains($"\"homebuild-staging-{queue}\"");
+        }
+
+        await Assert.That(alarm["Threshold"]!.GetValue<double>()).IsLessThan(310); // when a message reaches the dead-letter queue
+    }
+
+    [Test]
+    public async Task Late_outbox_alarm_emails_and_reads_its_own_environment_only()
+    {
+        var alarm = Alarm("Operations", "late-outbox");
+        var query = alarm["EvaluationCriteria"]!["PromQLCriteria"]!["Query"]!.GetValue<string>();
+
+        await Assert.That(query).Contains("homebuild.outbox.oldest_unpublished.age");
+        await Assert.That(query).Contains("\"@resource.deployment.environment.name\"=\"staging\"");
+        await Assert.That(alarm["AlarmActions"]!.ToJsonString()).Contains("Alerts");
+        await Assert.That(alarm["OKActions"]!.ToJsonString()).IsEqualTo(alarm["AlarmActions"]!.ToJsonString());
+        await Assert.That(alarm["AlarmDescription"]!.GetValue<string>()).EndsWith("/docs/runbooks/late-messages.md");
     }
 
     [Test]

@@ -8,7 +8,7 @@ Environment variables used below:
 
 ```bash
 export AWS_PROFILE=<profile> AWS_REGION=eu-west-2
-ENV=staging                      # or production
+ENV=staging
 CLUSTER=homebuild-$ENV SERVICE=homebuild-$ENV-api
 ```
 

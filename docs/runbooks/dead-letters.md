@@ -15,10 +15,12 @@ attempts, and nothing tries it again until you do.
 
 ```bash
 export AWS_PROFILE=<profile> AWS_REGION=eu-west-2
-ENV=staging                      # or production
+ENV=staging
 url() { aws sqs get-queue-url --queue-name homebuild-$ENV-$1 --query QueueUrl --output text; }
 arn() { aws sqs get-queue-attributes --queue-url "$(url $1)" --attribute-names QueueArn --query Attributes.QueueArn --output text; }
 ```
+
+For production, set `ENV=production`.
 
 ## 1. Which queue?
 
@@ -31,39 +33,45 @@ for q in contracts payments extras notifications scheduled; do
 done
 ```
 
-Then look at one message without removing it. It's hidden for the ten seconds it names, and comes back:
+Set `QUEUE` to the one that isn't 0, and look at one message without removing it. It's hidden for ten seconds, then comes back:
 
 ```bash
-QUEUE=contracts                  # the one that isn't 0
+QUEUE=contracts
 aws sqs receive-message --queue-url "$(url $QUEUE-dlq)" --visibility-timeout 10 --message-attribute-names All \
   --query "Messages[0].[Body,MessageAttributes.type.StringValue,MessageAttributes.traceparent.StringValue]"
 ```
 
 ## 2. Why did it fail?
 
-The consumer logged every attempt. `contracts` runs in the `workers`; `payments`, `extras` and `scheduled` run in the `api`;
-`notifications` is a Lambda.
+The consumer logged every attempt. Where, and which role it uses, depends on the queue:
+
+| Queue | `LOGS` | `ROLE` |
+| --- | --- | --- |
+| `contracts` | `/ecs/homebuild-$ENV-workers` | `homebuild-$ENV-worker-contracts` |
+| `payments`, `extras`, `scheduled` | `/ecs/homebuild-$ENV-api` | `homebuild-$ENV-api-messaging` |
+| `notifications` | `/aws/lambda/homebuild-$ENV-notifications` | the last part of what this prints, after `role/`: `aws lambda get-function-configuration --function-name homebuild-$ENV-notifications --query Role --output text` |
 
 ```bash
-aws logs filter-log-events --log-group-name /ecs/homebuild-$ENV-workers --start-time $(( ($(date +%s) - 3600) * 1000 )) \
-  --filter-pattern '"Processing message"' --query "events[-3:].message" --output text
-aws logs filter-log-events --log-group-name /ecs/homebuild-$ENV-workers --start-time $(( ($(date +%s) - 3600) * 1000 )) \
-  --filter-pattern '"can never succeed"' --query "events[-3:].message" --output text
+LOGS=/ecs/homebuild-$ENV-workers
+ROLE=homebuild-$ENV-worker-contracts
+aws logs filter-log-events --log-group-name $LOGS --start-time $(( ($(date +%s) - 3600) * 1000 )) \
+  --filter-pattern '?"Processing message" ?"can never succeed" ?"failed, trace"' --query "events[-5:].message" --output text
 ```
 
 | The log says | It means | Do |
 | --- | --- | --- |
-| `Processing message … failed`, with an exception | Something the consumer needs refused or didn't answer | Fix that first (below), then step 3 |
+| `Processing message … failed` (the Lambda: `Message … failed, trace …`), with an exception | Something the consumer needs refused or didn't answer | Fix that first (below), then step 3 |
 | `can never succeed` | The message itself is wrong, and sending it back fails again | Step 4 |
 
 `AccessDenied`: the consumer's role lost a permission. Look for a policy that shouldn't be there:
 
 ```bash
-aws iam list-role-policies --role-name homebuild-$ENV-worker-contracts
-aws iam get-role-policy --role-name homebuild-$ENV-worker-contracts --policy-name <name>
+aws iam list-role-policies --role-name $ROLE
+aws iam get-role-policy --role-name $ROLE --policy-name "<name>"
 ```
 
-CDK's own policy is named `ContractsWorkerRoleDefaultPolicy…`. A deny in any other is the cause: remove it.
+CDK's own policy has `DefaultPolicy` in its name. A deny in any other is the cause: remove it with
+`aws iam delete-role-policy`, and the same two options. AWS can take about a minute to apply it.
 
 ## 3. Send them back
 
@@ -74,6 +82,10 @@ checks whether it has already acted, and a contract's file is written under the 
 aws sqs start-message-move-task --source-arn "$(arn $QUEUE-dlq)"
 aws sqs list-message-move-tasks --source-arn "$(arn $QUEUE-dlq)" --query "Results[0].[Status,ApproximateNumberOfMessagesMoved]" --output text
 ```
+
+**Then look again three minutes later, and send back what's there.** A message whose fifth attempt failed just before the fix
+stays hidden for 160 seconds, then goes to the dead-letter queue without another try. Meanwhile step 1 prints 0, and it looks
+as if it were over.
 
 ## 4. A message that can never succeed
 

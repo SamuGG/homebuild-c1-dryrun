@@ -14,7 +14,7 @@ The tag index keeps deleted resources for hours: user pools, ENIs, VPC endpoints
 Staging is eleven stacks. Dev's five stacks (`HomeBuild-Identity`, `HomeBuild-Storage-C5`, `HomeBuild-Messaging`, `HomeBuild-Scheduling`, `HomeBuild-Notifications`) stay, and so does `HomeBuild-CI`. Destroy in this order, because each stack reads outputs of the ones after it:
 
 ```bash
-C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>) # an array: zsh passes a string as one argument
+C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>)
 for s in Compute Operations Migrations Data Registry Network Messaging Scheduling Notifications Storage Identity; do
   npx cdk destroy HomeBuild-staging-$s -e -f "${C[@]}"
 done

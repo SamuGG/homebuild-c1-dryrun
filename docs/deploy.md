@@ -40,11 +40,14 @@ Production copies the digests that were verified, so moving a tag after the chec
 finished before the pipeline runs: Compute reads their outputs.
 
 ```bash
-C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>) # an array: zsh passes a string as one argument
+C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>)
 npx cdk deploy "${C[@]}" HomeBuild-staging-{Identity,Storage,Messaging,Scheduling,Notifications,Network,Data,Registry} --exclusively
 npx cdk deploy "${C[@]}" HomeBuild-staging-Operations --exclusively \
   --parameters "HomeBuild-staging-Operations:AlertEmail=$HOMEBUILD_ALERT_EMAIL"
 ```
+
+`C` is an array because zsh passes a string as one argument. Production needs its own `Operations` stack too, before its
+first Compute.
 
 `HOMEBUILD_ALERT_EMAIL` is set in your shell or a `*.local` file. It's a `NoEcho` parameter, so the address is in no template,
 diff or job log; later deployments keep the value. Then confirm the subscription from the inbox: until you do, the alarms

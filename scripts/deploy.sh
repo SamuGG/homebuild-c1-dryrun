@@ -23,8 +23,8 @@ step "1/4 build and push images $TAG"
 [ -n "${SKIP_PUSH:-}" ] || scripts/push-images.sh "$ENV"
 
 step "2/4 migration task -> $TAG"
-# Only the summary lines are shown; the grep never fails the pipeline, cdk's own exit code does (pipefail).
-(cd infra && "${CDK[@]}" deploy "HomeBuild-$ENV-Migrations" --exclusively 2>&1 | { grep -iE "✅|❌|Deployment time|failed|error|cannot|denied" || true; })
+# Only the summary lines and errors are shown, without the account ID (CI's logs are public); the grep never fails the pipeline, cdk's own exit code does (pipefail).
+(cd infra && "${CDK[@]}" deploy "HomeBuild-$ENV-Migrations" --exclusively 2>&1 | { grep -iE "✅|❌|Deployment time|failed|error|cannot|denied" | sed -E 's/[0-9]{12}/<account>/g' || true; })
 
 step "3/4 run migrations"
 out() { aws cloudformation describe-stacks --region "$REGION" --stack-name "HomeBuild-$ENV-Migrations" \
@@ -47,5 +47,5 @@ if [ "$code" != 0 ]; then
 fi
 
 step "4/4 deploy Compute -> $TAG"
-(cd infra && "${CDK[@]}" deploy "HomeBuild-$ENV-Compute" --exclusively 2>&1 | { grep -iE "✅|❌|Deployment time|failed|error|cannot|denied" || true; })
+(cd infra && "${CDK[@]}" deploy "HomeBuild-$ENV-Compute" --exclusively 2>&1 | { grep -iE "✅|❌|Deployment time|failed|error|cannot|denied" | sed -E 's/[0-9]{12}/<account>/g' || true; })
 step "deployed $TAG"
