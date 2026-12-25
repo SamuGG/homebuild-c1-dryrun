@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The C14 game day, on staging only: the contract worker loses its permission to write contracts to S3.
 #   scripts/incident.sh start   waits 5 to 15 minutes (random, not shown), then adds an inline deny policy to the worker's role
-#   scripts/incident.sh stop    removes it, and checks that it's gone
+#   scripts/incident.sh stop    removes it, and checks that it's gone (it doesn't end a start that's still waiting: Ctrl-C does)
 #   scripts/incident.sh status  says whether it's there
 # WAIT_SECONDS=0 skips the wait, to test both directions. AWS credentials and AWS_REGION come from the environment.
 set -euo pipefail
@@ -33,7 +33,7 @@ case "$1" in
     check_target
     wait=${WAIT_SECONDS:-$((300 + RANDOM % 601))}
     [[ "$wait" =~ ^[0-9]+$ ]] || { echo "WAIT_SECONDS must be a number" >&2; exit 64; }
-    echo "armed; undo at any time with: scripts/incident.sh stop"
+    echo "armed; to call it off: Ctrl-C here while it waits, then scripts/incident.sh stop"
     sleep "$wait"
     # Only the contracts prefix is named, and a deny beats every allow. The bucket's name isn't needed.
     aws iam put-role-policy --role-name "$ROLE" --policy-name "$POLICY" --policy-document \

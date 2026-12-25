@@ -20,7 +20,7 @@ public sealed class OperationsStack : Stack
 #pragma warning restore CA1711
 {
     // The queues our own consumers retry. Lambda retries the notifications queue by its visibility timeout instead.
-    private static readonly string[] retriedQueues = ["contracts", "payments", "extras"];
+    private static readonly string[] retriedQueues = ["contracts", "payments", "extras", "scheduled"];
 
     public Topic Alerts { get; }
 
@@ -78,8 +78,8 @@ public sealed class OperationsStack : Stack
         });
         Notify(deadLetters, Alerts);
 
-        // A failing message waits 10, 20, 40, 80 and 160 s between its attempts, so it takes over five minutes to give up. Past
-        // 90 s it has failed about four times: buyers are waiting, and nothing has been given up yet.
+        // A failing message is tried five times in 150 s, then stays hidden for 160 s before the dead-letter alarm can see it.
+        // Past 90 s it has failed about four times, and buyers are waiting.
         var ages = retriedQueues.ToDictionary(q => q, q => (IMetric)new Metric(new MetricProps
         {
             Namespace = "AWS/SQS",

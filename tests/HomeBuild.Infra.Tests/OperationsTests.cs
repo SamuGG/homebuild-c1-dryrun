@@ -71,7 +71,13 @@ public class OperationsTests
         var alarm = Alarm("Operations", "late-messages");
 
         await Assert.That(MetricNames(alarm).Distinct()).IsEquivalentTo(["ApproximateAgeOfOldestMessage"]);
-        await Assert.That(alarm["Threshold"]!.GetValue<double>()).IsLessThan(310); // five attempts and their waits
+        // The queues with our own consumer; Lambda reads the notifications queue.
+        foreach (var queue in new List<string> { "contracts", "payments", "extras", "scheduled" })
+        {
+            await Assert.That(alarm["Metrics"]!.ToJsonString()).Contains($"\"homebuild-staging-{queue}\"");
+        }
+
+        await Assert.That(alarm["Threshold"]!.GetValue<double>()).IsLessThan(310); // when a message reaches the dead-letter queue
     }
 
     [Test]

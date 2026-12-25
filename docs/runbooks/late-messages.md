@@ -24,16 +24,28 @@ aws cloudwatch describe-alarms --alarm-name-prefix homebuild-$ENV-late --query "
 Find the queue:
 
 ```bash
-for q in contracts payments extras; do
+for q in contracts payments extras scheduled; do
   echo "$q $(aws sqs get-queue-attributes --queue-url "$(aws sqs get-queue-url --queue-name homebuild-$ENV-$q --query QueueUrl --output text)" \
     --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --query "Attributes.[ApproximateNumberOfMessages,ApproximateNumberOfMessagesNotVisible]" --output text)"
 done
 ```
 
-The second number counts messages between two attempts. Then follow [dead-letters.md](dead-letters.md) from step 2: the logs, the
-roles and the fix are the same. Fixed within five minutes of the first failure, nothing reaches the dead-letter queue.
+The second number counts messages between two attempts. Then open [dead-letters.md](dead-letters.md): run its
+first block, set `QUEUE` to this queue, and follow it from step 2. The logs, the roles and the fix are the same.
 
-## 2b. `late-outbox`: the API can't publish
+Expect to send messages back. A message has its last attempt about two and a half minutes after its first, so by the time this
+email arrives the oldest have used all five, and they reach the dead-letter queue even after the fix.
+
+## 2b. `late-outbox`: events can't be published
+
+Which module's?
+
+```bash
+aws cloudwatch describe-alarm-contributors --alarm-name homebuild-$ENV-late-outbox --query "AlarmContributors[].ContributorAttributes" --output text
+```
+
+For `contracts` the outbox is the worker's: use `homebuild-$ENV-workers` and `homebuild-$ENV-worker-contracts` below. For any other
+it's the API's:
 
 ```bash
 aws logs filter-log-events --log-group-name /ecs/homebuild-$ENV-api --start-time $(( ($(date +%s) - 600) * 1000 )) \
@@ -47,8 +59,7 @@ aws iam list-role-policies --role-name homebuild-$ENV-api-messaging
 aws iam get-role-policy --role-name homebuild-$ENV-api-messaging --policy-name "<name>"
 ```
 
-CDK's own policy has `DefaultPolicy` in its name. AWS can take about a minute to apply a change. If the module is `contracts`,
-the outbox is the worker's: use `/ecs/homebuild-$ENV-workers` and `homebuild-$ENV-worker-contracts`.
+CDK's own policy has `DefaultPolicy` in its name. AWS can take about a minute to apply a change.
 
 The relay publishes what waited by itself, in order. Nothing has to be sent again.
 

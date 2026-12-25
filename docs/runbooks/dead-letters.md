@@ -49,7 +49,7 @@ The consumer logged every attempt. Where, and which role it uses, depends on the
 | --- | --- | --- |
 | `contracts` | `/ecs/homebuild-$ENV-workers` | `homebuild-$ENV-worker-contracts` |
 | `payments`, `extras`, `scheduled` | `/ecs/homebuild-$ENV-api` | `homebuild-$ENV-api-messaging` |
-| `notifications` | `/aws/lambda/homebuild-$ENV-notifications` | the function's own: `aws lambda get-function-configuration --function-name homebuild-$ENV-notifications --query Role` |
+| `notifications` | `/aws/lambda/homebuild-$ENV-notifications` | the last part of what this prints, after `role/`: `aws lambda get-function-configuration --function-name homebuild-$ENV-notifications --query Role --output text` |
 
 ```bash
 LOGS=/ecs/homebuild-$ENV-workers
