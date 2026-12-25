@@ -145,5 +145,5 @@ internal static class ReserveUnitEndpoint
 
 internal sealed record ReserveRequest(
     Guid? BuyerId,
-    [Range(typeof(decimal), "0.01", "1000000", ParseLimitsInInvariantCulture = true)] decimal Deposit,
+    [Range(0.01, 1_000_000.0)] decimal Deposit,
     [Required, RegularExpression("^[A-Z]{3}$")] string Currency);
