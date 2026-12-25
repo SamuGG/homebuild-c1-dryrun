@@ -7,10 +7,12 @@ taken is safe: Stripe keeps retrying its webhook for days.
 
 ```bash
 export AWS_PROFILE=<profile> AWS_REGION=eu-west-2
-ENV=staging                      # or production
+ENV=staging
 CLUSTER=homebuild-$ENV SERVICE=homebuild-$ENV-api
 API=$(scripts/stack-urls.sh $ENV | sed -n 's/^api=//p')
 ```
+
+For production, set `ENV=production`.
 
 ## 1. Confirm it
 
@@ -45,11 +47,12 @@ aws rds describe-db-instances --query "DBInstances[?contains(DBInstanceIdentifie
 APP=$(aws ec2 describe-security-groups --filters Name=group-name,Values=homebuild-$ENV-app --query "SecurityGroups[0].GroupId" --output text)
 DB=$(aws ec2 describe-security-groups --filters Name=group-name,Values=homebuild-$ENV-database --query "SecurityGroups[0].GroupId" --output text)
 aws ec2 describe-security-group-rules --filters Name=group-id,Values=$DB \
-  --query "SecurityGroupRules[?ReferencedGroupInfo.GroupId=='$APP' && !IsEgress].[SecurityGroupRuleId,FromPort]" --output text
+  --query 'SecurityGroupRules[].[SecurityGroupRuleId,FromPort,ReferencedGroupInfo.GroupId,Description]' --output text
+echo "the apps' group is $APP"
 ```
 
 - The database isn't `available`: wait for it, or restore it.
-- The last command prints nothing: the rule that lets the apps in is gone. Put it back:
+- No line of the list ends in the apps' group and `App tasks`: the rule that lets the apps in is gone. Put it back:
 
   ```bash
   aws ec2 authorize-security-group-ingress --group-id $DB --ip-permissions \
@@ -75,7 +78,9 @@ If a rule or a permission was changed, CloudTrail's event history says when.
 
 - step 1 answers 200 twice, and
 - the alarm is back to `OK` (you get a second email), and
-- the outbox has drained: nothing a buyer did is still waiting ([dead-letters.md](dead-letters.md), step 1, prints 0 for every queue).
+- the outbox has drained: `{"homebuild.outbox.oldest_unpublished.age"}` in CloudWatch's Query Studio is close to 0 for every
+  module. What a buyer did waits there until it's published, and
+- no message gave up meanwhile: [dead-letters.md](dead-letters.md), step 1, prints 0 for every queue.
 
 ```bash
 aws cloudwatch describe-alarms --alarm-names homebuild-$ENV-api-5xx-rate --query "MetricAlarms[0].[StateValue,StateUpdatedTimestamp]" --output text
