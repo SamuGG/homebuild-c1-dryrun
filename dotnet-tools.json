@@ -9,6 +9,27 @@
       ],
       "rollForward": false
     },
+    "dotnet-counters": {
+      "version": "11.0.756701",
+      "commands": [
+        "dotnet-counters"
+      ],
+      "rollForward": false
+    },
+    "dotnet-trace": {
+      "version": "11.0.756701",
+      "commands": [
+        "dotnet-trace"
+      ],
+      "rollForward": false
+    },
+    "dotnet-stack": {
+      "version": "11.0.756701",
+      "commands": [
+        "dotnet-stack"
+      ],
+      "rollForward": false
+    },
     "aspire.cli": {
       "version": "17.0.1",
       "commands": [

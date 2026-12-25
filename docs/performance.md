@@ -91,3 +91,69 @@ The same load, 8 pages a second for 30 seconds, with the API frozen for five of 
 | Open: pages leave on time | 31 ms | 362 ms | 3,363 ms |
 
 The closed runner stopped sending during the freeze, so it recorded one slow page and missed the 40 visitors who were waiting.
+
+## Where a request spends its time
+
+### The guesses, written on 25 December 2026 before any profile
+
+For one call to a development's units (`GET /v1/developments/{id}/units`, 250 homes, 30 KB), as shares of the API's CPU:
+
+1. **Entity Framework turning rows into tracked objects: 45%.** 250 units with a JSON column and 250 statuses, read only to be
+   copied into the answer, and nothing asks it not to track them.
+2. **Reading rows from PostgreSQL (Npgsql): 25%.** Three queries, one of them with 250 IDs in it.
+3. **Writing JSON: 15%.** 30 KB for each call.
+
+### What the profile showed
+
+Release build as a process on the Mac (10 CPUs, `CI` environment), at 18 pages/s. **The shape is CPU and memory, not waiting:** 0.55
+of a CPU, 13 pool threads, a queue near 0. It allocates 170 MB a second: **1.45 MB for each call, 9.4 MB for each page**. That's three
+collections a second, which pause the API for 2.5% of the time.
+
+A page's first cost is its number of calls: the list makes 11 to show ten numbers. Under the units endpoint:
+
+| | Kind | CPU | Memory | Where |
+| --- | --- | --- | --- | --- |
+| 1 | Entity Framework: turning rows into tracked objects | 42% | 37% | `ListUnits`: `db.Units.Where(…).ToListAsync()`. The shaper 26%, the JSON column 9%, tracking 7% |
+| 2 | Npgsql: sending queries, reading rows | 19% | 26% | The same query. It reads every column, `search_vector` too, which nothing here uses |
+| 3 | Entity Framework: the rest of a query | 16% | 21% | Three queries a call; the third sends 250 IDs back (`UnitAvailability.StatusesAsync`) |
+
+Then buffering rows for `EnableRetryOnFailure` 6%, the runtime 6%, ASP.NET Core 5%, our own code 3%, telemetry 2% and JSON 2%.
+
+| Guess | Finding | Why it was wrong |
+| --- | --- | --- |
+| Rows to tracked objects: 45% | 42% | About right, for the wrong reason: tracking itself is only 7%; reading each column into an object is the rest |
+| Reading rows: 25% | 19% | Close. The surprise is what was read: a search vector for every home |
+| Writing JSON: 15% | 2% | 30 KB looks like a lot, but the serialiser writes it straight to the response and allocates almost nothing |
+
+**Trace against profile.** In the dashboard's trace, SQL takes about two thirds of the call (Debug build). PostgreSQL runs the main
+query in 0.3 ms (`EXPLAIN ANALYZE`). Both are right: the span also holds the transfer and our own reading of the rows. The trace
+sees time that passes, with its waiting; the profile sees only what our threads do.
+
+**The Debug build** (Development, 6 pages/s) has the same three costs, but 2 and 3 change places: 41%, then Entity Framework's query
+work 21%, then Npgsql 15%. The first cost stays first, because the packages are optimised in both builds.
+
+### Three hypotheses, and what would prove each wrong
+
+1. **Whole tracked entities are the main cost.** Wrong if reading only the needed columns saves less than a fifth of the CPU per page.
+2. **The second round trip for statuses costs almost as much as the first.** Wrong if making it narrow changes nothing beyond the noise.
+3. **The list's 10 calls to count homes cost more than any line inside a call.** Wrong if one call with the counts leaves the knee where it is.
+
+### Repeat it
+
+```bash
+perf/run-process.sh    # in one terminal: Release, relay off, port 5090. Ctrl+C stops it
+dotnet run -c Release --project tools/LoadRunner -- --rate 18 --seconds 180    # in another
+P=$(lsof -tiTCP:5090 -sTCP:LISTEN)
+dotnet dotnet-counters monitor -p $P --counters System.Runtime
+dotnet dotnet-trace collect -p $P --duration 00:00:30 --format speedscope -o cpu.nettrace    # open at speedscope.app
+dotnet dotnet-trace collect -p $P --duration 00:00:15 --profile gc-verbose -o gc.nettrace    # open in the .NET Events Viewer
+```
+
+Shares count only pool threads that are running: most threads in the file are asleep. Delete the files afterwards: they're large
+and hold this machine's paths.
+
+### For later: search doesn't use its index
+
+`GET /v1/units/search` has a GIN index on `search_vector`, but as `homebuild_app` PostgreSQL doesn't use it: row-level security must
+filter first, and `ts_match_vq` isn't `LEAKPROOF`. It reads all 2,500 of the builder's homes and tests each. That takes 0.6 ms, so it
+doesn't matter yet. It grows with the builder's catalogue, not with the number of matches.
