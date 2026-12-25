@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text.Json;
 
 namespace LoadRunner;
@@ -50,9 +51,9 @@ internal sealed class CatalogueVisitor(HttpClient http, IReadOnlyList<Guid> deve
             status = (int)response.StatusCode;
             error = response.IsSuccessStatusCode ? (HasContent(call, response.Content.Headers.ContentType, body) ? null : "empty") : "status";
         }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException)
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or SocketException)
         {
-            error = e switch { HttpRequestException { HttpRequestError: var kind } => kind.ToString(), JsonException => "not JSON", _ => "timeout" };
+            error = e switch { HttpRequestException { HttpRequestError: var kind } => kind.ToString(), JsonException => "not JSON", SocketException => "socket", _ => "timeout" };
         }
 
         var answered = clock.Elapsed;

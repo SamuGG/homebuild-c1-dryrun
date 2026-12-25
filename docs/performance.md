@@ -8,7 +8,7 @@ A page is several API calls, counted from the web app's traces for a builder wit
 
 | Page | API calls | SQL queries | JSON |
 | --- | --- | --- | --- |
-| The list of developments | 11: the list, then every development's units, to count the available ones | 32 | 296 KB |
+| The list of developments (before change C, below) | 11: the list, then every development's units, to count the available ones | 32 | 296 KB |
 | One development | 2: the development, then its units | 4 | 30 KB |
 | Half and half | 6.5 | 18 | 163 KB |
 
@@ -39,7 +39,7 @@ perf/measure.sh knee 16 18 20 22       # one minute at each rate
 - **The warm-up takes four minutes and climbs.** In a cold container's first minute, 13 calls a second use the whole half CPU,
   about eight times the CPU per call of a warm one. Sent the full rate too early, it never catches up.
 
-## The knee: 20 pages a second
+## The knee: 20 pages a second, before any change
 
 One minute at each rate, warm, on 25 December 2026 (M1 Pro, `d95939e`):
 
@@ -200,13 +200,21 @@ On PostgreSQL's own Docker network they take 0.2 ms. Every latency here includes
 | Before | 68, 67, 72 ms | 43% | 192 MiB | 20 pages/s | 22 |
 | A | 36, 40, 40 ms | 22% | 207 MiB | 40 | 44 |
 | A and B | 37, 38, 37 ms | 19% | 179 MiB | 48 | 52 |
+| A, B and C | 30, 30, 30 ms | 10% | 158 MiB | 220 | not reached |
 
 | Change | Decision |
 | --- | --- |
 | A | **Kept.** CPU per page halves and one container serves twice the visitors, for one `Select` |
 | B | **Kept.** p95 doesn't move beyond the noise, but the knee does: 48 pages/s against 40. It's one `Select` too |
+| C | **Kept.** The list makes 2 calls instead of 11, and CPU per page halves again. One endpoint and one query |
 | D | **Rejected before writing it.** Writing and reading a cursor takes 5.3 µs of a 17.6 ms request: 0.03% |
 | Whole homes, untracked | **Rejected.** As simple as A, and it allocates 2.4 times as much |
 
 **The guesses were too low for A** (28 expected, 40 measured): fewer rows held in memory also means that connections go back sooner, and
 running out of connections is what breaks the API. The knee is still a cliff.
+
+**In visitors:** one container at 0.5 CPU held 220 pages a second for a minute, at 35% CPU, where it used to hold 20. Launch evening needs
+50. That's one container instead of three, with four times the room; run two so that losing one doesn't matter. At 220 the runner and
+PostgreSQL share this Mac, so treat it as "far more than enough", not as a promise.
+
+**Without Docker Desktop's delay** (the API on PostgreSQL's own network) p95 at 18 pages/s is 14 ms.
