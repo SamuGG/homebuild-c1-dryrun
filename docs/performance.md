@@ -189,8 +189,11 @@ Half of the pages are the list, so an average page makes 5.5 units calls and all
 | **Homes: four columns (A)** | **156 KB** | **−84%** |
 | Statuses: whole and tracked (before) | 398 KB | |
 | **Statuses: two columns (B)** | **171 KB** | **−57%** |
+| Counts for one list page: every development's homes and statuses, with A and B | 3,307 KB | |
+| **Counts for one list page: one query (C)** | **65 KB** | **−98%** |
 
-All five take 17.5 to 18 ms, and about 14 of those aren't ours: Docker Desktop's port forwarding holds back answers of 16 KB or more.
+The reads of homes and statuses take 17.5 to 20 ms, and about 14 of those aren't ours: Docker Desktop's port forwarding holds back answers of
+16 KB or more. That also flatters C's time (379 ms before, 1 ms after), because its answer is small and the old way makes 20 reads, two for each development.
 On PostgreSQL's own Docker network they take 0.2 ms. Every latency here includes that delay, before and after alike.
 
 **Under load**, three 2-minute runs each at 18 pages/s. The noise is 5 ms of p95 and 1 point of CPU:
@@ -207,8 +210,17 @@ On PostgreSQL's own Docker network they take 0.2 ms. Every latency here includes
 | A | **Kept.** CPU per page halves and one container serves twice the visitors, for one `Select` |
 | B | **Kept.** p95 doesn't move beyond the noise, but the knee does: 48 pages/s against 40. It's one `Select` too |
 | C | **Kept.** The list makes 2 calls instead of 11, and CPU per page halves again. One endpoint and one query |
-| D | **Rejected before writing it.** Writing and reading a cursor takes 5.3 µs of a 17.6 ms request: 0.03% |
+| D | **Rejected before writing it.** Writing and reading a cursor takes 5.3 µs of a 17.6 ms request: 0.03% (command below) |
 | Whole homes, untracked | **Rejected.** As simple as A, and it allocates 2.4 times as much |
+
+The 17.6 ms is the median of the last 150 of 400 requests, one at a time, to version 2 of the units list with a cursor. `$DEV` is a development's id, and
+`$NEXT` the URL-encoded `next` of its first page:
+
+```bash
+perf/run-api.sh
+for i in {1..400}; do curl -s -o /dev/null -w '%{time_total}\n' -H 'X-Tenant-Id: 0199a4f0-0000-7000-8004-000000000001' \
+  "http://localhost:5090/v2/developments/$DEV/units?after=$NEXT"; done | tail -150 | sort -n | sed -n 75p
+```
 
 **The guesses were too low for A** (28 expected, 40 measured): fewer rows held in memory also means that connections go back sooner, and
 running out of connections is what breaks the API. The knee is still a cliff.
