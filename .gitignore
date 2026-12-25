@@ -30,3 +30,6 @@ tests/HomeBuild.E2E.Tests/.auth/
 # C8 Lab 6: reconciliation reports (they name real sessions)
 reconciliation-*.csv
 src/HomeBuild.AppHost/cdk.out/
+
+# Every request of a load run (perf/measure.sh)
+perf/results/

@@ -22,6 +22,7 @@
     <Project Path="tests/HomeBuild.Architecture.Tests/HomeBuild.Architecture.Tests.csproj" />
     <Project Path="tests/HomeBuild.Domain.Tests/HomeBuild.Domain.Tests.csproj" />
     <Project Path="tests/HomeBuild.E2E.Tests/HomeBuild.E2E.Tests.csproj" />
+    <Project Path="tests/HomeBuild.LoadRunner.Tests/HomeBuild.LoadRunner.Tests.csproj" />
     <Project Path="tests/HomeBuild.Payments.Tests/HomeBuild.Payments.Tests.csproj" />
     <Project Path="tests/HomeBuild.Testing/HomeBuild.Testing.csproj" />
     <Project Path="tests/HomeBuild.Web.Components.Tests/HomeBuild.Web.Components.Tests.csproj" />
@@ -31,6 +32,7 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/HomeBuild.Seed/HomeBuild.Seed.csproj" />
+    <Project Path="tools/LoadRunner/LoadRunner.csproj" />
     <Project Path="tools/RaceScript/RaceScript.csproj" />
   </Folder>
 </Solution>

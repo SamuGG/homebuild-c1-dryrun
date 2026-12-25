@@ -54,8 +54,8 @@ jobs:
         # The end-to-end journeys need a deployed environment, so they join on main only.
         project: >-
           ${{ fromJSON(inputs.e2e
-            && '["Api","Workers","Infra","Web","Web.Components","Domain","Architecture","Payments","Notifications","E2E"]'
-            || '["Api","Workers","Infra","Web","Web.Components","Domain","Architecture","Payments","Notifications"]') }}
+            && '["Api","Workers","Infra","Web","Web.Components","Domain","Architecture","Payments","Notifications","LoadRunner","E2E"]'
+            || '["Api","Workers","Infra","Web","Web.Components","Domain","Architecture","Payments","Notifications","LoadRunner"]') }}
     name: test (${{ matrix.project }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1      # v7.0.1

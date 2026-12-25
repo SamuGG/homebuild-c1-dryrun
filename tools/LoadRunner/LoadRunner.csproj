@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Sends catalogue page views at a fixed rate and reports what visitors would feel (docs/performance.md). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="HomeBuild.LoadRunner.Tests" />
+  </ItemGroup>
+
+</Project>
