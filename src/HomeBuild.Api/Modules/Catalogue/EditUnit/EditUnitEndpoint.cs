@@ -57,5 +57,5 @@ internal static class EditUnitEndpoint
 }
 
 internal sealed record EditUnitRequest(
-    [Range(typeof(decimal), "1", "100000000", ParseLimitsInInvariantCulture = true)] decimal Price,
+    [Range(1.0, 100_000_000.0)] decimal Price,
     [Required, StringLength(2000)] string Description);
