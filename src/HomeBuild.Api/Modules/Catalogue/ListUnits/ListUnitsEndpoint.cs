@@ -34,12 +34,14 @@ internal static class ListUnitsEndpoint
             return TypedResults.NotFound();
         }
 
-        var units = await db.Units.Where(u => u.DevelopmentId == developmentId).OrderBy(u => u.PlotNumber).ToListAsync(cancellationToken);
+        // Only the columns the answer needs: whole units also load a search vector and the specification, and get tracked (docs/performance.md).
+        var units = await db.Units.Where(u => u.DevelopmentId == developmentId).OrderBy(u => u.PlotNumber)
+            .Select(u => new { u.Id, u.PlotNumber, u.Price.Amount, u.Price.Currency }).ToListAsync(cancellationToken);
         var statuses = await availability.StatusesAsync([.. units.Select(u => u.Id)], cancellationToken);
         return TypedResults.Ok(units
             .Select(u => (Unit: u, Status: statuses.GetValueOrDefault(u.Id)))
             .Where(x => status is null || x.Status == status)
-            .Select(x => new UnitSummaryResponse(x.Unit.Id.Value, x.Unit.PlotNumber, x.Unit.Price.Amount, x.Unit.Price.Currency, x.Status.ToString()))
+            .Select(x => new UnitSummaryResponse(x.Unit.Id.Value, x.Unit.PlotNumber, x.Unit.Amount, x.Unit.Currency, x.Status.ToString()))
             .ToList());
     }
 
