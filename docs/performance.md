@@ -218,3 +218,35 @@ running out of connections is what breaks the API. The knee is still a cliff.
 PostgreSQL share this Mac, so treat it as "far more than enough", not as a promise.
 
 **Without Docker Desktop's delay** (the API on PostgreSQL's own network) p95 at 18 pages/s is 14 ms.
+
+## When threads run out
+
+We planted a call that blocks a pool thread for 200 ms in every request, and ran the API with one CPU (`DOTNET_PROCESSOR_COUNT=1`) at
+18 pages/s. **The sign is latency that explodes while the CPU does nothing.** 117 calls/s × 0.2 s means 23 threads held at any moment,
+and the pool starts with one.
+
+| 200 ms spent in | p95 | Errors | Threads | Queue | CPU |
+| --- | --- | --- | --- | --- | --- |
+| Nothing (before) | 33 ms | 0 | 2 to 5 | 0 | 0.25 |
+| Blocking on a task (`GetAwaiter().GetResult()`) | 30 s: every call timed out | 99% | 17 → 507, still rising | 7,200 | 0.02 |
+| `Thread.Sleep` | 30 s, then 0.24 s after 80 s | 1.5% | 13 → 50 | 185, then 0 | 0.45 |
+| `await` (after) | 247 ms | 0 | 2 to 4 | 0 | 0.3 |
+
+- **Blocking on a task never recovers.** The timer that would end the wait needs a pool thread too, and they're all waiting. The pool adds
+  four a second, but each new one takes a queued request and gets stuck. `Thread.Sleep` ends by itself, so the pool catches up.
+- **A minimum of 100 threads looks like a fix:** p95 239 ms for both at 18 pages/s. At 90 pages/s it collapses as before. It costs
+  memory for each thread, and moves the point where it breaks.
+- **C14's alarms** would see the errors, and so buyers' trouble, but not the cause: CPU is low and no alarm watches threads.
+
+Two commands find it:
+
+```bash
+dotnet dotnet-counters monitor -p $P --counters System.Runtime    # thread_pool.thread.count and queue.length climb, cpu.time doesn't
+dotnet dotnet-stack report -p $P                                  # twice, a few seconds apart
+```
+
+An idle pool thread waits directly under `WorkerThreadStart`. A stuck one has `ThreadPoolWorkQueue.Dispatch` above that: it's in the middle of
+some work. Look for the first frame of ours that most of them share.
+
+CA1849 now fails the build on `.Result`, `.Wait()` and `Thread.Sleep` in an `async` method. It wouldn't have caught this one: it misses
+`GetAwaiter().GetResult()`, `Task.WaitAll` and a block inside a synchronous helper.
