@@ -177,3 +177,36 @@ Half of the pages are the list, so an average page makes 5.5 units calls and all
 | B. `StatusesAsync` reads two columns, untracked | A quarter less memory again; CPU per page falls by a tenth; the knee moves by 3 |
 | C. The list asks once for all the counts, not once for each development | 9 calls fewer on every list page; CPU per page falls by two thirds; the knee doubles |
 | D. The cursor without encryption | Nothing a caller would notice |
+
+### What happened
+
+**In a benchmark** (`perf/bench.sh`, 250 homes). Read the bytes, not the times:
+
+| Read | Allocated | Against today's |
+| --- | --- | --- |
+| Homes: whole and tracked (before) | 1,003 KB | |
+| Homes: whole, untracked | 376 KB | −62% |
+| **Homes: four columns (A)** | **156 KB** | **−84%** |
+| Statuses: whole and tracked (before) | 398 KB | |
+| **Statuses: two columns (B)** | **171 KB** | **−57%** |
+
+All five take 17.5 to 18 ms, and about 14 of those aren't ours: Docker Desktop's port forwarding holds back answers of 16 KB or more.
+On PostgreSQL's own Docker network they take 0.2 ms. Every latency here includes that delay, before and after alike.
+
+**Under load**, three 2-minute runs each at 18 pages/s. The noise is 5 ms of p95 and 1 point of CPU:
+
+| | p95 | CPU | Memory | Highest rate that held | Rate that failed |
+| --- | --- | --- | --- | --- | --- |
+| Before | 68, 67, 72 ms | 43% | 192 MiB | 20 pages/s | 22 |
+| A | 36, 40, 40 ms | 22% | 207 MiB | 40 | 44 |
+| A and B | 37, 38, 37 ms | 19% | 179 MiB | 48 | 52 |
+
+| Change | Decision |
+| --- | --- |
+| A | **Kept.** CPU per page halves and one container serves twice the visitors, for one `Select` |
+| B | **Kept.** p95 doesn't move beyond the noise, but the knee does: 48 pages/s against 40. It's one `Select` too |
+| D | **Rejected before writing it.** Writing and reading a cursor takes 5.3 µs of a 17.6 ms request: 0.03% |
+| Whole homes, untracked | **Rejected.** As simple as A, and it allocates 2.4 times as much |
+
+**The guesses were too low for A** (28 expected, 40 measured): fewer rows held in memory also means that connections go back sooner, and
+running out of connections is what breaks the API. The knee is still a cliff.
