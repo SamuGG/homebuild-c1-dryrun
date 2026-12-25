@@ -30,7 +30,7 @@ for (var i = 0; i < args.Length; i++)
     }
     else
     {
-        Console.Error.WriteLine(usage);
+        await Console.Error.WriteLineAsync(usage);
         return 64;
     }
 }
@@ -47,7 +47,7 @@ http.DefaultRequestHeaders.Add(CatalogueVisitor.TenantHeader, options.GetValueOr
 var developments = await CatalogueVisitor.FindDevelopmentsAsync(http, CancellationToken.None);
 if (developments.Count == 0)
 {
-    Console.Error.WriteLine("This builder has no developments: seed the database, or pass --tenant.");
+    await Console.Error.WriteLineAsync("This builder has no developments: seed the database, or pass --tenant.");
     return 64;
 }
 

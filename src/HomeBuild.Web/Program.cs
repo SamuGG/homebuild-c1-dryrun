@@ -62,7 +62,7 @@ app.MapSnagPhotoEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-app.Run();
+await app.RunAsync();
 
 // Visible to WebApplicationFactory<Program> in the tests.
 public partial class Program;

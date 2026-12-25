@@ -50,7 +50,7 @@ public sealed class FormLimitTests
     public async Task Field_is_accepted_only_within_its_limits(object model, string field, bool valid)
     {
         var errors = new List<ValidationResult>();
-        Validator.TryValidateObject(model, new ValidationContext(model), errors, validateAllProperties: true);
+        await Validator.TryValidateObjectAsync(model, new ValidationContext(model), errors, validateAllProperties: true);
 
         await Assert.That(errors.SelectMany(e => e.MemberNames)).IsEquivalentTo(valid ? [] : new[] { field });
     }
