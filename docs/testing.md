@@ -11,6 +11,7 @@ Each layer exists for a class of bug it catches cheaply. Times are from `scripts
 | Contract | OpenAPI files compared in CI (Lab 2: `contracts/`) | unreviewed API shape changes | one build | every PR | in the build | — |
 | Boundary | the compiler (separate Payments projects, `internal`), `tests/HomeBuild.Architecture.Tests` (allowed references per project, from assemblies and project files) and `ModuleTests` (C2, namespaces inside the API) | dependencies between projects and modules | reflection; ~1 s | every PR | 11 tests | < 5 s |
 | Module rules | `tests/HomeBuild.Payments.Tests` | the Payments core's rules (a deposit is paid once) | in-process | every PR | 2 tests | < 5 s |
+| Load runner | `tests/HomeBuild.LoadRunner.Tests` | a load test that lies: waiting for answers, counting from the wrong time, passing on empty answers | in-process server; ~1 s | every PR | 12 tests | < 5 s |
 | API journeys | Bruno collection and red team in CI | the deployed API's behaviour over HTTP, attacks | API + Postgres in CI; ~10 s | every PR | — | < 60 s |
 | End-to-end | Playwright journeys (Lab 5) | a user can actually do the thing in a browser | real Cognito sign-in, browsers | local, opt-in | — | < 3 min |
 
