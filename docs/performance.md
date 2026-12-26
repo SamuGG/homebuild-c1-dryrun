@@ -150,7 +150,7 @@ dotnet run -c Release --project tools/LoadRunner -- --rate 18 --seconds 180    #
 P=$(lsof -tiTCP:5090 -sTCP:LISTEN)
 dotnet dotnet-counters monitor -p $P --counters System.Runtime
 dotnet dotnet-trace collect -p $P --duration 00:00:30 --format speedscope -o cpu.nettrace    # open cpu.speedscope.json at speedscope.app
-dotnet dotnet-trace collect -p $P --duration 00:00:15 --profile gc-verbose -o gc.nettrace    # open in the .NET Events Viewer: Tree View, GCAllocationTick, Allocation Size
+dotnet dotnet-trace collect -p $P --duration 00:00:15 --profile gc-verbose -o gc.nettrace    # open in the .NET Events Viewer: Tree View, GCAllocationTick, Events Count (an event is about 100 KB; "Allocation Size" hides small objects)
 ```
 
 In `dotnet-tools.json`, keep `aspire.cli` last: SDK 11.0.101 gives every tool listed after it the command `aspire`, and a clean
