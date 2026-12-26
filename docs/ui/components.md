@@ -7,7 +7,7 @@
 | `Button` | `<button>` | `Variant` (Primary, Secondary, Danger), `Disabled`, `Type` (default `button`), `OnClick`, `ChildContent`, extra attributes | native button, `type="button"` unless it submits; `disabled` attribute; `focus-visible` outline |
 | `Badge` | `<span>` | `Tone` (Neutral, Success, Warning, Danger), `ChildContent` | the text states the status; colour is never the only signal |
 | `Card` | `<section>` + `<h2>` | `Title`, `ChildContent` | the heading labels the section (`aria-labelledby`) |
-| `PriceTag` | `<data value="…">` | `Amount`, `Currency` | machine-readable value; formatted `en-GB` (`£250,000`) whatever the server culture |
+| `PriceTag` | `<data value="…">` | `Amount`, `Currency` | machine-readable value; the text comes from `MoneyText`: `£250,000`, `£12,499.95`, `1,250 EUR`, whatever the server culture |
 | `Pager` | `<nav>` with First / Next links | `BaseUrl`, `Next` (the API's cursor), `Label` | a named landmark; Next only when there is a cursor (C3's keyset paging has no previous or total) |
 | `DataTable<TItem>` | `<table>` | `Caption`, `Columns`, `Items`, `Row`, `EmptyText` | caption and `<th scope="col">` headers |
 | `Dialog` | native `<dialog>` | `Title`, `Open`, `OnClose`, `ChildContent` | `showModal()` gives the focus trap and Escape; the title gets focus; `OnClose` on Escape (`cancel`) |

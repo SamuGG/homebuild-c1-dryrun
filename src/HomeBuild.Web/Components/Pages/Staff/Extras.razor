@@ -23,7 +23,7 @@ else
         <tbody>
             @foreach (var e in extras)
             {
-                <tr><td>@e.Name</td><td>@e.Category</td><td>@e.Price.ToString("N0") @e.Currency</td><td>@e.UnlockMilestone</td><td>@e.CloseMilestone</td><td>@e.ConflictGroup</td><td>@e.MaxQuantity</td></tr>
+                <tr><td>@e.Name</td><td>@e.Category</td><td>@MoneyText.Of(e.Price, e.Currency)</td><td>@e.UnlockMilestone</td><td>@e.CloseMilestone</td><td>@e.ConflictGroup</td><td>@e.MaxQuantity</td></tr>
             }
         </tbody>
     </table>

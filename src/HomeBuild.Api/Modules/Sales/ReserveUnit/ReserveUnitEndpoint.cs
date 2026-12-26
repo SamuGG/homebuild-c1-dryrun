@@ -136,7 +136,7 @@ internal static class ReserveUnitEndpoint
     {
         logger.ReservationRejected(unitId, "deposit rejected", d.Offered.Amount, d.Offered.Currency);
         var problem = ProblemTypes.Create(http, 422, ProblemTypes.DepositRejected, "Deposit rejected",
-            $"The deposit must be between {d.Minimum.Amount} and {d.Maximum.Amount} {d.Maximum.Currency}.");
+            $"The deposit must be between {MoneyText.Of(d.Minimum)} and {MoneyText.Of(d.Maximum)}.");
         problem.Extensions["minimum"] = d.Minimum.Amount;
         problem.Extensions["maximum"] = d.Maximum.Amount;
         return TypedResults.UnprocessableEntity(problem);
