@@ -13,7 +13,8 @@ namespace HomeBuild.Api.Tests;
 /// </summary>
 public static class StripeWebhooks
 {
-    public const string Secret = "whsec_test_homebuild_dry_run";
+    /// <summary>Generated on each run, so that no secret is committed.</summary>
+    public static readonly string Secret = $"whsec_{RandomNumberGenerator.GetHexString(32, lowercase: true)}";
 
     public static string SessionEvent(string eventId, string type, string sessionId, Guid? reservationId, Guid? tenantId, long amountMinor = 100_000)
     {
@@ -54,10 +55,10 @@ public static class StripeWebhooks
         }.ToJsonString();
     }
 
-    public static string Sign(string payload, string secret = Secret, DateTimeOffset? at = null)
+    public static string Sign(string payload, string? secret = null, DateTimeOffset? at = null)
     {
         var t = (at ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
-        var mac = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), Encoding.UTF8.GetBytes($"{t}.{payload}"));
+        var mac = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret ?? Secret), Encoding.UTF8.GetBytes($"{t}.{payload}"));
         return $"t={t},v1={Convert.ToHexStringLower(mac)}";
     }
 
