@@ -207,6 +207,7 @@ jobs:
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_POLICY_VALIDATION_ROLE_ARN }}
+          mask-aws-account-id: true
           aws-region: eu-west-2
       - name: Validate IAM policies with Access Analyzer
         run: python3 scripts/validate-policies.py infra/cdk.out.dev infra/cdk.out.staging
