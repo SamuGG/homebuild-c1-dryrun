@@ -11,7 +11,9 @@ The tag index keeps deleted resources for hours: user pools, ENIs, VPC endpoints
 
 ## Destroying staging
 
-Staging is eleven stacks. Dev's five stacks (`HomeBuild-Identity`, `HomeBuild-Storage-C5`, `HomeBuild-Messaging`, `HomeBuild-Scheduling`, `HomeBuild-Notifications`) stay, and so does `HomeBuild-CI`. Destroy in this order, because each stack reads outputs of the ones after it:
+Staging is eleven stacks. Dev's five stacks (`HomeBuild-Identity`, `HomeBuild-Storage-C5`, `HomeBuild-Messaging`, `HomeBuild-Scheduling`, `HomeBuild-Notifications`) stay, and so does `HomeBuild-CI`. First run
+`gh variable set STAGING_DOWN --body true`, so that a merge doesn't push images to repositories that are gone (`docs/deploy.md`
+says when to delete it). Destroy in this order, because each stack reads outputs of the ones after it:
 
 ```bash
 C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>)

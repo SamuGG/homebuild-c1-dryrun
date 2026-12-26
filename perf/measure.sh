@@ -10,6 +10,10 @@ RATE=${RATE:-18}
 SECONDS_EACH=${SECONDS_EACH:-120}
 LABEL=${LABEL:-baseline}
 
+# On battery macOS slows the CPU down, and the numbers can't be compared with any other run.
+on_mains() { ! command -v pmset >/dev/null || pmset -g batt | grep -q "AC Power"; }
+on_mains || { echo "The Mac is on battery: plug it in before measuring" >&2; exit 2; }
+
 [ -n "${SKIP_BUILD:-}" ] || perf/build-api.sh
 dotnet build -c Release tools/LoadRunner -v q --nologo >/dev/null
 # shellcheck disable=SC2086 # API_ARGS is a list of options
@@ -37,6 +41,7 @@ run() { # name rate seconds warmup: one run, with the container's CPU and memory
     echo "The API stopped: $(docker inspect -f 'exit code {{.State.ExitCode}}, out of memory: {{.State.OOMKilled}}' homebuild-perf-api)" >&2
     exit 2
   fi
+  on_mains || { echo "The Mac went on battery: this run doesn't count" >&2; exit 2; }
   return $code
 }
 
@@ -46,7 +51,7 @@ if [ "${1:-}" = knee ]; then
   out=$(mktemp)
   for rate in "$@"; do
     echo "== $rate pages/s"
-    # A pipe runs `run` in a subshell, whose exit wouldn't stop this script: pass on "the API stopped" by hand.
+    # A pipe runs `run` in a subshell, whose exit wouldn't stop this script: pass on its exit code 2 by hand.
     set +e; run "knee-$rate" "$rate" 60 5 | tee "$out"; code=${PIPESTATUS[0]}; set -e
     [ "$code" -ne 2 ] || exit 2
     p95=$(sed -nE 's/.*p95 ([0-9]+) ms, p99.*/\1/p' "$out")

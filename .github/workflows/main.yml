@@ -22,6 +22,8 @@ jobs:
   # Built once, here: staging tests these images and production runs the same digests.
   images:
     needs: pipeline
+    # Set to true while staging is destroyed: there's nowhere to push. The deploy jobs need this one, so they're skipped too.
+    if: vars.STAGING_DOWN != 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     environment: staging
@@ -37,6 +39,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          mask-aws-account-id: true
           role-session-name: images-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
       # push-images.sh builds the bundles from the projects' restored assets, which a fresh runner doesn't have.
@@ -93,6 +96,7 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          mask-aws-account-id: true
           role-session-name: deploy-production-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Verify provenance and scans
