@@ -15,6 +15,7 @@ jobs:
       publish: true
     secrets:
       AWS_POLICY_VALIDATION_ROLE_ARN: ${{ secrets.AWS_POLICY_VALIDATION_ROLE_ARN }}
+      AWS_POLICY_VALIDATION_ROLE_ID: ${{ secrets.AWS_POLICY_VALIDATION_ROLE_ID }}
     permissions:
       contents: read
       id-token: write # the infra job's policy-validation role
@@ -37,6 +38,9 @@ jobs:
         with:
           cache-name: solution
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        env:
+          # Not read by anything. The action logs the role ID, which encodes the account ID; GitHub masks a secret that a job uses.
+          ROLE_ID: ${{ secrets.AWS_DEPLOY_ROLE_ID }}
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           mask-aws-account-id: true
@@ -70,6 +74,7 @@ jobs:
     # By name, never `inherit`. Their values come from the staging environment, which the jobs in staging.yml name.
     secrets:
       AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+      AWS_DEPLOY_ROLE_ID: ${{ secrets.AWS_DEPLOY_ROLE_ID }}
       CI_USERS: ${{ secrets.CI_USERS }}
     permissions:
       contents: read
@@ -94,6 +99,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/deploy-setup
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        env:
+          # Not read by anything. The action logs the role ID, which encodes the account ID; GitHub masks a secret that a job uses.
+          ROLE_ID: ${{ secrets.AWS_DEPLOY_ROLE_ID }}
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           mask-aws-account-id: true

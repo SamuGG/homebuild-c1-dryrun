@@ -15,6 +15,8 @@ on:
       AWS_POLICY_VALIDATION_ROLE_ARN:
         description: The role that can only validate IAM policies. A secret because its ARN holds the account ID and logs are public.
         required: true
+      AWS_POLICY_VALIDATION_ROLE_ID:
+        required: false # only hides a log line
 permissions: {}
 env:
   DOTNET_NOLOGO: true
@@ -205,6 +207,9 @@ jobs:
       # The role (HomeBuild-CI stack) can only call access-analyzer:ValidatePolicy.
       - name: AWS credentials for policy validation
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        env:
+          # Not read by anything. The action logs the role ID, which encodes the account ID; GitHub masks a secret that a job uses.
+          ROLE_ID: ${{ secrets.AWS_POLICY_VALIDATION_ROLE_ID }}
         with:
           role-to-assume: ${{ secrets.AWS_POLICY_VALIDATION_ROLE_ARN }}
           mask-aws-account-id: true
