@@ -37,7 +37,9 @@ Production copies the digests that were verified, so moving a tag after the chec
 ## Creating an environment
 
 `deploy.sh` and the pipeline deploy only Migrations and Compute. The other stacks are created by hand first, and must be
-finished before the pipeline runs: Compute reads their outputs.
+finished before the pipeline runs: Compute reads their outputs. While staging is destroyed, the repository variable
+`STAGING_DOWN` is `true` and a merge to `main` deploys nothing, though its run is green. Before you merge something that must
+deploy, run `gh variable delete STAGING_DOWN`.
 
 ```bash
 C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>)
