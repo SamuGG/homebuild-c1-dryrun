@@ -89,7 +89,7 @@ else
 
     public sealed class EditUnitModel
     {
-        [Required, Range(1.0, 100_000_000.0)]
+        [Required, Range(1.0, 100_000_000.0, ErrorMessage = "Enter a price between £1 and £100,000,000.")]
         public decimal? Price { get; set; }
 
         [Required, StringLength(2000)]

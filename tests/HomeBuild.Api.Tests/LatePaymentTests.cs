@@ -84,7 +84,7 @@ public sealed class LatePaymentTests(PostgresFixture postgres)
         await Assert.That(await SqlAsync(api, "SELECT status FROM payments.refunds WHERE session_id = 'cs_test_late_b'", cancellationToken)).IsEqualTo("Succeeded");
 
         // The late buyer sees why in My Home; the buyer who holds the plot sees nothing about it.
-        await Assert.That(await NoticeAsync(api, TestTokens.BuyerA, late, cancellationToken)).Contains("refunded it");
+        await Assert.That(await NoticeAsync(api, TestTokens.BuyerA, late, cancellationToken)).StartsWith("Your deposit of £1,000 arrived").And.Contains("refunded it");
         await Assert.That(await NoticeAsync(api, TestTokens.OtherBuyer, other, cancellationToken)).IsNull();
     }
 

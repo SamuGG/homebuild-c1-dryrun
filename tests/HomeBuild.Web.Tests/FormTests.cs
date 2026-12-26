@@ -64,16 +64,16 @@ public sealed partial class FormTests
     [Test]
     public async Task Invalid_deposit_shows_field_error_from_api(CancellationToken cancellationToken)
     {
-        var reservations = new FakeReservations(new(null, Problem(422, "https://homebuild.dev/problems/deposit-rejected", "Deposit rejected", "The deposit must be between 12500 and 25000 GBP.")));
+        var reservations = new FakeReservations(new(null, Problem(422, "https://homebuild.dev/problems/deposit-rejected", "Deposit rejected", "The deposit must be between £12,500 and £250,000.")));
         await using var web = new WebFactory(new FakeCatalogue(), reservations);
         using var client = Buyer(web);
 
         using var response = await PostReserveAsync(client, "1000");
-        var html = await response.Content.ReadAsStringAsync(cancellationToken);
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(cancellationToken)); // the pound sign is an entity in the page
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         // The message sits in the deposit field's ValidationMessage (which always renders; test its text).
-        await Assert.That(html).Contains("data-valmsg-for=\"Model.Deposit\" data-valmsg-replace=\"true\" class=\"text-red-800\">The deposit must be between 12500 and 25000 GBP.</div>");
+        await Assert.That(html).Contains("data-valmsg-for=\"Model.Deposit\" data-valmsg-replace=\"true\" class=\"text-red-800\">The deposit must be between £12,500 and £250,000.</div>");
         await Assert.That(reservations.Calls).IsEqualTo(1);
     }
 

@@ -71,6 +71,14 @@ public sealed class LibraryTests
     }
 
     [Test]
+    public async Task PriceTag_never_rounds_the_pence_away()
+    {
+        await using var ctx = new BunitContext();
+        var cut = ctx.Render<PriceTag>(p => p.Add(t => t.Amount, 249_999.99m).Add(t => t.Currency, "GBP"));
+        await Assert.That(cut.Find("data").TextContent).IsEqualTo("£249,999.99");
+    }
+
+    [Test]
     public async Task Pager_shows_Next_only_when_there_is_a_cursor()
     {
         await using var ctx = new BunitContext();

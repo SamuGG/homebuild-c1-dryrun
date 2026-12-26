@@ -1,4 +1,3 @@
-@using System.Globalization
 @using HomeBuild.Web.Api
 @inject IExtrasClient Extras
 @inject NavigationManager Navigation
@@ -22,7 +21,7 @@
             @foreach (var e in Open)
             {
                 <li>
-                    @e.Name <span class="text-ink-muted">(@e.Category, @Price(e.Price, e.Currency), closes at @e.ClosesAt)</span>
+                    @e.Name <span class="text-ink-muted">(@e.Category, @MoneyText.Of(e.Price, e.Currency), closes at @e.ClosesAt)</span>
                     @if (CanChange)
                     {
                         <button type="submit" name="Action" value="add:@e.Id" class="ml-2 text-brand-700 underline">Add</button>
@@ -39,7 +38,7 @@
             @foreach (var line in b.Items)
             {
                 <li>
-                    @line.Name × @line.Quantity <span class="text-ink-muted">@Price(line.UnitPrice * line.Quantity, b.Currency)</span>
+                    @line.Name × @line.Quantity <span class="text-ink-muted">@MoneyText.Of(line.UnitPrice * line.Quantity, b.Currency)</span>
                     @if (CanChange)
                     {
                         <button type="submit" name="Action" value="remove:@line.ExtraId" class="ml-2 text-brand-700 underline">Remove</button>
@@ -47,7 +46,7 @@
                 </li>
             }
         </ul>
-        <p class="mt-1 font-medium">Total @Price(b.Total, b.Currency)</p>
+        <p class="mt-1 font-medium">Total @MoneyText.Of(b.Total, b.Currency)</p>
         @if (b.State == "Open")
         {
             <Button Type="submit" name="Action" value="pay">Pay for extras</Button>
@@ -70,9 +69,6 @@
     private string FormName => $"basket-{ReservationId:N}";
     private string? error;
     private bool CanChange => Basket is null or { State: "Open" } or { State: "Paid" };
-
-    private static string Price(decimal amount, string currency) =>
-        amount.ToString("N0", CultureInfo.GetCultureInfo("en-GB")) + " " + currency;
 
     private static string StateText(string state) => state switch
     {
