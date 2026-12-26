@@ -41,6 +41,14 @@ finished before the pipeline runs: Compute reads their outputs. While staging is
 `STAGING_DOWN` is `true` and a merge to `main` deploys nothing, though its run is green. Before you merge something that must
 deploy, run `gh variable delete STAGING_DOWN`.
 
+The logs are public, and AWS's sign-in action writes the role's ID to them, which encodes the account ID. So each role's ID is a secret too:
+`AWS_DEPLOY_ROLE_ID` in the `staging` and `production` environments, `AWS_POLICY_VALIDATION_ROLE_ID` for the repository. A role that's created again
+gets a new ID. Set the secret again, or the ID shows:
+
+```bash
+aws iam get-role --role-name homebuild-deploy-staging --query Role.RoleId --output text | gh secret set AWS_DEPLOY_ROLE_ID --env staging
+```
+
 ```bash
 C=(-c env=staging -c domainPrefix=<cognito-domain-prefix>)
 npx cdk deploy "${C[@]}" HomeBuild-staging-{Identity,Storage,Messaging,Scheduling,Notifications,Network,Data,Registry} --exclusively
